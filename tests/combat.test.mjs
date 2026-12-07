@@ -149,6 +149,14 @@ window.combatTest = {
   },
   startStory(){selectedClassId="vanguard";hideTitle();newRun()},
   interactTarget, generateFloor, storyJournal, factionJournal, factionRank, shopPrice, cinematicArchive,
+  isBossFightActive, openSkillTree, tryOpenChest, openChest, drinkPotion,
+  meleeCue(enemy){
+    const counts={arcs:0,lines:0},oldArc=ctx.arc,oldLine=ctx.lineTo;
+    ctx.arc=function(...args){counts.arcs++;return oldArc.apply(this,args)};
+    ctx.lineTo=function(...args){counts.lines++;return oldLine.apply(this,args)};
+    try{drawEnemy(enemy,0,0);return counts}
+    finally{ctx.arc=oldArc;ctx.lineTo=oldLine}
+  },
   depthsPostGame, evaluateDepthsEndings, collectRelic, updateVoidWarden, resolveWardenCast, lineOfSight, showTitle, tsAct, csStart,
   get scene(){return CINEMA.current},
   get camera(){return cinematicFrame(viewCamera(game.player,0,0))},
@@ -215,8 +223,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   await evaluate(page, 'Array.from(document.querySelectorAll("#titleScreen button")).find(b => b.textContent.includes("Start New Run")).click()');
   await waitFor(page, '!!document.querySelector("#csStart")');
   await evaluate(page, 'document.querySelector("#csStart").click()');
-  await waitFor(page, 'document.querySelector("#floorLabel").textContent.includes("Floor 1") && document.querySelector("#modalTitle").textContent.includes("The Name on the Stone")');
-  await evaluate(page, 'document.querySelector("#modalActions button").click()');
+  await waitFor(page, 'document.querySelector("#floorLabel").textContent.includes("Floor 1") && document.querySelector("#modalTitle").textContent.includes("The First Burial")');
+  await evaluate(page, 'while (document.querySelector("#modal.cine-floor.show")) document.querySelector("#modalActions button.primary").click()');
   await evaluate(page, 'window.dispatchEvent(new KeyboardEvent("keydown",{code:"Space"}));window.dispatchEvent(new KeyboardEvent("keyup",{code:"Space"}))');
   await waitFor(page, 'JSON.parse(localStorage.getItem("abyssalStats") || "{}").attacks >= 1');
 
@@ -294,6 +302,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const a=c.target(18),b=c.target(18,4,"goblin");a.attackCd=b.attackCd=0;p.armor=3;
     const hp=p.hp;c.step();
     check(a.meleeWindup>0&&!b.meleeWindup&&p.hp===hp,"only first windup begins");
+    const cue=c.meleeCue(a),time=a.meleeWindup;
+    a.meleeWindup=0;const idle=c.meleeCue(a);a.meleeWindup=time;
+    check(cue.arcs===idle.arcs&&cue.lines>idle.lines,"the windup adds a chevron and no circular arc");
+    const ember=c.target(300);
+    Object.assign(ember,{elite:true,affix:"ember",eliteAction:"ember",eliteWindup:0});
+    const quiet=c.meleeCue(ember);ember.eliteWindup=.4;
+    check(c.meleeCue(ember).arcs>quiet.arcs,"the Ember elite still marks the actual area of its explosion");
+    ember.eliteWindup=0;
     p.x-=45;c.step(23);check(p.hp===hp,"step out of range before impact");
     p.x+=45;b.attackCd=20;a.attackCd=0;c.step(30);
     check(p.hp===hp-(a.damage-3),"completed strike uses existing armour formula");
@@ -427,7 +443,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
           choose("Use sigil");
         };
         const remember=(person,id)=>c.game.story.people[person].memories.find(event=>event.id===id);
-        const goto=(floor)=>{c.loadFloor(floor);choose("Continue")};
+        const enterFloor=()=>{while(c.scene?.kind==="floor")document.querySelector('[data-cine="next"]').click()};
+        const goto=(floor)=>{c.loadFloor(floor);enterFloor()};
         const envoy=(id)=>{
           const npc=c.game.dungeon.npcs.find(n=>n.faction===id&&n.role==="factionEnvoy");
           check(npc,"Missing faction envoy: "+id);near(npc);c.interactTarget();
@@ -459,8 +476,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   }
 
   await storyScenario("plays Chapter 1 through world interaction, trade, decisions and the lift", `
-    check(title().includes("The Name on the Stone")&&text().includes("RETURNED"),"opening at the burial slab");
-    choose("Get up");
+    check(title()==="The First Burial"&&c.scene?.kind==="floor","opening at the burial slab");
+    enterFloor();
     const {story:s,player:p,dungeon:d}=c.game;
     const price=c.shopPrice({id:"potion",price:20});
     near(context("merchant"));c.interactTarget();
@@ -489,14 +506,15 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(c.game.player.liftSigils===1&&!findItem("liftSigil")&&!findItem("scroll"),"reload keeps discoveries and cannot duplicate pickups");
     c.storyJournal();check(text().includes("The Other Side of the Page")&&text().includes("Confides in you")&&!text().includes("trust: "), "journal reveals only known relationship details");choose("Leave");
     near(c.game.dungeon.exit);c.interactTarget();choose("Use sigil");
-    check(c.game.floor===2&&c.game.story.completed.includes(1)&&title().includes("The Whispers Beneath"),"using the lift completes Chapter 1");
-    check(text().includes("Mira’s copy"),"Chapter 2 reacts to the public list");
-    c.cinematicStep(1.05);
-    check(document.querySelector(".cine-caption").textContent.includes("Mira’s copy"),"the same decision changes the timed caption");
+    check(c.game.floor===2&&c.game.story.completed.includes(1)&&title()==="Names in Stone","using the lift completes Chapter 1");
+    c.cinematicStep(12);
+    check(c.scene?.beat===0,"the lift introduction waits for the player");
+    document.querySelector('[data-cine="skip"]').click();
+    check(text().includes("Mira’s copy")&&text().includes("The Whispers Beneath"),"the earned response appears on the chapter slide");
   `);
 
   await storyScenario("keeps independent, private and abandoned paths distinct", `
-    choose("Get up");
+    enterFloor();
     const {story:s,player:p,dungeon:d}=c.game;
     near(context("merchant"));c.interactTarget();choose("protect the living");choose("Leave");
     near(context("archivist"));c.interactTarget();choose("Keep your name");choose("Leave");
@@ -509,11 +527,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     near(context("archivist"));c.interactTarget();choose("Refuse to be entered");choose("Leave");
     check(s.quests.firstSigil.status==="abandoned"&&!c.game.questDone,"refusal settles the request without a reward");
     near(d.exit);c.interactTarget();choose("Use sigil");
+    document.querySelector('[data-cine="skip"]').click();
     check(text().includes("struck the names"),"the next chapter remembers the private choice");
   `);
 
   await storyScenario("short route completes Chapter 1 and marks unfinished optional quests", `
-    choose("Get up");
+    enterFloor();
     near(context("archivist"));c.interactTarget();choose("stone knew your name");choose("Leave");
     near(findItem("liftSigil"));c.interactTarget();
     near(c.game.dungeon.exit);c.interactTarget();choose("Use sigil");
@@ -522,7 +541,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("migrates an earlier save without reissuing rewards or changing generation", `
-    choose("Get up");
+    enterFloor();
     const g=c.game;
     function layout(d){return JSON.stringify([d.seed,d.grid,d.start,d.exit,d.npcs,d.items,d.enemies.map(e=>[e.kind,e.x,e.y,e.hp])])}
     const before=layout(g.dungeon);
@@ -541,8 +560,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("an earlier descent can still claim Eldrin’s original reward", `
-    choose("Get up");
-    c.loadFloor(6);choose("Continue");
+    enterFloor();
+    c.loadFloor(6);enterFloor();
     c.game.player.liftSigils=1;c.game.player.sigilFloor=6;
     c.saveRun(c.game.pity);
     const old=JSON.parse(localStorage.getItem("abyssalSave"));
@@ -558,11 +577,11 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("defeats the Void Warden, offers earned endings and persists the selected result", `
-    choose("Get up");
+    enterFloor();
     near(context("merchant"));c.interactTarget();choose("preserve the missing names");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     near(context("merchant"));c.interactTarget();choose("Tell Mira");choose("Leave");
-    c.loadFloor(25);choose("Continue");
+    c.loadFloor(25);enterFloor();
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="void-warden");
     check(boss,"final floor generated the Void Warden");
     c.damageEnemy(boss,1e6);choose("Continue");
@@ -576,14 +595,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("Eldrin’s respect route earns the counterfoil and opens the Empty Register ending", `
-    choose("Get up");
+    enterFloor();
     near(context("archivist"));c.interactTarget();choose("Keep your name");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     near(findItem("liftSigil"));c.interactTarget();
     near(context("archivist"));c.interactTarget();choose("Testify from the fragment");choose("Ask who signed");
     choose("Keep the counterfoil");choose("Leave");
     check(c.game.story.people.eldrin.trust<55&&c.game.story.people.eldrin.respect>=55,"counterfoil accepts an independent witness");
-    c.loadFloor(25);choose("Continue");
+    c.loadFloor(25);enterFloor();
     c.damageEnemy(c.game.dungeon.enemies.find(e=>e.bossId==="void-warden"),1e6);choose("Continue");
     near(context("archivist"));c.interactTarget();choose("Decide what becomes");
     check([...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Leave the final page unread")),"the default ending remains available");
@@ -591,27 +610,28 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("follows the Chapter 2 investigation and collects a delayed two-witness reward", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");choose("preserve the missing names");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");choose("Leave");
     descend();
+    document.querySelector('[data-cine="skip"]').click();
     check(c.game.floor===2&&text().includes("Mira’s copy"),"Chapter 1 decision informs the cinematic");
-    choose("Enter the Catacombs");
+    enterFloor();
     check(document.querySelector("#objChip").textContent.includes("Inspect the witness stone"),"chapter objective appears in the existing HUD");
     read("witnessStone");
     check(c.game.story.quests.whispers.step==="descend","witness stone moves the main quest forward");
     talk("merchant");choose("return the ferry dispatch");choose("Leave");
     talk("archivist");choose("notes on the second witness");choose("Leave");
-    descend();choose("Continue");
+    descend();enterFloor();
     const potions=c.game.player.potions;
     read("crewCache");check(c.game.player.potions===potions+2,"Chapter 1 follow-through provided real floor-3 assistance");
     read("dispatch");
     check(c.game.story.quests.lastDispatch.step==="return"&&c.game.story.quests.whispers.step==="compare","discovery advances both the main and personal quests");
-    check(c.loadRun(),"floor 3 saved");choose("Continue");
+    check(c.loadRun(),"floor 3 saved");
     check(!clue("crewCache")&&!clue("dispatch")&&remember("mira","dispatchPromise")?.kind==="promise","claimed cache, clues and typed memories survive reload");
     check(c.game.player.potions===potions+2,"reload cannot award the crew cache twice");
-    descend();choose("Continue");
+    descend();enterFloor();
     read("testimony");
     const chamber=c.game.dungeon.secretRooms[0];
     if(chamber){
@@ -624,77 +644,77 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     choose("sign a correction");choose("Leave");
     talk("merchant");check(text().includes("My seal is the first one"),"Mira reveals her part in the evacuation");
     choose("Return the original to Mira");choose("Leave");
-    descend();choose("Continue");
+    descend();enterFloor();
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="bone-regent");
     c.damageEnemy(boss,1e5);choose("Read the King’s final order");
     check(text().includes("after his burial"),"finale reveals why the crew obeyed the dead king");
     choose("two witnesses’ care");choose("Continue exploring");
     check(c.game.story.completed.includes(2)&&c.game.story.quests.whispers.outcome==="witnessed","chapter ends with the earned verdict");
     check(c.game.story.consequences.twinCache==="pending"&&remember("eldrin","rollWitnessed")&&remember("mira","rollWitnessed"),"both witnesses remember and the benefit is delayed");
-    descend();choose("Continue");
+    descend();enterFloor();
     const keys=c.game.player.brassKeys;read("twinCache");
     check(c.game.player.brassKeys===keys+1&&c.game.story.consequences.twinCache==="claimed","the delayed reward materializes on floor 6");
-    check(c.loadRun(),"floor 6 reloads after reward");choose("Continue");
+    check(c.loadRun(),"floor 6 reloads after reward");
     check(!clue("twinCache")&&c.game.player.brassKeys===keys+1,"reward is one-time across reloads");
   `);
 
   await storyScenario("a threat withdraws a promised cache and blocks cooperation without closing the shop", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");choose("preserve the missing names");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");choose("Leave");
-    descend();choose("Enter the Catacombs");
+    descend();enterFloor();
     talk("merchant");
     const trust=c.game.story.people.mira.trust;
     choose("Threaten to name");check(text().includes("papers are mine"),"Mira responds to the threat");
     check(remember("mira","dispatchThreat")?.kind==="threat"&&c.game.story.people.mira.trust===trust-16,"threat has its own relationship cost");
     check(c.game.story.quests.lastDispatch.status==="abandoned"&&c.game.story.consequences.crewCache==="withdrawn","Mira withdraws her quest and scheduled aid");
     choose("Browse supplies");check(title().includes("Travelling Shop"),"ordinary shop remains accessible");choose("Leave shop");
-    descend();choose("Continue");
+    descend();enterFloor();
     check(!clue("crewCache"),"withdrawn supplies never spawn");
-    check(c.loadRun(),"reload hostile route");choose("Continue");
+    check(c.loadRun(),"reload hostile route");
     talk("merchant");check(text().includes("papers are mine"),"the memory controls the returning conversation after reload");
   `);
 
   await storyScenario("sacrifice and betrayal leave distinct memories and unlock different outcomes", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");choose("protect the living");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");choose("Leave");
-    descend();choose("Enter the Catacombs");
+    descend();enterFloor();
     const potions=c.game.player.potions;
     talk("merchant");choose("Give Mira a healing draught");choose("Leave");
     check(c.game.player.potions===potions-1&&remember("mira","crewGift").kind==="sacrifice"&&c.game.story.quests.lastDispatch.status==="active","sacrifice costs a consumable and opens the personal quest");
-    descend();choose("Continue");read("dispatch");
+    descend();enterFloor();read("dispatch");
     const gold=c.game.player.gold;
     talk("merchant");choose("File it with Eldrin");choose("Leave");
     check(c.game.player.gold===gold+45&&remember("mira","dispatchBetrayed").kind==="betrayal"&&remember("eldrin","dispatchBetrayed"),"betrayal pays and both characters remember");
     check(!clue("crewCache"),"private Chapter 1 route does not produce the public satchel");
-    descend();choose("Continue");
+    descend();enterFloor();
     read("testimony");
     talk("archivist");choose("notes on the second witness");choose("Keep his name");choose("Leave");
     check(c.game.story.quests.signedMargin.outcome==="covered","personal protection ends the quest without a signed correction");
-    descend();choose("Continue");
+    descend();enterFloor();
     c.damageEnemy(c.game.dungeon.enemies.find(e=>e.bossId==="bone-regent"),1e5);choose("Read the King’s final order");
     check(!Array.from(document.querySelectorAll("#modalActions button")).some(b=>b.textContent.includes("two witnesses’ care")),"betrayal and withheld signature close the joint verdict");
     choose("Seal the names");choose("Continue exploring");
-    descend();choose("Continue");
+    descend();enterFloor();
     check(!!clue("sealedCache")&&!clue("twinCache"),"the sealed verdict creates different supplies");
   `);
 
   await storyScenario("migrates a version-6 Chapter 1 ledger into memories without replaying stat changes", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");choose("preserve the missing names");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");choose("Leave");
-    descend();choose("Enter the Catacombs");
+    descend();enterFloor();
     const saved=JSON.parse(localStorage.getItem("abyssalSave"));
     const trust=saved.story.people.mira.trust;
     saved.v=6;saved.schemaVersion=6;saved.story.version=1;
     delete saved.story.consequences;delete saved.story.quests.whispers;
     for(const person of Object.values(saved.story.people))delete person.memories;
     localStorage.setItem("abyssalSave",JSON.stringify(saved));
-    check(c.loadRun(),"version six save loads on floor 2");choose("Continue");
+    check(c.loadRun(),"version six save loads on floor 2");
     const s=c.game.story;
     check(s.people.mira.trust===trust&&remember("mira","listReturn").kind==="kept-promise","migrated records are indexed without reapplying trust");
     check(s.consequences.crewCache==="pending"&&s.quests.whispers.step==="stone","Chapter 2 and scheduled aid initialize from historical decisions");
@@ -702,7 +722,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("Chapter 2 locations are stable over save and reload", `
-    choose("Get up");descend();choose("Enter the Catacombs");
+    enterFloor();descend();enterFloor();
     const floor=c.game.dungeon;
     const snapshot=()=>JSON.stringify([c.game.dungeon.grid,c.game.dungeon.npcs.map(n=>[n.role,n.x,n.y]),clue("witnessStone")]);
     const before=snapshot();
@@ -710,16 +730,16 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const baseline=c.generateFloor(2);c.game.pity=pity;
     check(JSON.stringify(baseline.grid)===JSON.stringify(floor.grid),"story locations do not alter base tiles");
     check(JSON.stringify(baseline.enemies.map(e=>[e.kind,e.x,e.y]))===JSON.stringify(floor.enemies.map(e=>[e.kind,e.x,e.y])),"enemy placement unchanged");
-    check(c.loadRun(),"Chapter 2 checkpoint reloads");choose("Continue");
+    check(c.loadRun(),"Chapter 2 checkpoint reloads");
     check(snapshot()===before,"story marker and NPC positions reproduce from the same seed");
   `);
 
   await storyScenario("mandatory story markers and the archivist are placed across distinct Catacomb seeds", `
-    choose("Get up");
+    enterFloor();
     for(const seed of [19,42,325,822,1352,8001]){
       c.game.runSeed=seed;
       for(const [floor,id] of [[2,"witnessStone"],[3,"dispatch"],[4,"testimony"]]){
-        c.loadFloor(floor);choose("Continue");
+        c.loadFloor(floor);enterFloor();
         const item=clue(id),d=c.game.dungeon;
         check(!!item&&d.grid[item.y][item.x]===1&&d.decorSolid.has(item.y*64+item.x)===false,"walkable story marker for seed "+seed+" floor "+floor);
         check(d.npcs.filter(n=>n.role==="archivist").length===(floor===3?0:1),"no duplicate archivist placement");
@@ -728,20 +748,20 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("the public verdict sends supplies ahead and skipping them closes the opportunity", `
-    choose("Get up");
-    c.loadFloor(5);choose("Continue");
+    enterFloor();
+    c.loadFloor(5);enterFloor();
     c.damageEnemy(c.game.dungeon.enemies.find(e=>e.bossId==="bone-regent"),1e5);choose("Read the King’s final order");
     choose("Post the names");choose("Continue exploring");
-    descend();choose("Continue");
+    descend();enterFloor();
     check(!!clue("reliefCache")&&!clue("sealedCache")&&c.game.story.quests.whispers.outcome==="public","public record earns the ferrymen’s relief");
-    descend();choose("Continue");
+    descend();enterFloor();
     check(c.game.story.consequences.reliefCache==="missed","leaving the Grotto landing closes its cache");
-    check(c.loadRun(),"reload after leaving cache");choose("Continue");
+    check(c.loadRun(),"reload after leaving cache");
     check(c.game.story.consequences.reliefCache==="missed"&&!clue("reliefCache"),"missed opportunity persists");
   `);
 
   await storyScenario("faction standing thresholds and version-7 story migration", `
-    choose("Get up");
+    enterFloor();
     const points=[-100,-61,-60,-21,-20,20,21,50,51,75,76,100];
     const ranks=["Hunted","Hunted","Hostile","Hostile","Neutral","Neutral","Accepted","Accepted","Allied","Allied","Honored","Honored"];
     check(points.every((point,i)=>c.factionRank(point)===ranks[i]),"inclusive reputation tiers");
@@ -750,7 +770,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     talk("merchant");choose("Tell Mira");choose("Leave");
     const old=JSON.parse(localStorage.getItem("abyssalSave"));
     old.v=7;old.schemaVersion=7;delete old.story.factions;
-    localStorage.setItem("abyssalSave",JSON.stringify(old));check(c.loadRun(),"version 7 save opens");choose("Continue");
+    localStorage.setItem("abyssalSave",JSON.stringify(old));check(c.loadRun(),"version 7 save opens");
     const f=c.game.story.factions;
     check(f.reputation.free===12&&f.affairs.free.known===false,"existing help sets standing without spoiling the contact");
     c.factionJournal();check(!text().includes("Hollow Covenant")&&!text().includes("Freebound"),"unknown powers stay hidden");
@@ -758,7 +778,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("all five faction commissions can be completed on one independent descent", `
-    choose("Get up");
+    enterFloor();
     const factions=()=>c.game.story.factions;
     goto(6);talk("merchant");choose("Talk about the Freebound");choose("Accept");choose("Leave");
     goto(7);readSite("free",0);
@@ -793,7 +813,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("oaths, rivalry, covert cooperation and expiring passage change access", `
-    choose("Get up");
+    enterFloor();
     const f=c.game.story.factions;
     goto(11);envoy("wardens");choose("Accept");choose("Leave");
     goto(12);readSite("wardens",0);
@@ -827,7 +847,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("Eldrin can secretly help a friend the Ashen Order considers hostile", `
-    choose("Get up");
+    enterFloor();
     talk("archivist");choose("stone knew your name");choose("Leave");
     near(findItem("liftSigil"));c.interactTarget();
     talk("archivist");choose("Show him the sigil");choose("Leave");
@@ -843,15 +863,16 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("an allied ward absorbs one blow during the Void Warden encounter", `
-    choose("Get up");
+    enterFloor();
     goto(8);envoy("ashen");choose("Accept");choose("Leave");
     goto(9);readSite("ashen",0);
     goto(10);c.damageEnemy(c.game.dungeon.enemies.find(e=>e.factionTrial==="ashen"),1e5);
     envoy("ashen");choose("Hear the dispute");choose("Destroy the carrier");choose("Leave");
     goto(25);
     const ward=supply("ward");check(ward,"qualified faction carries assistance through later biomes");
-    near(ward);c.interactTarget();choose("Leave");
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="void-warden");boss.alert=true;
+    near(ward);c.interactTarget();
+    check(!document.querySelector("#modal.show")&&Object.hasOwn(c.game.story.factions.events,"ward.found"),"the combat ward can be readied without a modal");
     const player=c.game.player;
     const reduced=c.hurtPlayer(35,"Ward test",boss);player.invuln=0;
     check(c.game.cineField?.art==="crest_ashen","the ward displays the crest of the sponsoring faction");
@@ -861,53 +882,65 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("faction overlays preserve seeded tiles, enemy positions and scene placement", `
-    choose("Get up");goto(9);
+    enterFloor();goto(9);
     const instance=c.game.dungeon;
     const snapshot=(d)=>JSON.stringify([d.grid,d.enemies.map(e=>[e.kind,e.x,e.y]),d.rng.next()]);
     const pity=c.game.pity;c.game.pity={...c.game.floorPityBefore};
     const baseline=c.generateFloor(9);c.game.pity=pity;
     const coords=[site("ashen",0).x,site("ashen",0).y];
     check(snapshot(instance)===snapshot(baseline),"positions and next RNG draw match the original generator");
-    check(c.loadRun(),"reload political overlay");choose("Continue");
+    check(c.loadRun(),"reload political overlay");
     check(coords.every((value,i)=>value===[site("ashen",0).x,site("ashen",0).y][i]),"same seed repeats evidence coordinates");
   `);
 
-  await storyScenario("opening advances, pauses and skips without moving the hero, then replays from the save", `
+  await storyScenario("floor slides wait indefinitely, support Back and Skip, and replay without moving the hero", `
     const p=c.game.player,position=[p.x,p.y];
     const control=(key)=>document.querySelector('[data-cine="'+key+'"]');
-    check(c.scene?.id==="opening"&&title().includes("The Name on the Stone"),"new run opens the in-engine sequence");
-    c.cinematicStep(.55);
-    check(c.camera.zoom>1&&c.scene.beat===0,"world camera dollies in during the first beat");
-    control("pause").click();const time=c.scene.time;
-    c.cinematicStep(.6);check(c.scene.paused&&c.scene.time===time,"paused sequence freezes the timeline");
-    control("pause").click();c.cinematicStep(1);
-    check(c.scene.beat===1&&text().includes("living voice"),"timed captions advance after resume");
+    const key=(code,repeat=false)=>window.dispatchEvent(new KeyboardEvent("keydown",{code,repeat,bubbles:true,cancelable:true}));
+    check(c.scene?.id==="floor.1"&&title()==="The First Burial"&&text().includes("Ancient Catacombs"),"the first slide shows the floor title and biome");
+    check(document.querySelector(".reveal-kicker").textContent==="Floor 1"&&control("back").hidden,"floor number and no back button on slide one");
+    check(!c.attack(),"world input is paused during the slides");
+    c.cinematicStep(.9);
+    check(c.camera.zoom>1&&c.scene.beat===0,"world framing eases onto the first slide");
+    c.cinematicStep(40);key("KeyQ");key("KeyE");check(c.scene?.beat===0,"time and unrelated gameplay keys leave the slide in place");
+    key("Enter");check(c.scene.beat===1&&!control("back").hidden&&text().includes("kings of Vael"),"Enter opens the environmental slide");
+    key("Enter",true);check(c.scene.beat===1,"a held key does not advance twice");
+    control("next").dispatchEvent(new MouseEvent("click",{bubbles:true,detail:2}));
+    check(c.scene.beat===1,"a double-click cannot carry through to the next page");
+    control("back").click();check(c.scene.beat===0,"Back returns to the title");
     control("skip").click();
-    check(!c.scene&&c.camera.zoom===1&&p.x===position[0]&&p.y===position[1],"skip immediately restores camera and simulation coordinates");
-    check(c.game.story.cinematics.includes("opening")&&document.querySelector("#modal.show"),"skip unlocks replay and leaves the chapter action available");
-    choose("Get up");
-    check(c.loadRun()&&!c.scene&&c.game.story.cinematics.includes("opening"),"watched flag survived reload");
-    choose("Continue");c.cinematicArchive();choose("The First Burial");
-    check(c.scene.replay&&c.camera.zoom===1,"archive playback keeps the live floor camera stable");
-    c.cinematicStep(5);
-    check(!c.scene&&c.game.story.cinematics.filter(id=>id==="opening").length===1,"natural completion does not duplicate unlocks");
-    choose("Leave");
+    check(c.scene.beat===2&&text().includes("RETURNED")&&control("next").textContent==="Enter Floor","Skip selects the final objective slide");
+    check(p.x===position[0]&&p.y===position[1]&&!c.attack(),"skip does not move the hero or enter the floor");
+    key("Space");check(!c.scene&&c.camera.zoom===1&&!document.querySelector("#modal.show"),"Space on Enter Floor begins gameplay");
+    const ready=p.attackCd;
+    key("Space",true);
+    check(p.attackCd===ready&&!c.game.attackBuffer,"holding Space across the transition does not attack");
+    window.dispatchEvent(new KeyboardEvent("keyup",{code:"Space",bubbles:true,cancelable:true}));
+    check(c.game.story.cinematics.includes("floor.1"),"the completed introduction is written to the save");
+    check(c.loadRun()&&!c.scene&&!document.querySelector("#modal.show"),"resume skips the completed introduction");
+    c.loadFloor(1);check(!c.scene,"revisiting a viewed floor also goes straight to gameplay");
+    c.cinematicArchive();choose("Floor introductions");choose("Floor 1 · The First Burial");
+    check(c.scene.replay&&c.camera.zoom===1,"replay leaves the live dungeon camera stable");
+    c.cinematicStep(20);check(c.scene.beat===0,"replay waits on its title slide");
+    control("skip").click();choose("Back to floor archive");
+    check(title()==="Floor introductions"&&c.game.story.cinematics.filter(id=>id==="floor.1").length===1,"replaying adds no duplicate progress");
+    choose("Back to scene archive");choose("Leave");
     check(JSON.stringify(c.probeCinematicAudio())==="[0,0,1]","cues respect the audio unlock and mute settings");
   `);
 
   await storyScenario("version-8 saves open without replaying the opening or losing political data", `
-    choose("Get up");
+    enterFloor();
     goto(6);envoy("free");choose("Accept");choose("Leave");
     const old=JSON.parse(localStorage.getItem("abyssalSave"));
     old.v=8;old.schemaVersion=8;delete old.story.cinematics;
     localStorage.setItem("abyssalSave",JSON.stringify(old));
     check(c.loadRun()&&!c.scene&&c.game.floor===6,"legacy run resumes at its floor");
-    check(c.game.story.cinematics.length===0&&c.game.story.factions.affairs.free.status==="active","migration only initializes the scene archive");
+    check(c.game.story.cinematics.join()==="floor.6"&&c.game.story.factions.affairs.free.status==="active","migration unlocks only the visited floor introduction");
     check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===10,"version-10 save written");
   `);
 
   await storyScenario("all five bosses reveal on engagement, then transition in combat and play their defeat scenes", `
-    choose("Get up");
+    enterFloor();
     const floors=[[5,"bone-regent","The Undead King"],[10,"mycelium-matriarch","The Colony Unbound"],[15,"cinder-colossus","The Furnace Breaks"],[20,"glacial-sovereign","The Winter Crown Shatters"],[25,"void-warden","The Warden’s Final Watch"]];
     const captions=new Set(),effects=new Set();
     for(const [floor,id,phase] of floors){
@@ -915,11 +948,16 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       check(boss&&!c.scene,"floor briefing did not trigger the encounter");
       boss.hp=boss.maxHp*.99;c.step();
       check(c.scene?.id==="intro."+id&&!boss.alert,"guardian has not begun combat during presentation");
-      c.cinematicStep(.45);effects.add(c.scene.spec.effect);captions.add(document.querySelector(".cine-caption").textContent);
+      c.cinematicStep(1.25);effects.add(c.scene.spec.effect);captions.add(document.querySelector(".cine-caption").textContent);
       check(c.camera.zoom>1,"boss cinematic zoom reached the world renderer");
+      const titleEl=document.querySelector("#modalTitle"),epithet=document.querySelector(".boss-reveal .reveal-eyebrow")||document.querySelector(".cine-boss .reveal-eyebrow");
+      check(titleEl.textContent===boss.name.toUpperCase()&&epithet.textContent.length>8,"cinematic title and epithet match the guardian");
+      check(parseFloat(getComputedStyle(titleEl).fontSize)>=31,"boss title is rendered prominently");
+      c.cinematicStep(90);c.step(30);
       window.dispatchEvent(new KeyboardEvent("keydown",{code:"Escape",bubbles:true,cancelable:true}));
-      check(!c.scene&&document.querySelector("#modal.show"),"keyboard skip preserves the encounter action");
-      choose("Face the guardian");
+      document.querySelector("#modal").click();
+      check(c.scene?.id==="intro."+id&&document.querySelector("#modal.show")&&!boss.alert,"waiting, Escape, and the backdrop never start combat");
+      choose("Continue");
       c.step();check(boss.alert&&!c.scene,"normal awakening behavior resumes once");
       boss.hp=boss.maxHp*.43;c.step();
       check(c.game.cinePhase?.id===id&&!c.scene&&(boss.phase2||boss.summoned),"phase warning keeps the simulation active: "+phase);
@@ -937,7 +975,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("portrait emotions follow choices and one-tap full text stays available", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");
     check(c.scene?.id==="meet.mira"&&document.querySelector(".story-dialogue").dataset.mood==="neutral","first meeting has neutral staging");
     const full=document.querySelector(".cine-full-text");check(full,"dialogue offers full text");full.click();
@@ -946,12 +984,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");
     check(document.querySelector(".story-dialogue").dataset.mood==="happy","Mira warms after the player keeps their promise");choose("Leave");
-    descend();choose("Enter the Catacombs");talk("merchant");choose("Threaten to name");
+    descend();enterFloor();talk("merchant");choose("Threaten to name");
     check(document.querySelector(".story-dialogue").dataset.mood==="angry"&&text().includes("papers are mine"),"a threat changes performance and dialogue");choose("Leave");
   `);
 
   await storyScenario("the secret chamber reveal preserves movement and unlocks environmental replay", `
-    choose("Get up");goto(4);
+    enterFloor();goto(4);
     const chamber=c.game.dungeon.secretRooms[0];
     check(chamber,"fixture generated a hidden chamber");
     near({x:chamber.doorX,y:chamber.doorY});c.interactTarget();
@@ -964,28 +1002,28 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("completes the late objectives and earns the Hidden Truth through gameplay choices", `
-    choose("Get up");
+    enterFloor();
     talk("merchant");choose("preserve the missing names");choose("Leave");
     talk("archivist");choose("stone knew your name");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");choose("Leave");
     near(findItem("liftSigil"));c.interactTarget();
     talk("archivist");choose("Testify from the fragment");choose("Ask who signed");choose("Keep the counterfoil");choose("Leave");
-    descend();choose("Enter the Catacombs");read("witnessStone");
+    descend();enterFloor();read("witnessStone");
     talk("merchant");choose("return the ferry dispatch");choose("Leave");
     talk("archivist");choose("notes on the second witness");choose("Leave");
-    descend();choose("Continue");read("dispatch");
-    descend();choose("Continue");read("testimony");
+    descend();enterFloor();read("dispatch");
+    descend();enterFloor();read("testimony");
     const riverRoom=c.game.dungeon.secretRooms[0];
     if(riverRoom){near({x:riverRoom.doorX,y:riverRoom.doorY});c.interactTarget()}
     read("riverCopy");talk("archivist");choose("sign a correction");choose("Leave");
     talk("merchant");choose("Return the original to Mira");choose("Leave");
-    descend();choose("Continue");defeatBoss("bone-regent",false);
+    descend();enterFloor();defeatBoss("bone-regent",false);
     choose("Read the King’s final order");choose("two witnesses’ care");choose("Continue exploring");
 
     c.loadFloor(6);
-    check(c.scene?.id==="depths.chapter3"&&document.querySelector("#objChip").textContent.includes("Bed Four"),"the later chapters use the normal objective and cinema UI");
-    choose("Continue");readDepth("wardRegister");choose("Leave");
+    check(c.scene?.id==="floor.6"&&document.querySelector("#objChip").textContent.includes("Bed Four"),"the later chapters use the normal objective and cinema UI");
+    enterFloor();readDepth("wardRegister");choose("Leave");
     talk("merchant");choose("Talk about the Freebound");choose("Accept");choose("Leave");
     goto(7);readSite("free",0);readDepth("lysa");
     const healing=c.game.player.potions;
@@ -1018,7 +1056,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.damageEnemy(echo,1e6);choose("Leave");
     check(depth().echo&&c.game.player.relics.includes("witnessThread")&&c.game.player.amethystRunes===runes+2,"secret encounter awards the relic and crafting materials once");
     check(c.game.player.gearBag.some(g=>g.signature==="witnessPlate"),"the secret encounter awards a named chest piece");
-    check(c.loadRun(),"the hidden quest is saved");choose("Continue");
+    check(c.loadRun(),"the hidden quest is saved");
     check(!c.game.dungeon.enemies.some(e=>e.depthsEcho)&&!depthItem("ledger"),"echo and ledger cannot be farmed after reload");
     goto(25);check(depthItem("refuge"),"the ferry crews send supplies ahead");
     defeatBoss("void-warden");
@@ -1033,12 +1071,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     choose("Leave");goto(26);
     check(depthItem("epilogue")&&c.scene===null,"the world reveal leaves its own actionable cache");
     readDepth("epilogue");choose("Continue");
-    check(c.loadRun(),"postgame reload");choose("Continue");
+    check(c.loadRun(),"postgame reload");
     check(!depthItem("epilogue")&&depth().resolution.world==="witnessed","the postgame cache and canonical ending survive");
   `);
 
   await storyScenario("seals the Door at a permanent cost and preserves completed saves across New Game Plus and a fresh run", `
-    choose("Get up");goto(25);defeatBoss("void-warden");
+    enterFloor();goto(25);defeatBoss("void-warden");
     const hp=c.game.player.maxHp,shards=c.game.player.forgeShards;
     check(c.evaluateDepthsEndings(c.game).join()==="endSeal","an unaligned critical path always has one reachable ending");
     openVerdict();choose("Leave the final page unread");
@@ -1050,22 +1088,22 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.depthsPostGame();choose("Start New Game Plus");choose("Carry Witness Thread");
     check(c.game.plusRun&&c.game.floor===1&&c.game.player.level===1&&c.game.player.relics.join()==="witnessThread","only the chosen relic carries into a level-one Plus run");
     check(localStorage.getItem("abyssalSave")===completed&&!!localStorage.getItem("abyssalSavePlus"),"starting Plus preserves the standard save byte for byte");
-    choose("Get up");goto(2);
+    enterFloor();goto(2);
     const side=c.game.dungeon,oldPity=c.game.pity;c.game.pity={...c.game.floorPityBefore};
     const plain=c.generateFloor(2);c.game.pity=oldPity;
     check(side.enemies[0].maxHp>plain.enemies[0].maxHp&&side.enemies[0].damage>plain.enemies[0].damage,"Plus scales the generated enemies after floor 1");
     check(c.loadRun()&&c.game.plusRun&&depth().plusRelic==="witnessThread","Plus identity and carry-over persist on resume");
-    choose("Continue");c.game.player.invuln=0;c.hurtPlayer(1e5,"test");
+    c.game.player.invuln=0;c.hurtPlayer(1e5,"test");
     check(!localStorage.getItem("abyssalSavePlus")&&localStorage.getItem("abyssalSave")===completed,"a Plus death clears only its own active slot");
     choose("Main menu");document.querySelector(".ts-run-slots").click();choose("Standard · The Last Guardian");
     check(depth().ending==="endSeal"&&!c.game.plusRun&&c.game.player.forgeShards===shards+4,"completed Standard save remains playable and is never rewarded twice");
-    choose("Continue");c.showTitle();c.tsAct("new");c.csStart();
+    c.showTitle();c.tsAct("new");c.csStart();
     const archived=Object.keys(localStorage).find(key=>key.startsWith("abyssalCompleted."));
     check(archived&&JSON.parse(localStorage.getItem(archived)).story.endgame.ending==="endSeal"&&c.game.floor===1,"explicit fresh descent archives the old completed run");
   `);
 
   await storyScenario("lets an equipped claimant ascend and applies an actual floor-26 consequence", `
-    choose("Get up");goto(13);readDepth("spentLink");choose("Keep the link intact");choose("Continue");
+    enterFloor();goto(13);readDepth("spentLink");choose("Keep the link intact");choose("Continue");
     goto(23);readDepth("returnMark");choose("Leave");
     goto(25);defeatBoss("void-warden");
     check(!c.evaluateDepthsEndings(c.game).includes("endAscend"),"the intact link alone cannot command the Door");
@@ -1080,7 +1118,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("fractures the coalition after a genuine betrayal and keeps Mira’s resulting memory", `
-    choose("Get up");goto(2);read("witnessStone");
+    enterFloor();goto(2);read("witnessStone");
     talk("merchant");choose("return the ferry dispatch");choose("Leave");
     goto(3);read("dispatch");talk("merchant");choose("File it with Eldrin");choose("Leave");
     goto(7);readDepth("lysa");choose("Carry her testimony");choose("Continue");
@@ -1090,11 +1128,11 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     choose("Read the epilogue");
     check(text().includes("speaks to you in public only")&&text().includes("Bed Four remains empty")&&text().includes("Withdrew support"),"epilogue records the individual fallout and political collapse");
     choose("Leave");check(c.loadRun()&&depth().ending==="endFracture"&&depth().resolution.survivor==="lost","fracture and its character consequences persist");
-    choose("Continue");goto(27);check(depthItem("epilogue"),"a deferred verdict changes the next unexplored floor");
+    goto(27);check(depthItem("epilogue"),"a deferred verdict changes the next unexplored floor");
   `);
 
   await storyScenario("telegraphs all three Warden phases and supports in-fight anchor counterplay", `
-    choose("Get up");goto(25);
+    enterFloor();goto(25);
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="void-warden"),p=c.game.player,d=c.game.dungeon;
     check(["memory","iron","name"].every(id=>depthItem("anchor."+id)),"the existing Warden floor has three interactable anchors");
     boss.alert=true;c.updateVoidWarden(boss,p,d,.03,true,94);
@@ -1135,12 +1173,11 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       return points.find(point=>c.lineOfSight(cast.x/24,cast.y/24,point.x/24,point.y/24)&&d.grid[Math.floor(point.y/24)]?.[Math.floor(point.x/24)]);
     }
     check(c.loadRun()&&depth().anchors.includes("memory"),"quieted anchor survives reload");
-    choose("Continue");
     c.game.player.liftSigils=1;c.useLiftSigil();check(c.game.floor===25,"arriving at the Lift cannot skip the Warden");
   `);
 
   await storyScenario("Orin tempers a qualified item once at the ordinary upgrade cap", `
-    choose("Get up");goto(11);readDepth("casting");choose("Leave");goto(12);
+    enterFloor();goto(11);readDepth("casting");choose("Leave");goto(12);
     const p=c.game.player;
     p.weaponUpgrades[p.weapon]=2;p.emberCores=4;p.amethystRunes=4;
     talk("blacksmith");choose("Read the first casting ledger");choose("Temper");
@@ -1150,7 +1187,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("places the hidden ledger and arena anchors reproducibly across eight different dungeon seeds", `
-    choose("Get up");
+    enterFloor();
     const seeds=[1,177,711,65537,0x1234abcd,0xabcdef12,0xfedcba98,0xffffffff];
     let hidden=0;
     for(const seed of seeds){
@@ -1159,7 +1196,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       goto(24);
       const ledger=depthItem("ledger"),loc=[ledger.x,ledger.y];
       if(ledger.depthChamber)hidden++;
-      check(c.loadRun(),"reopens the saved floor with its original loot state");choose("Continue");
+      check(c.loadRun(),"reopens the saved floor with its original loot state");
       check(loc.join()===[depthItem("ledger").x,depthItem("ledger").y].join(),"ledger placement remains deterministic for "+seed);
       goto(25);
       const arena=c.game.dungeon,warden=arena.enemies.find(e=>e.bossId==="void-warden");
@@ -1171,14 +1208,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   `);
 
   await storyScenario("migrates a completed version-9 ending without changing health, rewards, or its outcome", `
-    choose("Get up");goto(25);defeatBoss("void-warden");
+    enterFloor();goto(25);defeatBoss("void-warden");
     openVerdict();choose("Leave the final page unread");choose("Continue exploring");
     const key="abyssalSave",old=JSON.parse(localStorage.getItem(key));
     old.schemaVersion=9;old.v=9;delete old.story.endgame;delete old.plusRun;
     localStorage.setItem(key,JSON.stringify(old));
     check(c.loadRun(),"version-9 completed descent opens");
     check(depth().ending==="endSeal"&&c.game.player.maxHp===old.player.maxHp&&c.game.player.forgeShards===old.player.forgeShards,"migration preserves the old result without playing it again");
-    choose("Continue");c.depthsPostGame();choose("Read character epilogues");
+    c.depthsPostGame();choose("Read character epilogues");
     check(text().includes("Political aftermath")&&c.scene?.id==="epilogue.endSeal","older run can read its ending-specific epilogue");
   `);
 
@@ -1198,7 +1235,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       check(img.naturalWidth>0&&img.getBoundingClientRect().width>0,"visible decoded art "+key);
       return img.src;
     };
-    await visibleArt("panel_chapter1");choose("Get up");
+    await visibleArt("panel_chapter1");enterFloor();
     const modal=document.querySelector("#modal");
     talk("merchant");const neutral=await visibleArt("portrait_mira_neutral",modal);
     choose("preserve the missing names");choose("Leave");
@@ -1228,7 +1265,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
 
   await storyScenario("renders boss, relic, ending and New Game Plus assets at their production entry points", `
     const art=(key)=>document.querySelector('[data-art="'+key+'"]');
-    choose("Get up");
+    enterFloor();
     c.game.story.endgame.discoveries.push("duplicate");
     goto(24);
     const chamber=depthItem("ledger").depthChamber;
@@ -1248,8 +1285,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     near(depthItem("anchor.memory"));
     check((await c.drawArtFrame()).includes("anchor_memory"),"the unspent Memory anchor has an in-world model");
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="void-warden");
-    boss.hp*=.99;c.step();check(c.scene?.id==="intro.void-warden"&&art("panel_void-warden"),"the Warden's awakening has its own panel");
-    choose("Face the guardian");boss.alert=true;boss.wardRecover=0;
+    boss.hp*=.99;c.step();check(c.scene?.id==="intro.void-warden"&&document.querySelector(".boss-reveal-art img[src^=data]"),"the Warden's awakening displays his illustration");
+    choose("Continue");boss.alert=true;boss.wardRecover=0;
     const d=c.game.dungeon,p=c.game.player; c.updateVoidWarden(boss,p,d,.03,true,90);
     check((await c.drawArtFrame()).includes("fx_charge"),"the charge marker renders");
     const sigil=depthItem("anchor.memory");near(sigil);c.interactTarget();
@@ -1262,16 +1299,133 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(art("panel_plus"),"New Game Plus has a separate entrance plate");choose("Leave");
   `);
 
+  await storyScenario("shows the correct slides on every campaign floor and continues into postgame", `
+    const milestones=new Set([1,2,5,6,10,11,15,16,20,21,25]);
+    const names=new Set();
+    for(let floor=1;floor<=27;floor++){
+      if(floor!==1)c.loadFloor(floor);
+      const scene=c.scene;
+      check(scene?.id==="floor."+floor&&document.querySelector(".reveal-kicker").textContent==="Floor "+floor,"arrival title opens for floor "+floor);
+      check(scene.spec.shots.length===(milestones.has(floor)?3:2),"objectives get a third slide only where appropriate");
+      const field=document.querySelector(".floor-reveal-plate");
+      check(field&&field.getBoundingClientRect().width>0,"the biome or milestone has visible artwork");
+      if(floor<=25)names.add(title());
+      document.querySelector('[data-cine="next"]').click();
+      check(text().trim().length>90&&c.scene===scene,"the environmental passage is readable and holds play");
+      c.cinematicStep(25);check(scene.beat===1,"environmental slides also wait indefinitely");
+      enterFloor();
+      check(!document.querySelector("#modal.show")&&c.game.story.cinematics.includes("floor."+floor),"Enter Floor records the visit and unblocks gameplay");
+    }
+    check(names.size===25,"each campaign floor keeps its own title");
+    c.loadFloor(12);check(!c.scene,"returning to a previously viewed earlier floor does not interrupt gameplay");
+  `);
+
+  await storyScenario("treasure and major revelations wait for an explicit choice", `
+    enterFloor();c.collectRelic("witnessThread");
+    const panel=document.querySelector("#modal .reveal-loot");
+    check(panel&&text().includes("Witness Thread"),"legendary loot uses the larger readable reveal");
+    c.cinematicStep(30);check(panel.closest("#modal").classList.contains("show"),"treasure reveal remains open");
+    choose("Continue");
+    goto(25);defeatBoss("void-warden");openVerdict();
+    c.cinematicStep(20);check(c.scene?.id==="depths.verdict"&&c.scene.beat===0,"time cannot make the final decision");
+    choose("Leave the final page unread");
+    const scene=c.scene;
+    c.cinematicStep(60);
+    check(scene&&c.scene===scene&&scene.beat===0&&text().includes("Last Guardian"),"the ending's first page and full passage stay available");
+    document.querySelector('[data-cine="next"]').click();check(scene.beat===1,"continue reveals the next ending caption");
+    document.querySelector('[data-cine="back"]').click();check(scene.beat===0,"ending narration can be read again");
+    choose("Continue exploring");
+    check(!c.scene&&c.game.story.cinematics.includes("ending.endSeal"),"manual exit leaves exploration and archive access available");
+  `);
+
+  await storyScenario("Morgwen’s shop keeps one portrait and a right-hand cauldron, and purchases still work", `
+    enterFloor();goto(4);talk("witch");
+    check(title().includes("Morgwen"),"the real witch interaction opens her shop");
+    const hero=document.querySelector(".wt-hero"),portrait=hero.querySelector(".wt-portrait img");
+    const details=hero.querySelector(".wt-details"),brew=hero.querySelector(".wt-cauldron");
+    await portrait.decode();
+    const left=portrait.getBoundingClientRect(),copy=details.getBoundingClientRect(),right=brew.getBoundingClientRect();
+    check(!hero.querySelector(".wt-sprite")&&hero.querySelectorAll(".wt-cauldron").length===1,"the duplicate witch is gone and there is one cauldron");
+    check(portrait.naturalWidth>0&&left.right<copy.left&&copy.right<right.left&&right.right<hero.getBoundingClientRect().right,"portrait, shop text, and cauldron line up across the desktop header");
+    check(right.height<=187&&getComputedStyle(brew).backgroundImage.includes("data:image"),"the cauldron is visible at its original proportions");
+    c.game.player.gold=10000;
+    choose("Leave the cauldron");talk("witch");
+    const staff=[...document.querySelectorAll('button[data-witch-kind="staff"]')].find(b=>!b.disabled);
+    check(staff,"there is an affordable staff");const staffId=staff.dataset.witchBuy;staff.click();
+    check(c.game.player.weapons.includes(staffId)&&text().includes("Bought"),"staff purchase works with the existing inventory");
+    document.querySelector('[data-witch-tab="potions"]').click();
+    const potion=[...document.querySelectorAll('button[data-witch-kind="potion"]')].find(b=>!b.disabled);
+    check(potion,"potions can be selected");
+    const id=potion.dataset.witchBuy,before=c.game.player.gold;potion.click();
+    check(c.game.player.witchPotions[id]===1&&c.game.player.gold<before&&document.querySelector('[data-witch-tab="potions"]').getAttribute("aria-selected")==="true","potion purchase consumes gold, updates stock, and stays on the potion tab");
+  `);
+
+  await storyScenario("the live boss encounter gates exploration through keyboard, menu, and chest entry points", `
+    enterFloor();goto(25);
+    const key=(code)=>{
+      window.dispatchEvent(new KeyboardEvent("keydown",{code,bubbles:true,cancelable:true}));
+      window.dispatchEvent(new KeyboardEvent("keyup",{code,bubbles:true,cancelable:true}));
+    };
+    const log=()=>document.querySelector("#log").textContent;
+    const showing=()=>!!document.querySelector("#modal.show");
+    key("KeyK");check(title().includes("Skill Trees")&&!c.isBossFightActive(),"a guardian floor permits preparation before engagement");
+    choose("Close skill tree");
+    const d=c.game.dungeon,p=c.game.player,boss=d.enemies.find(e=>e.boss);
+    const merchant=context("merchant");
+    p.x=boss.x;p.y=boss.y;c.step();
+    check(c.scene?.id==="intro.void-warden"&&boss.hp===boss.maxHp,"meeting an undamaged boss opens its real reveal");
+    choose("Continue");
+    check(c.isBossFightActive()&&!boss.alert,"the encounter is locked immediately after Continue, before the next simulation step");
+    const countSkills=()=>[...document.querySelectorAll("#log p")].filter(p=>p.textContent==="Skill Tree is locked during a boss fight.").length;
+    key("KeyK");document.querySelector("#skillMenuBtn").click();
+    check(!showing()&&countSkills()===1,"keyboard and menu respect the lock without spamming duplicate notices");
+    near(merchant);key("KeyE");
+    check(!showing()&&log().includes("Cannot talk during a boss fight."),"the existing NPC interaction gives feedback");
+    const chest={x:d.exit.x,y:d.exit.y,tier:0,locked:true,trapped:true,trapDiscovered:true,trapType:"fire",opened:false};
+    d.chests.push(chest);d.npcs=[];
+    p.brassKeys=3;p.trapDetector=true;near(chest);key("KeyE");c.tryOpenChest(chest);c.openChest(chest);
+    check(!showing()&&!chest.opened&&!chest.trapDisarmed&&!chest.trapTriggered&&p.brassKeys===3&&log().includes("Chests are locked"),"all chest entry points block before spending keys or affecting a trap");
+    key("KeyI");check(!showing()&&log().includes("Inventory is locked"),"equipment menus cannot pause the fight");
+    p.liftSigils=1;c.useLiftSigil();check(c.game.floor===25&&p.liftSigils===1,"the active fight keeps the Lift sealed");
+    p.hp=p.maxHp-20;p.potions=2;c.drinkPotion();c.dash();
+    check(p.hp>p.maxHp-20&&p.potions===1&&p.dash>0,"potions and dash remain usable");
+    c.damageEnemy(boss,1e6);choose("Continue");
+    check(!c.isBossFightActive(),"defeat releases the lock before the player leaves the floor");
+    key("KeyK");check(title().includes("Skill Trees"),"skill tree works immediately after defeat");choose("Close skill tree");
+    d.npcs=[merchant];talk("merchant");check(title().includes("Mira"),"NPC interaction works after defeat");choose("Leave");
+    const reward=d.chests.find(chest=>chest.bossId==="void-warden");
+    check(reward&&!reward.opened,"the original boss chest is available");c.tryOpenChest(reward);c.closeModal();
+    check(reward.opened,"the boss reward remains claimable");
+    c.useLiftSigil();enterFloor();check(c.game.floor===26&&!c.isBossFightActive(),"the Lift and next floor work after the boss");
+  `);
+
+  await storyScenario("ranged engagement reapplies the boss lock after reload and death clears it", `
+    enterFloor();goto(5);
+    let boss=c.game.dungeon.enemies.find(e=>e.boss);
+    c.damageEnemy(boss,2);
+    check(c.isBossFightActive()&&!boss.alert,"a hit on a dormant guardian locks immediately");
+    c.step();choose("Continue");c.step();
+    check(boss.alert&&c.isBossFightActive(),"the guardian engages after the reveal");
+    c.saveRun(c.game.pity);check(c.loadRun()&&!c.isBossFightActive(),"a saved run resumes at the floor entrance with a dormant boss");
+    c.openSkillTree();check(title().includes("Skill Trees"),"reloading the floor restores preparation");choose("Close skill tree");
+    boss=c.game.dungeon.enemies.find(e=>e.boss);c.damageEnemy(boss,2);c.step();
+    check(c.isBossFightActive()&&boss.alert&&!c.scene,"the previously viewed boss re-engages without the cinematic");
+    c.game.player.invuln=0;c.hurtPlayer(1e6,"Test");
+    check(c.gameOver&&!c.isBossFightActive()&&title()==="You have fallen","death releases the encounter lock");
+    choose("Main menu");c.startStory();enterFloor();
+    c.openSkillTree();check(title().includes("Skill Trees"),"a new descent has no old encounter lock");
+  `);
+
   await page("Emulation.setDeviceMetricsOverride", { width: 390, height: 760, deviceScaleFactor: 2, mobile: true });
   await page("Emulation.setEmulatedMedia", { features: [{name:"prefers-reduced-motion",value:"reduce"}] });
   await storyScenario("mobile layout and reduced-motion cinematics keep choices accessible", `
     const skip=document.querySelector('[data-cine="skip"]');
     c.cinematicStep(.5);
     check(skip.getBoundingClientRect().height>=44&&c.camera.zoom===1,"touch target and static framing under reduced motion");
-    const plate=document.querySelector(".art-cine-panel");
+    const plate=document.querySelector(".floor-reveal-plate");
     await plate.decode();
     check(plate.getBoundingClientRect().right<innerWidth&&plate.naturalWidth===180,"chapter art fits the mobile cinematic");
-    skip.click();choose("Get up");
+    skip.click();check(c.scene?.beat===2,"skip jumps to the last slide and leaves the game paused");enterFloor();
     near(context("merchant"));
     const action=document.querySelector('.mobile-controls [data-action="interact"]');
     check(action&&action.getBoundingClientRect().width>0,"mobile interact button is visible");
@@ -1283,7 +1437,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const card=document.querySelector("#modal .modal-card").getBoundingClientRect();
     check(card.left>=0&&card.right<=innerWidth&&card.height<=innerHeight,"dialogue fits the viewport");
     choose("protect the living");check(c.game.story.quests.unfiled.status==="active","mobile choice committed");
-    choose("Leave");descend();choose("Enter the Catacombs");
+    choose("Leave");descend();enterFloor();
     near(clue("witnessStone"));action.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}));
     check(title()==="Witness stone","mobile interaction reads the new environmental clue");
     choose("Continue");talk("archivist");choose("notes on the second witness");
@@ -1293,6 +1447,48 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.factionJournal();
     const dossier=document.querySelector(".faction-card").getBoundingClientRect();
     check(dossier.right<=innerWidth&&!!document.querySelector(".faction-card meter"),"mobile faction journal fits with its reputation meter");
+    choose("Leave");goto(10);
+    const boss=c.game.dungeon.enemies.find(e=>e.boss);
+    boss.hp*=.99;c.step();c.cinematicStep(20);
+    const mobileTitle=document.querySelector("#modalTitle"),guard=document.querySelector("#modalActions .primary");
+    check(c.scene?.kind==="intro"&&c.camera.zoom===1&&getComputedStyle(document.querySelector(".boss-reveal-art")).animationName==="none","boss uses static framing in reduced motion");
+    check(mobileTitle.getBoundingClientRect().right<=innerWidth&&guard.getBoundingClientRect().height>=44,"the long boss title and Continue control fit a mobile screen");
+    choose("Continue");c.step();check(boss.alert,"mobile Continue starts combat");
+  `);
+
+  await storyScenario("Morgwen’s cauldron and the mobile interact lock stay usable on a narrow screen", `
+    enterFloor();goto(4);talk("witch");
+    const hero=document.querySelector(".wt-hero"),p=hero.querySelector(".wt-portrait img"),brew=hero.querySelector(".wt-cauldron");
+    await p.decode();
+    const left=p.getBoundingClientRect(),right=brew.getBoundingClientRect(),details=hero.querySelector(".wt-details").getBoundingClientRect();
+    check(left.right<right.left&&right.right<=innerWidth&&details.top>=right.bottom&&left.width>0,"mobile keeps both artworks above the full-width copy");
+    check(hero.scrollWidth<=hero.clientWidth&&getComputedStyle(brew).animationName==="none","the shop fits under reduced motion");
+    const counters=[...hero.querySelectorAll(".fg-res > div")];
+    check(counters.every(counter=>counter.getBoundingClientRect().top===counters[0].getBoundingClientRect().top),"shop stats fit on one row on the small screen");
+    const tabs=document.querySelectorAll("[data-witch-tab]");
+    check([...tabs].every(button=>button.getBoundingClientRect().height>=44),"mobile shop controls have full touch targets");
+    choose("Leave the cauldron");goto(25);
+    const boss=c.game.dungeon.enemies.find(e=>e.boss);boss.hp*=.99;c.step();choose("Continue");
+    near(context("merchant"));
+    const interact=document.querySelector('.mobile-controls [data-action="interact"]');
+    interact.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}));
+    check(!document.querySelector("#modal.show")&&document.querySelector("#logToasts").textContent.includes("Cannot talk"),"mobile interaction is blocked with the same toast");
+    defeatBoss("void-warden");
+    interact.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}));
+    check(title().includes("Mira")&&document.querySelector("#modal.show"),"mobile NPC interaction works again");
+  `);
+
+  await page("Emulation.setDeviceMetricsOverride", { width: 760, height: 390, deviceScaleFactor: 2, mobile: true });
+  await storyScenario("keeps Continue reachable in landscape boss reveals", `
+    enterFloor();goto(20);
+    const boss=c.game.dungeon.enemies.find(e=>e.boss);
+    boss.hp*=.99;c.step();
+    const card=document.querySelector("#modal .modal-card");
+    const action=document.querySelector("#modalActions .primary");
+    const bounds=action.getBoundingClientRect();
+    check(bounds.height>=44&&bounds.top>=card.getBoundingClientRect().top&&bounds.bottom<=innerHeight,
+      "the confirmation stays in reach in a short viewport");
+    choose("Continue");c.step();check(boss.alert,"the landscape reveal can be dismissed");
   `);
 
   const errors = events.filter(event => event.method === "Runtime.exceptionThrown");

@@ -120,11 +120,13 @@ On floor 24, the Deepwardens can deny their protected compartment while an indep
 
 ## Cinematic presentation
 
-The first descent opens with a three-beat camera sequence in the Catacombs. The lift scene uses Mira’s actual Chapter 1 outcome. First meetings with Mira and Eldrin use the existing character art with dialogue-specific poses and treatments. The counterfoil, the King’s final order, faction verdicts, the Alliance Ward, and all ending branches have their own presentation. The Witness Stone, secret doors, and the library use effects at the point of discovery.
+New floors open on an illustrated title card. **Continue** opens the environmental passage and, on milestone floors, a chapter objective or a warning about the guardian. **Back** returns to the previous slide. **Skip** moves to the last slide, and **Enter Floor** starts gameplay. You can use **Enter** or **Space** on the focused button. Resuming a save or returning to a floor you have already entered takes you straight to gameplay.
 
-Each guardian reveals itself on first engagement and has a distinct movement, palette, sound cue, and defeat sequence. Phase warnings appear during live gameplay and leave the encounter’s existing behavior in control. Defeat scenes retain the original loot, Lift seals, and subsequent dialogue options.
+Each guardian has its own introduction with a name, epithet, illustration, and narration. The display holds until you select **Continue**. The camera and effects settle independently of the narration. The fight, live phase warnings, rewards, and Lift seals use the existing encounter systems.
 
-Use **Pause scene** or **P** to pause a sequence. Use **Skip scene** or **Esc** to read its summary and retain its original choices. Replay encountered sequences from **Scene archive** in the in-game menu. Replays leave the run, rewards, and current floor unchanged. The existing sound setting applies to scene cues and ambience. Reduced motion removes camera moves, moving effects, and text transitions. **Show full text** disables the dialogue reveal for the session.
+Important dialogues, decisions, loot, and endings stay open for reading. Multi-part scenes let you move between captions with **Continue** and **Back**. **Pause effects** or **P** freezes the camera and effects. **Skip effects** or **Esc** returns to the full text and choices. The Witness Stone, hidden chambers, and the library still mark environmental discoveries in place.
+
+Use **Floor introductions** in the **Story journal** or **Scene archive** to replay visited floor cards. Other encountered sequences remain in the **Scene archive**. Reduced motion keeps the framing static and removes decorative transitions. **Show full text** disables the dialogue reveal for the session.
 
 ## Endgame systems
 
