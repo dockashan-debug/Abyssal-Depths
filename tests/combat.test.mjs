@@ -158,6 +158,9 @@ window.combatTest = {
     finally{ctx.arc=oldArc;ctx.lineTo=oldLine}
   },
   depthsPostGame, evaluateDepthsEndings, collectRelic, updateVoidWarden, resolveWardenCast, lineOfSight, showTitle, tsAct, csStart,
+  buildRunConfig, newRun, runHistory, runRule, runVision, runSiteAction, runTakeRemnant, runBossPressure, runUpdate, runCustom, runInteract, runEnemyStep,
+  runExampleEnemy(){return makeEnemy("skeleton",0,0,1,RNG(5))},
+  equipRevival(){const p=game.player;p.gear.chest={slot:"chest",tier:0,affixes:[]};enchListFor("armour","chest",p).push("unbreakableWill")},
   get scene(){return CINEMA.current},
   get camera(){return cinematicFrame(viewCamera(game.player,0,0))},
   cinematicStep(seconds){cinematicTick(seconds);draw()},
@@ -222,7 +225,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   }
   await evaluate(page, 'Array.from(document.querySelectorAll("#titleScreen button")).find(b => b.textContent.includes("Start New Run")).click()');
   await waitFor(page, '!!document.querySelector("#csStart")');
-  await evaluate(page, 'document.querySelector("#csStart").click()');
+  await evaluate(page, 'document.querySelector("#csStart").click();document.querySelector("#runConfigureReview").click();document.querySelector("#runConfigureStart").click()');
   await waitFor(page, 'document.querySelector("#floorLabel").textContent.includes("Floor 1") && document.querySelector("#modalTitle").textContent.includes("The First Burial")');
   await evaluate(page, 'while (document.querySelector("#modal.cine-floor.show")) document.querySelector("#modalActions button.primary").click()');
   await evaluate(page, 'window.dispatchEvent(new KeyboardEvent("keydown",{code:"Space"}));window.dispatchEvent(new KeyboardEvent("keyup",{code:"Space"}))');
@@ -556,7 +559,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(c.loadRun(),"version five save loads");
     check(c.game.player.gold===231&&c.game.player.potions===4&&c.game.player.liftSigils===1,"equipment resources remain usable");
     check(c.game.story.quests.firstSigil.outcome==="legacy"&&c.game.story.history.some(e=>e.id==="fragment"),"known progress migrates without invented choices");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===10,"new schema persisted");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"new schema persisted");
   `);
 
   await storyScenario("an earlier descent can still claim Eldrin’s original reward", `
@@ -718,7 +721,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const s=c.game.story;
     check(s.people.mira.trust===trust&&remember("mira","listReturn").kind==="kept-promise","migrated records are indexed without reapplying trust");
     check(s.consequences.crewCache==="pending"&&s.quests.whispers.step==="stone","Chapter 2 and scheduled aid initialize from historical decisions");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===10,"upgraded save written");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"upgraded save written");
   `);
 
   await storyScenario("Chapter 2 locations are stable over save and reload", `
@@ -936,7 +939,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     localStorage.setItem("abyssalSave",JSON.stringify(old));
     check(c.loadRun()&&!c.scene&&c.game.floor===6,"legacy run resumes at its floor");
     check(c.game.story.cinematics.join()==="floor.6"&&c.game.story.factions.affairs.free.status==="active","migration unlocks only the visited floor introduction");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===10,"version-10 save written");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"version-11 save written");
   `);
 
   await storyScenario("all five bosses reveal on engagement, then transition in combat and play their defeat scenes", `
@@ -1085,19 +1088,19 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.collectRelic("witnessThread");c.closeModal();c.saveRun(c.game.pity);
     const completed=localStorage.getItem("abyssalSave");
     c.depthsPostGame();choose("Replay the ending");check(c.scene?.replay,"the endgame record opens the unlocked scene");choose("Leave");
-    c.depthsPostGame();choose("Start New Game Plus");choose("Carry Witness Thread");
+    c.depthsPostGame();choose("Start New Game Plus");choose("Carry Witness Thread");document.querySelector('[data-run-difficulty="veteran"]').click();document.querySelector('[data-run-event="void"]').click();choose("Review expedition");choose("Start Adventure");
     check(c.game.plusRun&&c.game.floor===1&&c.game.player.level===1&&c.game.player.relics.join()==="witnessThread","only the chosen relic carries into a level-one Plus run");
     check(localStorage.getItem("abyssalSave")===completed&&!!localStorage.getItem("abyssalSavePlus"),"starting Plus preserves the standard save byte for byte");
     enterFloor();goto(2);
     const side=c.game.dungeon,oldPity=c.game.pity;c.game.pity={...c.game.floorPityBefore};
     const plain=c.generateFloor(2);c.game.pity=oldPity;
     check(side.enemies[0].maxHp>plain.enemies[0].maxHp&&side.enemies[0].damage>plain.enemies[0].damage,"Plus scales the generated enemies after floor 1");
-    check(c.loadRun()&&c.game.plusRun&&depth().plusRelic==="witnessThread","Plus identity and carry-over persist on resume");
+    check(c.loadRun()&&c.game.plusRun&&depth().plusRelic==="witnessThread"&&c.game.runConfig.difficulty==="veteran"&&c.game.runConfig.events.includes("void"),"Plus choices and carry-over persist on resume");
     c.game.player.invuln=0;c.hurtPlayer(1e5,"test");
     check(!localStorage.getItem("abyssalSavePlus")&&localStorage.getItem("abyssalSave")===completed,"a Plus death clears only its own active slot");
     choose("Main menu");document.querySelector(".ts-run-slots").click();choose("Standard · The Last Guardian");
     check(depth().ending==="endSeal"&&!c.game.plusRun&&c.game.player.forgeShards===shards+4,"completed Standard save remains playable and is never rewarded twice");
-    c.showTitle();c.tsAct("new");c.csStart();
+    c.showTitle();c.tsAct("new");c.csStart();choose("Review expedition");choose("Start Adventure");
     const archived=Object.keys(localStorage).find(key=>key.startsWith("abyssalCompleted."));
     check(archived&&JSON.parse(localStorage.getItem(archived)).story.endgame.ending==="endSeal"&&c.game.floor===1,"explicit fresh descent archives the old completed run");
   `);
@@ -1489,6 +1492,156 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(bounds.height>=44&&bounds.top>=card.getBoundingClientRect().top&&bounds.bottom<=innerHeight,
       "the confirmation stays in reach in a short viewport");
     choose("Continue");c.step();check(boss.alert,"the landscape reveal can be dismissed");
+  `);
+
+  await storyScenario("scales enemy damage and health on all five difficulties and restores a wounded boss", `
+    enterFloor();
+    const profiles={story:[.75,.65,.85,.75],adventurer:[1,1,1,1],veteran:[1.35,1.3,1.4,1.35],
+      nightmare:[1.75,1.65,1.9,1.7],abyssal:[2.25,2,2.5,2]};
+    const seed=0xe178a11;
+    c.newRun(c.buildRunConfig({},seed));enterFloor();
+    const base=c.runExampleEnemy();goto(5);const baseBoss=c.game.dungeon.enemies.find(e=>e.boss);
+    for(const [difficulty,[hp,damage,bossHp,bossDamage]] of Object.entries(profiles)){
+      c.newRun(c.buildRunConfig({difficulty},seed));enterFloor();const enemy=c.runExampleEnemy();
+      check(enemy.hp===Math.round(base.hp*hp)&&enemy.damage===Math.round(base.damage*damage),"Incorrect enemy scaling: "+difficulty);
+      goto(5);const boss=c.game.dungeon.enemies.find(e=>e.boss);
+      check(boss.hp===Math.round(baseBoss.hp*bossHp)&&boss.damage===Math.round(baseBoss.damage*bossDamage),"Incorrect boss scaling: "+difficulty);
+      check(Object.isFrozen(c.game.runConfig.rules),"effective stats are immutable");
+    }
+    const boss=c.game.dungeon.enemies.find(e=>e.boss),max=boss.maxHp;
+    c.damageEnemy(boss,50);const injured=boss.hp;c.saveRun();
+    check(c.loadRun(),"custom save loads");
+    const restored=c.game.dungeon.enemies.find(e=>e.boss);
+    check(restored.hp===injured&&restored.maxHp===max,"boss HP is preserved without applying scaling again");
+  `);
+
+  await storyScenario("plays all eight individual events and pays each expedition reward once", `
+    const seed=0xe178a11, start=(event,floor)=>{
+      c.newRun(c.buildRunConfig({events:[event]},seed));enterFloor();if(floor!==1)goto(floor);
+      return c.game.dungeon;
+    };
+    const use=(d,kind)=>{const site=d.runSites.find(s=>s.type===kind);check(site,"missing "+kind);near(site);c.interactTarget();return site};
+    let d=start("crimson",14),e=d.enemies.find(x=>x.runSpecial==="bloodChampion");
+    check(c.runRule("enemyHp")===2&&c.runRule("bossDamage")===1.5&&e?.runCrimson,"Crimson scaling and champion");
+    e.hp=e.maxHp*.25;c.runEnemyStep(e,c.game.player,d,.02);
+    check(e.runFrenzy>0,"champion frenzies at low health");c.damageEnemy(e,1e6);
+    check(c.game.player.relics.includes("runBloodHeart"),"Crimson relic");check(c.loadRun(),"Crimson reload");
+    check(!c.game.dungeon.enemies.some(x=>x.runSpecial==="bloodChampion"),"defeated Champion stays defeated");
+    d=start("void",14);const warning=d.runSites.find(s=>s.type==="anomaly");near(warning);c.runUpdate(c.game.player,d,4);
+    check(d.enemies.some(x=>x.runSpecial==="anomalyEcho"),"anomaly releases a Wraith");use(d,"anomaly");
+    check(c.game.player.relics.includes("runVoidGlass"),"Void anomaly reward");
+    d=start("frost",7);const rime=d.enemies.find(x=>x.runFrost),hp=rime.hp;
+    c.damageEnemy(rime,10);check(Math.abs(hp-rime.hp-8.3)<1e-6,"rime armour reduces ordinary damage");
+    c.damageEnemy(rime,10,{fire:true});check(!rime.runFrost,"fire melts rime armour");
+    use(d,"cache");use(d,"cache");check(c.game.player.relics.includes("runRimeBand"),"frozen cache can be opened");
+    d=start("golden",13);const coffer=d.chests.find(x=>x.runCoffer);near(coffer);c.interactTarget();
+    check(title()==="Cursed coffer","coffer gives a warning");choose("Open cursed coffer");
+    e=d.enemies.find(x=>x.mimicChestId===coffer.chestId);check(e,"deep coffer awakens a mimic");c.damageEnemy(e,1e6);c.closeModal();
+    check(c.runRule("gold")===1.75&&c.game.player.relics.includes("runGildedMalison"),"Golden Plague currency and relic");
+    d=start("darkness",1);check(c.runVision()===6,"Darkness restricts sight");use(d,"shrine");check(c.runVision()===11,"shrines restore sight");
+    c.runUpdate(c.game.player,d,41);check(c.runVision()===6,"the light expires through gameplay time");
+    d=start("soul",4);const soulEnemy=d.enemies.find(x=>x.elite);c.damageEnemy(soulEnemy,1e6);
+    const soul=Object.values(c.game.runProgress.remnants)[0];
+    check(soul?.remaining>0,"combat leaves a temporary soul");
+    c.game.player.x=soul.x;c.game.player.y=soul.y;c.interactTarget();check(c.game.runProgress.souls===1,"collect a soul through Interact");
+    c.game.runProgress.souls=8;use(d,"altar");check(c.game.player.relics.includes("runSoulVessel")&&c.game.runProgress.souls===0,"crafting consumes eight souls");
+    d=start("hunter",3);
+    for(const floor of [3,8,13,18,23]){
+      if(floor!==3)goto(floor);d=c.game.dungeon;
+      const target=d.enemies.find(x=>x.runSpecial==="hunter");check(target,"missing Hunter on floor "+floor);
+      c.damageEnemy(target,1e6);const mark=Object.values(c.game.runProgress.remnants).find(x=>x.floor===floor&&x.mark);
+      c.game.player.x=mark.x;c.game.player.y=mark.y;c.interactTarget();
+    }
+    goto(24);e=c.game.dungeon.enemies.find(x=>x.runSpecial==="huntmaster");check(e,"marks unlock the Huntmaster");
+    c.damageEnemy(e,1e6);
+    check(c.game.player.gearBag.some(x=>x.signature==="huntMantle")&&c.game.runProgress.awards.includes("runHunter"),"hunter equipment and achievement");
+    d=start("ancient",16);check(d.enemies.some(x=>x.runSpecial==="engineGuard"),"Ancient guardian");
+    use(d,"engine");
+    check(c.game.runProgress.timers.ward>0&&c.game.player.relics.includes("runEngineSeal"),"Ancient ward and equipment reward");
+  `);
+
+  await storyScenario("keeps all four synergies deterministic and preserves event state across reload", `
+    const seed=0xe178a11,start=(events,floor,modifiers=[])=>{
+      c.newRun(c.buildRunConfig({difficulty:"veteran",events,modifiers},seed));enterFloor();if(floor!==1)goto(floor);
+      return c.game.dungeon;
+    };
+    let d=start(["soul","crimson"],14);
+    const elite=d.enemies.find(e=>e.elite&&e.runSpecial!=="bloodChampion");c.damageEnemy(elite,1e6);
+    const crimson=Object.values(c.game.runProgress.remnants)[0];check(crimson.crimson,"Crimson souls replace ordinary souls");
+    check(c.loadRun()&&c.game.runProgress.remnants[crimson.id].crimson,"unclaimed souls persist without a new activation");
+    check(!c.game.dungeon.enemies.some(e=>e.forgeEntityId===elite.forgeEntityId),"defeated enemies cannot be farmed after a reload");
+    const loot=c.game.dungeon.items.find(it=>it.kind==="gold"&&it.runLootId?.includes(elite.forgeEntityId));
+    check(loot,"uncollected gold survives the reload");near(loot);c.collectItems();
+    check(c.loadRun()&&!c.game.dungeon.items.some(it=>it.runLootId===loot.runLootId),"collected expedition loot cannot be claimed twice");
+    d=start(["darkness","void"],14);
+    const anomaly=d.runSites.find(x=>x.type==="anomaly"),layout=JSON.stringify(c.game.runProgress.layouts[14]);
+    check(anomaly.hidden&&c.loadRun()&&JSON.stringify(c.game.runProgress.layouts[14])===layout,"hidden anomaly placement survives reload");
+    near(anomaly);const cores=c.game.player.emberCores||0;c.interactTarget();
+    check(c.game.player.emberCores===cores+3,"hidden anomalies grant extra materials");
+    check(c.loadRun()&&!c.game.dungeon.runSites.some(x=>x.type==="anomaly"),"sealed anomaly cannot be farmed");
+    d=start(["ancient","frost"],16);const engine=d.runSites.find(x=>x.type==="engine");
+    check(engine.frozen,"ancient mechanism is frozen");c.runSiteAction(engine,"fire");
+    check(engine.iceHits===2&&!c.game.runProgress.timers.ward,"fire thaws before activation");
+    near(engine);c.interactTarget();check(c.game.runProgress.timers.ward>0,"thawed mechanism works");
+    d=start(["golden","crimson"],10);
+    const coffer=d.chests.find(x=>x.runCoffer),sentry=d.enemies.find(x=>x.runSpecial==="cofferSentry");
+    check(coffer&&sentry?.elite&&Math.hypot((coffer.x+.5)*24-sentry.x,(coffer.y+.5)*24-sentry.y)<120,"cursed coffer has a nearby Crimson sentry");
+    const signature=JSON.stringify([coffer.x,coffer.y,sentry.x,sentry.y,sentry.hp,d.seed]);
+    d=start(["crimson","golden"],10);
+    const second=d.chests.find(x=>x.runCoffer),guard=d.enemies.find(x=>x.runSpecial==="cofferSentry");
+    check(JSON.stringify([second.x,second.y,guard.x,guard.y,guard.hp,d.seed])===signature,"same layout regardless of selection order");
+  `);
+
+  await storyScenario("applies challenge modifiers, boss hazards and earned run history", `
+    const seed=0xa8ff22, modifiers=["boss","noChance","scarce","elite","glass","relic"];
+    c.newRun(c.buildRunConfig({difficulty:"nightmare",events:["crimson"],modifiers},seed));enterFloor();
+    const p=c.game.player;check(p.potions<=1,"starting potions reflect scarcity");
+    c.collectRelic("emberSigil");c.closeModal();
+    check(Math.abs(p.mods.dmg-.156)<1e-8&&Math.abs(p.mods.taken-.06)<1e-8,"Relic Curse boosts bonuses and introduces a drawback");
+    const one=c.runExampleEnemy();one.x=p.x+24;one.y=p.y;one.hp=one.maxHp=100;c.game.dungeon.enemies.push(one);
+    check(c.damageEnemy(one,20)===27,"Glass Cannon increases dealt damage");
+    p.invuln=0;check(c.hurtPlayer(20,"test")===33,"Glass Cannon increases incoming damage");
+    goto(25);const e=c.game.dungeon.enemies.find(x=>x.boss);e.alert=true;p.x=e.x;p.y=e.y;
+    c.runBossPressure(e,p,c.game.dungeon,8);
+    const state=Object.values(c.game.runProgress.timers).find(x=>x?.hit);
+    check(state?.hit?.name==="Abyssal echo"&&state.hit.left>.8,"Boss Rush telegraphs an extra attack");
+    p.invuln=0;const hp=p.hp;p.x+=state.hit.radius+32;c.runBossPressure(e,p,c.game.dungeon,1);
+    check(p.hp===hp&&!state.hit,"moving away avoids the locked strike");
+    c.damageEnemy(e,1e6);const progress=c.game.runProgress,record=c.runHistory().find(row=>row.id===progress.id);
+    check(record.status==="completed"&&record.difficulty==="nightmare"&&record.events.includes("crimson")&&record.modifiers.length===6,"completion and choices recorded");
+    check(record.awards.includes("runNightmare")&&record.awards.includes("runNoChance")&&record.awards.includes("runCrimson")&&record.bosses===1,"earned achievements and boss recorded");
+    c.newRun(c.buildRunConfig({modifiers:["noChance"]},seed));enterFloor();
+    c.equipRevival();c.game.player.invuln=0;c.hurtPlayer(1000,"fatal test");
+    check(c.gameOver&&c.runHistory()[0].status==="fallen","No Second Chance defeats revival and saves the result");
+    c.newRun(c.buildRunConfig({},seed));enterFloor();c.equipRevival();c.game.player.invuln=0;c.hurtPlayer(1000,"fatal test");
+    check(!c.gameOver&&c.game.player.hp===1&&!c.runCustom(),"fresh standard run restores baseline revival behavior");
+  `);
+
+  await page("Emulation.setDeviceMetricsOverride", { width: 390, height: 720, deviceScaleFactor: 2, mobile: true });
+  await storyScenario("configures an advanced seeded expedition through the mobile UI", `
+    enterFloor();c.showTitle();c.tsAct("new");c.csStart();
+    const click=selector=>{const b=document.querySelector(selector);check(b,"Missing "+selector);b.click()};
+    click('[data-run-difficulty="veteran"]');click('[data-run-inspect="crimson"]');
+    check(text().includes("Bloodmoon Heart"),"inspect before activation");
+    click('[data-run-event="crimson"]');click('[data-run-event="soul"]');click('[data-run-event="golden"]');
+    check(document.querySelector("#runEventCount").textContent==="2 / 2 active","standard cap enforced");
+    click("#runAdvanced");click('[data-run-event="golden"]');
+    check(document.querySelector("#runEventCount").textContent==="3 / 3 active","advanced cap enforced");
+    click("#runAdvanced");
+    check(document.querySelector("#runAdvanced").checked&&text().includes("Deactivate an event"),"third event is not silently removed");
+    const input=document.querySelector("#runSeedInput");
+    input.value="xyz";input.dispatchEvent(new Event("input"));click("#runConfigureReview");
+    check(document.querySelector("#runSeedError").textContent.includes("hexadecimal"),"invalid seeds stay in the planner");
+    input.value="BADA55";input.dispatchEvent(new Event("input"));click("#runConfigureReview");
+    check(text().includes("Bloodmoon Heart")&&text().includes("Crimson souls"),"summary shows rewards and synergy");
+    choose("Back");check(document.querySelector("#runSeedInput").value==="BADA55","Back preserves the draft");
+    const card=document.querySelector(".run-modal-card"),button=document.querySelector("#runConfigureReview");
+    button.scrollIntoView({block:"nearest"});const b=button.getBoundingClientRect();
+    check(card.scrollWidth<=card.clientWidth+1&&b.height>=44&&b.bottom<=innerHeight,"mobile controls fit and remain reachable");
+    click("#runConfigureReview");click("#runConfigureStart");
+    check(c.game.runSeed===0xBADA55&&c.game.runConfig.events.length===3&&c.game.runConfig.difficulty==="veteran","confirmed config drives floor one");
+    enterFloor();
+    check(getComputedStyle(document.querySelector("#runHud")).display!=="none"&&document.querySelector("#runHud").textContent.includes("Crimson Moon"),"HUD shows the active event");
   `);
 
   const errors = events.filter(event => event.method === "Runtime.exceptionThrown");
