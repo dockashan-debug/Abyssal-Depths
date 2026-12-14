@@ -96,7 +96,30 @@ showTitle();
 window.combatTest = {
   get game(){return game},
   get gameOver(){return gameOver},
-  openInventory,
+  openInventory, openPreferences, openFloorMap, markFloor, togglePause, storyQuest, updateHUD,
+  applyDebuff, emApplyDot, vdApply, fzApply, debuffTick,
+  get paused(){return paused},
+  ticked(effect){return tickTimes.has(effect)},
+  probeOfflineAudio(){
+    const mute=sfxMuted,unlock=audioUnlocked,online=preferences.recordings;
+    const initial=spatialActiveSources.size,counts=[];
+    try{
+      preferences.recordings=false;
+      for(const [locked,muted] of [[true,false],[false,true],[false,false],[false,false]]){
+        audioUnlocked=!locked;sfxMuted=muted;
+        playPlayerSpatialSfx("arrowHit");
+        counts.push(spatialActiveSources.size-initial);
+      }
+      return counts;
+    }finally{sfxMuted=mute;audioUnlocked=unlock;preferences.recordings=online}
+  },
+  probeEdges(){
+    const p=game.player,list=conditions(p);
+    ctx.clearRect(0,0,CW,CH);
+    drawConditions(p,list,performance.now());
+    const alpha=(x,y)=>ctx.getImageData(x,y,1,1).data[3];
+    return {keys:list.map(c=>c.kind),alpha:alpha(CW/2,0),center:alpha(CW/2,CH/2)};
+  },
   artSource(key){return ABYSSAL_ART[key]},
   async decodeArt(){
     const notes={count:0,bytes:0,pixels:0,invalid:[]};
@@ -252,6 +275,111 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       assert.equal(result, true);
     });
   }
+
+  await scenario("condition edges respond to real ticks, stacking, cleanse and expiry without changing combat", `
+    c.emApplyDot("bleed",4,2,2);
+    c.emApplyDot("burn",4,2,1);
+    c.applyDebuff("poison",3,2);
+    c.vdApply("curse",2,4);
+    c.fzApply(2,1,.3,4);
+    const before=JSON.stringify(p);
+    const edges=c.probeEdges();
+    check(edges.alpha>0 && edges.alpha<120 && edges.center===0,"bounded edges and clear centre");
+    check(edges.keys.join()==="bleed,burn,poison,curse,frost,slow","all simultaneous conditions identified");
+    check(JSON.stringify(p)===before,"renderer is read-only");
+    c.debuffTick(.51);
+    check(c.ticked(p.debuffs.bleed)&&c.ticked(p.debuffs.burn),"stack damage pulses");
+    c.debuffTick(.5);
+    check(c.ticked(p.debuffs.poison)&&c.ticked(p.debuffs.curse),"actual poison and curse ticks");
+    c.fzApply(6);c.vdApply("fear",5,4);
+    check(c.probeEdges().keys.includes("frozen")&&c.probeEdges().keys.includes("panic"),"loss of control alerts");
+    c.drinkPotion();
+    check(!p.debuffs.burn&&!p.debuffs.bleed&&!p.debuffs.curse,"potion removes corresponding conditions");
+    for(let n=0;n<100;n++)c.debuffTick(.05);
+    p.slow=0;
+    check(c.probeEdges().alpha===0,"no residual edges");
+    p.hp=p.maxHp/4;
+    check(c.probeEdges().keys.join()==="low","low health threshold");
+    p.hp++;
+    check(c.probeEdges().alpha===0,"healing removes warning");
+  `);
+
+  await scenario("presentation switches persist, suppress effects and leave condition timers intact", `
+    c.applyDebuff("frail",3);
+    c.togglePause();c.openPreferences();
+    for(const name of ["edges","flashes","shake","weather","cues","ambience"]){
+      const b=document.querySelector('[data-setting="'+name+'"]');
+      b.click();
+      check(b.getAttribute("aria-checked")==="false"&&!JSON.parse(localStorage.abyssalPresentation)[name],"saved "+name);
+    }
+    const result=c.probeEdges();
+    check(!result.alpha&&result.keys.includes("frail")&&p.debuffs.frail.t===3,"edges suppressed without changing timers");
+    document.querySelectorAll('[data-setting][aria-checked=false]').forEach(b=>b.click());
+    c.closeModal();check(c.paused,"settings preserve manual pause");c.togglePause();
+  `);
+
+  await scenario("map limits beacons to explored floor tiles and clears them on descent", `
+    d.seen[2][3]=false;
+    check(!c.markFloor(3,2),"fog protected");
+    d.seen[2][3]=true;d.grid[2][3]=0;
+    check(!c.markFloor(3,2),"wall protected");
+    d.grid[2][3]=1;
+    c.openFloorMap();
+    const map=document.querySelector("#atlas"),box=map.getBoundingClientRect();
+    map.dispatchEvent(new MouseEvent("click",{clientX:box.left+box.width*3.5/64,clientY:box.top+box.height*2.5/42}));
+    check(d.waypoint.x===3&&d.waypoint.y===2,"map coordinate conversion");
+    document.querySelectorAll("#modalActions button")[1].click();check(!d.waypoint,"clear");
+    c.markFloor(3,2);c.closeModal();c.loadFloor(2);
+    check(!c.game.dungeon.waypoint,"floor-local marker");
+  `);
+
+  await scenario("pinned quest survives a save, updates and unpins at resolution", `
+    c.storyJournal();
+    const pin=document.querySelector('[data-track="descent"]');
+    pin.click();check(pin.getAttribute("aria-pressed")==="true","pin state");
+    c.closeModal();check(c.loadRun()&&c.game.player.trackedQuest==="descent","saved selection");
+    const objective=()=>document.querySelector("#logObjective").textContent;
+    const start=objective();
+    c.storyQuest("descent","active","return");c.updateHUD();
+    check(start!==objective()&&objective().includes("◆"),"objective follows quest step");
+    c.storyQuest("descent","completed","lift");c.updateHUD();
+    check(!c.game.player.trackedQuest&&!objective().includes("◆"),"automatic unpin");
+    check(document.querySelector("#milestone").textContent.includes("Quest complete"),"completion announcement");
+  `);
+
+  await scenario("pack filters preserve item identity, equipment and potion rules", `
+    p.weapons.push("ironSword");p.witchPotions={strength:1};
+    c.openInventory();
+    const tab=name=>document.querySelector('[data-filter="'+name+'"]').click();
+    const use=()=>document.querySelector("#invAct").click();
+    tab("Weapons");document.querySelector('[data-is="1"]').click();use();
+    check(p.weapon==="ironSword","equips selected weapon after filtering");
+    tab("Equipped");check(document.querySelectorAll("[data-is]").length===1,"one equipped weapon");
+    tab("Supplies");
+    const initial=p.potions;use();check(p.potions===initial,"full health protected");
+    p.hp-=50;use();check(p.potions===initial-1&&p.potionCd>0&&!c.paused,"heals and resumes");
+    c.openInventory();use();check(p.potions===initial-1,"cooldown enforced");
+    document.querySelector('[aria-label="Strength Potion"]').click();use();
+    check(!p.witchPotions.strength&&p.potBuffs.strength.t>0&&!c.paused,"witch tonic consumed");
+  `);
+
+  await scenario("offline effects use the positional mixer and respect mute and unlock", `
+    check(c.probeOfflineAudio().join()==="0,0,2,2","only the unlocked, unmuted impact produced two sources and rapid repeats were suppressed");
+  `);
+
+  await scenario("switching skill branches and purchasing a rank keeps the selected tree", `
+    p.skillPoints=2;
+    c.openSkillTree();
+    const tab=document.querySelectorAll(".ct-tab")[1];
+    const id=tab.dataset.ctBranch;
+    tab.click();
+    const node=document.querySelector("[data-ct-node]:enabled");
+    check(node.dataset.ctBranch===id,"branch switched");
+    node.click();
+    check(p.skillPoints===1&&document.querySelector(".ct-tab.active").dataset.ctBranch===id,"one point spent on the same branch");
+    check(document.querySelector("#milestone small").textContent==="Skill upgraded","purchase acknowledgement");
+    c.closeModal();
+  `);
 
   await scenario("basic attack damage, a single buffered follow-up, and expiry", `
     const e=c.target(25);
