@@ -10,10 +10,24 @@ Open `ABYSSAL_DEPTHS_v18_Ultimates (1).html` in a modern browser. The game still
 | F or Menu → Floor map | Mark an explored path, mark your position or clear the beacon. The purple diamond also appears on the minimap. Regenerating the floor, including by reloading a save, clears it with explored terrain. M remains the poison ward shortcut. |
 | Menu → Story journal | Pin one active story quest. Its current step follows progression on the HUD and in the log (B). The run remembers the pin and clears it on resolution. |
 | I → Inventory | Filter by category or equipped items. Quick salvage is on All when unclaimed gear exists. Drinking a potion closes the pack on success. Healing still requires missing health and a ready cooldown. |
-| G / K | Inspect the class portrait and current stats alongside equipment, or switch skill branches and spend points. |
+| G | Inspect the class portrait and current stats alongside equipment. |
+| K → Class paths | Select a node to preview the next rank. Use Unlock or Upgrade to spend a point. Build lists purchased ranks. Reset paths refunds class points for 25 gold each. |
+| K → Passives & mastery | Select any spoke to inspect an independent skill. Class resets leave these ranks intact. |
+| K → Character stats | Expand underlined values for calculation details. Green arrows show the selected rank's projected values. |
+| Skill tree navigation | Use the wheel or +/− to zoom and drag to pan. With the tree focused, arrow keys pan and 0 or Fit restores the centered view. Escape closes the screen. |
 | P | Pause or resume. Opening settings while paused preserves the pause. |
 
 ## Implementation record
+
+### Skill trees and character stats
+
+The class emblem anchors three branches. Each path has three skills with three ranks apiece. Rank one of a parent opens the next tier. The six passives and Class Mastery connect directly to the emblem in a second view because they have no prerequisites. Every rank still costs one point. The game uses the original purchase, save, load and refund routines.
+
+SVG paths and HTML controls share one coordinate system and transform. Unlocks trace the incoming path and light the node. System reduced motion disables the animated effects. The tree fits its panel on opening and supports up to 250% zoom.
+
+The panel reads 15 offensive, defensive and utility values. It shows progress bars only for health and level experience. Selecting a skill applies the next rank to a temporary copy of the character. Combat and previews share calculations for weapon power, critical hits, recovery, movement and Last Stand. Weapon power is measured before ammunition, curse and target effects. The skill hit shows the opening hit or a single arrow, with a dash for an incompatible weapon. Enemy-specific bonuses appear in the skill description.
+
+### Earlier interface and gameplay changes
 
 Reviewed the single-file Canvas 2D game loop, HUD canvas, DOM overlays, embedded art and audio, existing asset audit, narrative bible, saved run and quest restoration, combat timers, biome hazards and Chromium integration suite. The hidden sidebar is still used by the existing HUD synchronization code.
 
@@ -26,6 +40,15 @@ Reviewed the single-file Canvas 2D game loop, HUD canvas, DOM overlays, embedded
 ## Verification
 
 Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The isolated cloud runner used `CHROMIUM_NO_SANDBOX=1` because its Chromium sandbox helper was unavailable. Use standard sandboxed Chromium on normal installations.
+
+### Skill tree playtest
+
+- Ran all four classes through all 16 nodes and three ranks per node, for 192 purchases. Checked locked nodes, one-rank prerequisites, insufficient points, rank caps, read-only selection, forecasts against the resulting values, saved ranks and class-only refunds. A fully invested reset returned 27 points for 675 gold.
+- Verified that Vitality previews the loss of Last Stand mitigation when its heal carries a Vanguard above 35% health. Confirmed the new health and mitigation after purchase.
+- Checked that SVG path ends stayed within one CSS pixel of their nodes after zooming, dragging, resizing and using Fit. Inspected hover previews, unlock animation, energy flow, reduced motion and both expanded and collapsed stats.
+- Checked the skill panel in Chromium at 1920×1080, 1366×768, 1080×720, 900×650, 768×550, 680×650, 390×844 and 320×640. Small-screen checks used browser viewport resizing.
+
+### Broader playtest
 
 The browser layout sweep covered 320×640, 390×844, 844×390 and 1366×768. Checks included title and settings, class selection, expedition setup, gameplay, menu, inventory, map, equipment, skills, story journal, shops, forge tabs, achievements, archive, dialogue, statistics, overlapping conditions, pause, loot, boss HUD, endgame record and defeat. The sweep checked horizontal overflow and sampled screenshots. The test suite exercises story choices, boss encounters, saves and endings.
 

@@ -367,6 +367,131 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(c.probeOfflineAudio().join()==="0,0,2,2","only the unlocked, unmuted impact produced two sources and rapid repeats were suppressed");
   `);
 
+  for (const classId of ["vanguard", "arcanist", "rogue", "ranger"]) {
+    await scenario(`${classId} skill paths, independent skills, previews, saves and refunds`, `
+      const one=selector=>document.querySelector(selector);
+      const all=selector=>[...document.querySelectorAll(selector)];
+      const node=id=>one('[data-node="'+id+'"]');
+      const buy=()=>one("#skDetail button");
+      const rank=id=>id==="mastery"?p.classMastery:p.skills[id]??p.classTrees[p.classId][id];
+      const stats=()=>all("#skStats .sk-stat b").map(el=>el.textContent.split(" → "));
+      p.skillPoints=0;
+      c.openSkillTree();
+      check(buy().disabled&&buy().textContent.includes("Need"),"zero points");
+      c.closeModal();
+      p.skillPoints=48;p.gold=1000;
+      c.openSkillTree();
+      check(all(".sk-node.locked").length===6,"two locked tiers per path");
+      for(const b of all(".sk-node.locked")){
+        const before=JSON.stringify(p);
+        b.click();
+        check(buy().disabled&&one(".sk-buy").textContent.includes("Rank 1"),"prerequisite explained");
+        buy().click();
+        check(JSON.stringify(p)===before,"locked click unchanged");
+      }
+      for(const core of [false,true]){
+        if(core)one("[data-view=core]").click();
+        const ids=all(".sk-node").map(b=>b.dataset.node);
+        check(ids.length===(core?7:9),"complete graph");
+        check(new Set(all(".sk-node .sk-medal>svg path").map(path=>path.getAttribute("d"))).size===ids.length,"distinct icons");
+        for(const id of ids){
+          const before=JSON.stringify(p);
+          node(id).click();
+          check(JSON.stringify(p)===before,id+" preview is read-only");
+          for(let r=1;r<=3;r++){
+            const points=p.skillPoints;
+            const forecast=stats().map(values=>values.at(-1));
+            check(!buy().disabled&&buy().textContent.includes("1 SP"),id+" available");
+            buy().click();
+            check(rank(id)===r&&p.skillPoints===points-1,id+" purchase "+r);
+            check(node(id).classList.contains("earned")&&one('[data-route="'+id+'"].lit.ignited'),id+" lit path");
+            const actual=stats();
+            check(actual.length===15&&actual.every(([value],i)=>value===forecast[i]),id+" forecast "+r);
+            check(+actual[0][0]===c.weaponDamageFor(p.weapon,p)&&+actual[6][0]===p.maxHp&&+actual[7][0]===p.armor+p.mods.armor,id+" live stats");
+            if(!core&&r===1&&ids.indexOf(id)%3<2){
+              const child=ids[ids.indexOf(id)+1];
+              check(node(child).classList.contains("available"),child+" unlocked by rank one");
+            }
+          }
+          check(buy().disabled&&!one(".sk-stat em"),id+" capped");
+        }
+      }
+      const record=player=>JSON.stringify([player.skillPoints,player.classMastery,player.skills,player.classTrees,player.maxHp,player.armor]);
+      const saved=record(p);
+      c.closeModal();
+      check(c.loadRun()&&record(c.game.player)===saved,"all ranks persisted");
+      c.closeModal();c.openSkillTree();
+      one("#skReset").click();
+      one("#modalActions button.danger").click();
+      const q=c.game.player;
+      check(q.gold===325&&q.skillPoints===27,"refund for 25 gold per class rank");
+      check(Object.values(q.classTrees[q.classId]).every(v=>v===0),"paths cleared");
+      check(q.classMastery===3&&Object.values(q.skills).every(v=>v===3),"passives and mastery retained");
+      c.closeModal();
+      check(c.loadRun()&&record(c.game.player)===record(q),"refund persisted");
+      c.closeModal();
+    `, classId);
+  }
+
+  await scenario("expanded stat details follow active Last Stand and a healing upgrade", `
+    p.hp=45;p.skillPoints=2;
+    Object.assign(p.classTrees.vanguard,{v_g_iron:1,v_g_vital:1});
+    c.recalcMods(p);
+    p.hp=45;
+    c.openSkillTree();
+    const row=()=>document.querySelector('[data-stat="Damage taken"]');
+    row().querySelector("summary").click();
+    document.querySelector("[data-node=v_g_last]").click();
+    check(row().open&&row().querySelector("b").textContent==="100% → 94%","low-health mitigation preview");
+    document.querySelector("#skDetail button").click();
+    check(p.hp===45&&row().textContent.includes("reduction 6%"),"current mitigation");
+    document.querySelector("[data-view=core]").click();
+    document.querySelector("[data-node=vitality]").click();
+    check(row().querySelector("b").textContent==="94% → 100%"&&p.hp===45,"preview accounts for leaving low health");
+    document.querySelector("#skDetail button").click();
+    check(p.hp===59&&row().querySelector("b").textContent==="100%","healing applied");
+    c.closeModal();
+  `);
+
+  await t.test("skill connections track nodes through zoom, dragging, resizing and Fit", async () => {
+    const size = (width, height) => page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    const aligned = () => evaluate(page, `[...document.querySelectorAll(".sk-node")].every(node=>{
+      const rail=document.querySelector('[data-route="'+node.dataset.node+'"] .rail');
+      const end=rail.getPointAtLength(rail.getTotalLength()).matrixTransform(rail.getScreenCTM());
+      const box=node.querySelector(".sk-medal").getBoundingClientRect();
+      return Math.hypot(end.x-box.x-box.width/2,end.y-box.y-box.height/2)<1;
+    })`);
+    try {
+      await size(1280, 800);
+      await evaluate(page, `combatTest.fight();combatTest.openSkillTree();
+        document.querySelector('[data-zoom="1"]').click()`);
+      await waitFor(page, 'document.querySelector("#skZoom output").textContent==="125%"');
+      assert.ok(await aligned());
+      const world = 'document.querySelector("#skWorld").getBoundingClientRect()';
+      const { x, y } = await evaluate(page, `(()=>{const r=${world};return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      const mouse = (type, offset) => page("Input.dispatchMouseEvent", { type, button:"left", buttons:type==="mouseReleased"?0:1, x:x+offset, y:y+offset });
+      await mouse("mousePressed", 0);
+      await mouse("mouseMoved", 35);
+      await mouse("mouseReleased", 35);
+      assert.ok(await evaluate(page, `${world}.y+${world}.height/2>${y+20}`));
+      assert.ok(await aligned());
+      await size(920, 680);
+      await evaluate(page, `document.querySelector('[data-zoom="0"]').click()`);
+      await waitFor(page, 'document.querySelector("#skZoom output").textContent==="100%"');
+      assert.ok(await aligned());
+      assert.ok(await evaluate(page, `(()=>{
+        const view=document.querySelector("#skPort").getBoundingClientRect();
+        const map=${world};
+        return Math.abs(map.x+map.width/2-view.x-view.width/2)<1 &&
+          Math.abs(map.y+map.height/2-view.y-view.height/2)<1 &&
+          map.width<=view.width+1 && map.height<=view.height+1;
+      })()`));
+    } finally {
+      await evaluate(page, "combatTest.closeModal()");
+      await page("Emulation.clearDeviceMetricsOverride");
+    }
+  });
+
   await scenario("switching skill branches and purchasing a rank keeps the selected tree", `
     p.skillPoints=2;
     c.openSkillTree();
