@@ -120,13 +120,13 @@ On floor 24, the Deepwardens can deny their protected compartment while an indep
 
 ## Cinematic presentation
 
-New floors open on an illustrated title card. **Continue** opens the environmental passage and, on milestone floors, a chapter objective or a warning about the guardian. **Back** returns to the previous slide. **Skip** moves to the last slide, and **Enter Floor** starts gameplay. You can use **Enter** or **Space** on the focused button. Resuming a save or returning to a floor you have already entered takes you straight to gameplay.
+New floors open with a single illustrated seal alongside the title and opening line. **Continue** opens the environmental passage and, on milestone floors, a chapter objective or a warning about the guardian. **Back** returns to the previous slide. **Skip** moves to the last slide, and **Enter Floor** starts gameplay. You can use **Enter** or **Space** on the focused button. Resuming a save or returning to a floor you have already entered takes you straight to gameplay.
 
 Each guardian has its own introduction with a name, epithet, illustration, and narration. The display holds until you select **Continue**. The camera and effects settle independently of the narration. The fight, live phase warnings, rewards, and Lift seals use the existing encounter systems.
 
-Important dialogues, decisions, loot, and endings stay open for reading. Multi-part scenes let you move between captions with **Continue** and **Back**. **Pause effects** or **P** freezes the camera and effects. **Skip effects** or **Esc** returns to the full text and choices. The Witness Stone, hidden chambers, and the library still mark environmental discoveries in place.
+Important dialogues, decisions, loot, and endings stay open for reading. Multi-part scenes let you move between captions with **Continue** and **Back**. In story cinematics outside floor and guardian introductions, **P** pauses or resumes effects and **Esc** returns to the text and choices. The Witness Stone, hidden chambers, and the library still mark environmental discoveries in place.
 
-Use **Floor introductions** in the **Story journal** or **Scene archive** to replay visited floor cards. Other encountered sequences remain in the **Scene archive**. Reduced motion keeps the framing static and removes decorative transitions. **Show full text** disables the dialogue reveal for the session.
+Use **Floor introductions** in the **Story journal** or **Scene archive** to replay visited floor cards. Other encountered sequences remain in the **Scene archive**. Reduced motion keeps the framing static and removes decorative transitions. NPC conversations show the full line and choices immediately. First meetings with Mira and Eldrin still unlock their archive entries.
 
 ## Endgame systems
 

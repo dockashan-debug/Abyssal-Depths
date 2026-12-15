@@ -180,9 +180,9 @@ button:focus-visible{outline:2px solid #e8bd72;outline-offset:2px}
 .cs-emb{width:44px;height:44px;object-fit:contain}
 .cs-top h3{margin:0;font-size:17px;color:#f6e2b4;letter-spacing:.03em}
 .cs-top small{color:#c9a35e;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
-.cs-stage{display:flex;align-items:flex-end;justify-content:space-around;gap:8px;padding:8px 6px 4px;border-radius:10px;background:radial-gradient(120px 90px at 70% 90%,#3b1c2a,#150c16)}
-.cs-port{height:150px;width:auto;image-rendering:pixelated}
-.cs-walk{width:104px;height:140px;display:block}
+.cs-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);place-items:center;gap:10px;padding:8px 10px;height:170px;border-radius:10px}
+.cs-port,.cs-walk{display:block;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto;image-rendering:pixelated}
+.cs-port{object-fit:contain}
 .cs-blurb{margin:0;color:#c7b9a8}
 .cs-pips{display:grid;gap:4px}
 .cs-pip{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:8px;font-size:10px;color:#a79684;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
@@ -657,8 +657,7 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 .cine-strip{border-inline-start:2px solid var(--cine-color);padding-inline-start:12px}
 .cine-caption{margin:0 0 8px;color:#f6ebd6;font:clamp(.96rem,2.4vw,1.18rem)/1.5 Georgia,serif}
 .cine-controls{display:flex;flex-wrap:wrap;gap:8px}
-.cine-controls button,.cine-full-text{min-height:40px}
-.cine-full-text{margin-top:10px}
+.cine-controls button{min-height:40px}
 #modal .cine-card .modal-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
 #modal .cine-card:not(.cine-compact) .modal-head{margin-bottom:8px}
 .story-dialogue[data-speaker="mira"]{--portrait-light:#e9ae67}
@@ -672,11 +671,9 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 .story-dialogue[data-mood="determined"] .story-portrait:not([data-art]){filter:contrast(1.18)}
 .story-dialogue[data-mood="shocked"] .story-portrait:not([data-art]){filter:contrast(1.14) brightness(1.18)}
 .cine-expression{display:block;font-size:.72rem;color:var(--portrait-light);margin-bottom:3px}
-.cine-dialogue-reveal p:last-child{animation:cine-text-in .55s ease-out both}
 @keyframes cine-portrait-in{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
-@keyframes cine-text-in{from{opacity:.38;clip-path:inset(0 0 65% 0)}to{opacity:1;clip-path:inset(0)}}
-@media(max-width:560px){.cine-controls button,.cine-full-text,#modal .cine-card .modal-actions button{min-height:44px}}
-@media(prefers-reduced-motion:reduce){.story-dialogue .story-portrait,.cine-dialogue-reveal p:last-child{animation:none}}
+@media(max-width:560px){.cine-controls button,#modal .cine-card .modal-actions button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.story-dialogue .story-portrait{animation:none}}
 </style>
 <style id="ws-style">
 /* ===== v17.5 — Rikket's Turret Workshop: interior scene + steampunk engineering UI ===== */
@@ -752,13 +749,11 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 #modal .boss-reveal-lore{font-size:clamp(1rem,1.8vw,1.17rem);margin-top:12px;color:#e6d8c9}
 .floor-reveal-art,.boss-reveal-art{grid-area:art;position:relative;isolation:isolate;text-align:center;min-width:0}
 .floor-reveal-art{display:grid;place-items:center;min-height:125px}
-.floor-reveal-plate,.floor-reveal-prop,.boss-reveal-plate{image-rendering:pixelated;object-fit:contain}
-.floor-reveal-plate{width:100%;height:auto;z-index:1;filter:drop-shadow(0 5px 12px #020108ab)}
-.floor-reveal-prop{position:absolute;width:min(82%,230px);height:210px;opacity:.58;filter:drop-shadow(0 0 24px var(--scene-glow));transform:translateY(-19%)}
+.boss-reveal-plate{image-rendering:pixelated;object-fit:contain}
 .boss-reveal-art>img{display:block;width:100%;height:auto;max-height:345px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 10px 22px #06040abb)}
 .cine-boss .boss-reveal-art{animation:reveal-guardian 1.25s cubic-bezier(.25,.48,.33,1) both}
 @keyframes reveal-guardian{0%{opacity:0;transform:translate(var(--boss-x,0),var(--boss-y,15px)) scale(.91);filter:brightness(.25)}28%{opacity:.24}100%{opacity:1;transform:none;filter:none}}
-@keyframes reveal-enter{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes reveal-enter{from{opacity:0}to{opacity:1}}
 @keyframes reveal-turn{from{opacity:.52;transform:translateY(5px)}to{opacity:1;transform:none}}
 .reveal-layout .cine-caption{max-width:44ch}
 .cine-controls button[hidden]{display:none}
@@ -774,7 +769,6 @@ body:has(#modal.show) #logToasts{visibility:hidden}
  #modal .cine-reveal .modal-head h2{max-width:none}
  .reveal-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "copy";gap:11px;min-height:0}
  .floor-reveal-art{min-height:0;max-width:260px;width:100%;margin:auto}
- .floor-reveal-prop{display:none}
  .boss-reveal-art>img{max-height:145px}
  #modal .cine-reveal .modal-actions button{min-width:66px;padding:10px 12px}
 }
@@ -1062,7 +1056,7 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 @keyframes floatAsh{from{translate:0 12px;opacity:.28}to{translate:6px -22px;opacity:.9}}
 @keyframes notice{0%,100%{opacity:0}12%,80%{opacity:1}}
 @keyframes lift{from{transform:translateY(8px);letter-spacing:.06em}}
-#milestone{position:fixed;top:14%;left:50%;translate:-50%;z-index:45;pointer-events:none;text-align:center;width:min(400px,90vw);background:linear-gradient(90deg,transparent,#1c1128f5 18% 82%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#dfa85d,transparent) 1;color:var(--parchment);opacity:0;padding:10px 12px}
+#milestone{position:fixed;top:9%;inset-inline:0;margin-inline:auto;z-index:45;pointer-events:none;text-align:center;width:min(480px,90vw);text-wrap:balance;background:linear-gradient(90deg,transparent,#1c1128f5 18% 82%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#dfa85d,transparent) 1;color:var(--parchment);opacity:0;padding:10px 12px}
 #milestone strong{display:block;font:700 clamp(17px,2.4vw,23px)/1.4 var(--vellum);text-shadow:0 1px 4px #000}
 #milestone.appear{animation:notice 2.35s both}
 #milestone.appear strong{animation:lift .28s ease-out}
@@ -1095,8 +1089,7 @@ body:has(#modal.show) #logToasts{visibility:hidden}
  .cs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  .cs-card{padding:15px;gap:11px}
  .cs-stage{height:clamp(135px,21vh,207px);align-items:center}
- .cs-port{max-height:100%;max-width:52%;object-fit:contain}
- .cs-walk{max-width:43%;object-fit:contain}
+
  .cs-ability{flex:1}
  .cs-perks{min-height:62px}
  .cs-blurb{min-height:52px}
@@ -1114,10 +1107,10 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 #modalClose{border-radius:50%;flex:0 0 36px;padding:0;width:36px;height:36px}
 :is(.modal-actions,.hud-pop,.cs-foot,.pack-tabs,.settings,.story-journal,.shop-item) button:not(.primary,.danger,.good,.story-choice),#modalClose{color:#eddfd4;border-color:#624d50;background:linear-gradient(#332839,#211b29)}
 button.primary,.cs-start{background:linear-gradient(#98592d,#653221);border-color:#d69c59;color:#fff2d2;text-shadow:0 1px 2px #301218;box-shadow:inset 0 1px 0 #ffdf8840}
-button:not(.ts-btn,.cs-card,.mobile-controls button){border-radius:6px;transition:filter .14s,box-shadow .14s,border-color .14s,scale .12s}
+button:not(.ts-btn,.cs-card,.mobile-controls button){border-radius:6px;transition:box-shadow .14s,border-color .14s}
 button:focus-visible{outline:2px solid #ffd58c;outline-offset:2px}
-@media(hover:hover){button:enabled:hover:not([aria-disabled=true]){filter:brightness(1.23);border-color:#d9ac76}}
-button:enabled:active:not([aria-disabled=true]){scale:.97}
+@media(hover:hover){button:enabled:hover:not([aria-disabled=true],:focus-visible){border-color:#d9ac76;outline:1px solid #d9ac7655;outline-offset:1px}}
+button:enabled:active:not([aria-disabled=true]){box-shadow:inset 0 2px 7px #09040c96}
 .modal-actions button,.shop-item button{min-height:40px;font-size:13px}
 #hudMenu.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #hudMenu{width:min(360px,calc(100vw - 24px));padding:14px}
@@ -1162,6 +1155,8 @@ button:enabled:active:not([aria-disabled=true]){scale:.97}
 .story-journal article{margin:12px 0;padding:14px;background:#100c164d;border:1px solid #594149;border-radius:6px}
 .story-journal h3{font-size:19px}
 .story-journal button{margin-top:7px}
+#modal .story-card:has(.story-dialogue){width:min(650px,100%);max-height:min(92dvh,770px)}
+.story-card:has(.story-dialogue) .modal-actions{display:grid;grid-template-columns:1fr}
 .story-dialogue p{font-size:15px;line-height:1.65}
 .shop-item b{font-size:14px;color:var(--parchment)}
 .shop-item button{font-size:12px}
@@ -1218,9 +1213,9 @@ button:enabled:active:not([aria-disabled=true]){scale:.97}
  #logToasts{max-height:21vh}
 }
 @media(max-width:370px){.fg-hero:not(.wt-hero) .fg-res img{display:none}}
-body:has(#runHud.boss-active) #milestone{top:auto;bottom:18%}
+body:has(#runHud.boss-active) #milestone{top:13%}
 @media(max-width:600px){
- body:has(#runHud.boss-active) #milestone{bottom:32%}
+ body:has(#runHud.boss-active) #milestone{top:29%}
  .ts-mb:focus-visible{outline:2px solid #ffcf82;outline-offset:2px}
 }
 /* Engraved skill atlas */
@@ -1396,10 +1391,11 @@ body:has(.skill-tree-modal) #milestone{visibility:hidden}
 @media(min-width:980px){
  .cs{padding:clamp(12px,2dvh,22px)}
  .cs-panel{max-width:1420px}
+ .cs.show{display:flex;flex-direction:column}
+ .cs.show .cs-panel{width:100%;margin-block:auto}
  .cs-head{margin:3px 0 12px}
  .cs-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
- .cs-stage{height:clamp(110px,19dvh,175px);align-items:center}
- .cs-port,.cs-walk{height:auto;max-height:100%;max-width:47%;object-fit:contain}
+ .cs-stage{height:clamp(125px,20dvh,190px);align-items:center}
  .cs-card{padding:13px;gap:9px}
  .cs-ability{flex:1}
  .cs-ability-copy strong{color:var(--ability-color);font-size:13px}
@@ -1409,7 +1405,7 @@ body:has(.skill-tree-modal) #milestone{visibility:hidden}
  .cs-head h2{font-size:30px;margin:4px 0}
  .cs-top h3{font-size:19px}
  .cs-emb{width:36px;height:36px}
- .cs-stage{height:clamp(85px,16dvh,120px)}
+ .cs-stage{height:clamp(98px,19dvh,148px)}
  .cs-card{padding:10px;gap:7px}
  .cs-ability{padding:8px;gap:6px}
  .cs-ability-copy span,.cs-blurb,.cs-perks{line-height:1.35}
@@ -1417,7 +1413,7 @@ body:has(.skill-tree-modal) #milestone{visibility:hidden}
  .cs-ability-icon img{max-width:100%}
 }
 @media(min-width:980px) and (max-height:660px){
- .cs-stage{height:80px}
+ .cs-stage{height:88px;padding-block:5px}
  .cs-card{gap:5px}
  .cs-top small{font-size:9px}
  .cs-blurb,.cs-ability-copy span,.cs-perks{font-size:11px}
@@ -1629,16 +1625,14 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#ad6537,#ffdf9
 #modal.cine-floor .reveal-eyebrow{color:var(--arrival);font:700 13px/1.55 system-ui;letter-spacing:.14em;text-transform:uppercase;margin:5px 0 12px}
 #modal.cine-floor :is(.cine-caption,.floor-reveal-objective){font:clamp(17px,min(1.7vw,2.9dvh),22px)/1.5 Georgia,serif;text-wrap:pretty;max-width:none}
 #modal.cine-floor .modal-actions{background:none;border-top:1px solid color-mix(in srgb,var(--arrival) 26%,transparent);padding-top:16px}
-#modal.cine-floor .modal-actions .primary{background:color-mix(in srgb,var(--arrival) 85%,white);border-color:var(--arrival);color:#130d17}
+#modal.cine-floor .modal-actions .primary{background:color-mix(in srgb,var(--arrival) 85%,white);border-color:var(--arrival);color:#130d17;text-shadow:none}
 .arrival-pages{display:flex;align-items:center;gap:8px;margin-top:22px;color:var(--arrival);font:600 12px system-ui;letter-spacing:.12em}
 .arrival-pages span{margin-right:6px}
 .arrival-pages i{width:26px;height:3px;background:currentColor;opacity:.24}
 .arrival-pages i.current{opacity:1;box-shadow:0 0 10px currentColor}
 #modal.cine-floor .floor-reveal-art{position:absolute;right:4%;top:8%;width:36%;max-width:none;height:65%;color:var(--arrival);pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center}
-#modal.cine-floor .floor-reveal-prop{opacity:.1;top:25%;height:70%;filter:blur(2px)}
-.arrival-seal{height:72%;width:94%;min-height:0;overflow:visible;filter:drop-shadow(0 0 15px var(--arrival))}
+.arrival-seal{height:96%;width:100%;min-height:0;overflow:visible;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--arrival) 55%,transparent))}
 .arrival-mark{stroke:color-mix(in srgb,currentColor 70%,white)}
-#modal.cine-floor .floor-reveal-plate{width:98%;height:32%;margin-top:-5%;object-fit:contain}
 .arrival-motes{position:absolute;inset:0;z-index:-1;overflow:hidden;mask-image:radial-gradient(ellipse,black 35%,transparent 73%)}
 .arrival-motes i{position:absolute;border-radius:50%;width:3px;height:3px;background:currentColor;box-shadow:0 0 7px currentColor}
 [data-realm=spores] .arrival-motes i{width:7px;height:7px;background:none;border:1px solid}
@@ -1685,8 +1679,7 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#ad6537,#ffdf9
  #modal.cine-floor .modal-head,#modal.cine-floor .reveal-page{width:100%}
  #modal.cine-floor .modal-head h2{font-size:clamp(30px,7.5vw,44px);margin-top:8px}
  #modal.cine-floor .floor-reveal-art{position:relative;top:auto;right:auto;width:100%;height:clamp(58px,15dvh,140px);flex-direction:row;gap:4%}
- #modal.cine-floor .floor-reveal-plate{height:100%;width:56%;margin:0}
- #modal.cine-floor .arrival-seal{width:37%;height:100%}
+ #modal.cine-floor .arrival-seal{width:100%;height:100%}
  #modal.cine-floor .modal-actions{background:#15111b;gap:4px;justify-content:space-between;padding-top:7px;flex-wrap:wrap}
  #modal.cine-floor .modal-actions button{min-width:0;padding:7px 9px;font-size:11px}
  #modal.cine-floor :is(.cine-caption,.floor-reveal-objective){font-size:16px;line-height:1.4}
@@ -2957,19 +2950,48 @@ function csBuild(){
  }
  $("csStart").addEventListener("click",csStart);$("csCancel").addEventListener("click",csCancel);
 }
-function csFrame(now){
- if(!csOpen)return;const dpr=Math.min(2,window.devicePixelRatio||1),dirs=["down","right","up","left"];let idx=0;
- for(const id in csCanvases){
-  const cv=csCanvases[id],A=ANIM["class_"+id],w=cv.clientWidth,h=cv.clientHeight;idx++;if(!w)continue;
-  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  const gy=h-12;g.fillStyle="rgba(0,0,0,.38)";g.beginPath();g.ellipse(w/2,gy,26,6,0,0,6.283);g.fill();
-  if(!A)continue;
-  const di=csReduce?0:(Math.floor(now/1500)+idx)%4,fr=A.m["walk_"+dirs[di]],c=fr[csReduce?0:Math.floor(now/125)%4],sc=1.7;
-  g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
-  g.drawImage(A.img,c[0],c[1],c[2],c[3],w/2-c[4]*sc,gy+2-c[5]*sc,c[2]*sc,c[3]*sc);
+// Measure every direction together so feet stay planted and the scale is stable between frames.
+const csDirections=["down","right","up","left"];
+const csExtents=new WeakMap();
+function csWalkBounds(sheet){
+ if(csExtents.has(sheet))return csExtents.get(sheet);
+ let half=0,above=0,below=0;
+ for(const dir of csDirections){
+  for(const [,,w,h,x,y] of sheet.m["walk_"+dir]){
+   half=Math.max(half,x,w-x);above=Math.max(above,y);below=Math.max(below,h-y);
+  }
  }
+ const bounds={half,above,below};
+ csExtents.set(sheet,bounds);
+ return bounds;
+}
+function csFrame(now){
+ if(!csOpen)return;
+ drawClassPreviews(now);
  csRaf=requestAnimationFrame(csFrame);
+}
+function drawClassPreviews(now){
+ const dpr=Math.min(3,window.devicePixelRatio||1);
+ let idx=0;
+ for(const id in csCanvases){
+  const cv=csCanvases[id],sheet=ANIM["class_"+id];
+  const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
+  if(!sheet||!w||!h)continue;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const {half,above,below}=csWalkBounds(sheet);
+  const scale=Math.min((w-8*dpr)/(2*half),(h-10*dpr)/(above+below));
+  if(scale<=0)continue;
+  const dir=csDirections[csReduce?0:(Math.floor(now/1500)+idx)%csDirections.length];
+  idx++;
+  const frames=sheet.m["walk_"+dir];
+  const [sx,sy,sw,sh,ax,ay]=frames[csReduce?0:Math.floor(now/125)%frames.length];
+  const ground=Math.round((h+(above-below)*scale)/2);
+  const g=cv.getContext("2d");
+  g.clearRect(0,0,w,h);
+  g.fillStyle="rgba(0,0,0,.38)";g.beginPath();g.ellipse(w/2,ground,half*scale*.85,3*dpr,0,0,Math.PI*2);g.fill();
+  g.imageSmoothingEnabled=false;
+  g.drawImage(sheet.img,sx,sy,sw,sh,Math.round(w/2-ax*scale),Math.round(ground-ay*scale),Math.round(sw*scale),Math.round(sh*scale));
+ }
 }
 function openClassSelect(opts){
  renderDirty=true;frameAccumulator=0;updateFootstepSfx(true);stopDungeonAmbience();csFromTitle=!!(opts&&typeof opts==="object"&&opts.fromTitle);const required=!csFromTitle&&!!(opts&&typeof opts==="object"&&opts.required);
@@ -6478,7 +6500,6 @@ function releaseWeaponAttack(p,action){
  const ax=Math.cos(angle),ay=Math.sin(angle);
  libraryAttackCheck(p,ax,ay);
  if(w.kind==="melee"){
-  spawnWeaponSweep(p.x,p.y,angle,id,w);
   for(const target of runTargets(d,p)){
    const dx=target.x-p.x,dy=target.y-p.y,dist=Math.hypot(dx,dy);
    if(dist<=w.reach+9&&ax*dx+ay*dy>=dist*Math.cos(.9)&&combatLineClear(p.x,p.y,target.x,target.y))runStrikeTarget(target,runFireWeapon(id));
@@ -6611,7 +6632,7 @@ function damageEnemy(e,amount,opts){
  try{amRuneOnDeath(e)}catch(_e){}addLog(`${e.name} defeated · +${xp} XP · ${gold} gold dropped.`);const savedLoot=runRememberKill(e,d,lootStart),savedEvent=runEnemyDefeated(e,d);checkLevelUp();updateHUD();if(e.boss)handleBossDefeat(e);else if(savedLoot||savedEvent)saveRun(game.pity);if(e.factionTrial)factionCombatCredit(e);if(e.depthsEcho)depthsEchoDefeat();
  return dealt;
 }
-function checkLevelUp(){const p=game.player;let req=100+(p.level-1)*65;while(p.xp>=req){playSfx("levelup",.78,1);p.xp-=req;p.level++;milestone("Level "+p.level,"+14 max health · +1 skill point");spawnRing(p.x,p.y,54,"#ffda87",.65);stMax("maxLevel",p.level);p.maxHp+=14;p.hp=Math.min(p.maxHp,p.hp+30);p.skillPoints++;if(p.level>=5)unlockAchievement("veteran");addLog(`LEVEL UP! Level ${p.level}: +14 max health, +30 health and 1 skill point.`);req=100+(p.level-1)*65}updateHUD()}
+function checkLevelUp(){const p=game.player;let req=100+(p.level-1)*65;while(p.xp>=req){playSfx("levelup",.78,1);p.xp-=req;p.level++;milestone("Level "+p.level,"+14 max HP · +30 HP · +1 skill point");spawnRing(p.x,p.y,54,"#ffda87",.65);stMax("maxLevel",p.level);p.maxHp+=14;p.hp=Math.min(p.maxHp,p.hp+30);p.skillPoints++;if(p.level>=5)unlockAchievement("veteran");addLog(`LEVEL UP! Level ${p.level}: +14 max health, +30 health and 1 skill point.`);req=100+(p.level-1)*65}updateHUD()}
 function drinkPotion(){const p=game.player;if(paused||modalOpen||gameOver)return;if(p.potions<=0){addLog("You have no healing potions.");return}if((p.potionCd||0)>0)return;if(p.hp>=p.maxHp){addLog("Your health is already full.");return}const heal=Math.min(Math.round(BALANCE.potionHeal(game.floor)*runRule("potion")*(1+p.mods.potion)*vdCurseHeal(p)),p.maxHp-p.hp);playSfx("potion",.72,1);p.hp+=heal;p.potions--;spawnText(p.x,p.y-26,"+"+heal,"#85f7af");spawnRing(p.x,p.y,26,"#85f7af");p.potionCd=BALANCE.potionCooldown;st("potions");addLog(`Potion used: +${heal} health.`);try{emCleanse(p);fzCleanse(p);vdCleanse(p)}catch(_e){}updateHUD()}
 function hurtPlayer(amount,source,sourceEntity){
  const p=game.player;if(p.invuln>0||gameOver)return 0;if(p.mods.dodge&&Math.random()<Math.min(.8,p.mods.dodge)){p.invuln=.3;spawnRing(p.x,p.y,19,"#bfe8ff",.25);spawnText(p.x,p.y-18,"Dodge","#bfe8ff");st("dodges");return 0}const mitigation=lastStandReduction(p),raw=amount*runRule("playerTaken")*runWardMultiplier()*Math.max(.1,1+p.mods.taken)*(1-mitigation),impact=Math.max(Math.ceil(raw*.35),Math.round(raw-(p.armor+p.mods.armor))),ward=factionAbsorb(impact),actual=impact-ward;
@@ -7448,6 +7469,7 @@ function hudSync(){
 function hudRR(x,y,w,h,r){const q=Math.min(r,w/2,h/2);hctx.beginPath();hctx.moveTo(x+q,y);hctx.arcTo(x+w,y,x+w,y+h,q);hctx.arcTo(x+w,y+h,x,y+h,q);hctx.arcTo(x,y+h,x,y,q);hctx.arcTo(x,y,x+w,y,q);hctx.closePath()}
 function hudReady(k){const i=HUD_IMG[k];return i&&i.complete&&i.naturalWidth>0}
 function hudText(str,x,y,size,color,align,font,weight){
+ x=Math.round(x*hudDpr)/hudDpr;y=Math.round(y*hudDpr)/hudDpr;
  hctx.font=`${weight||800} ${size}px ${font||"system-ui,sans-serif"}`;hctx.textAlign=align||"left";hctx.textBaseline="middle";
  hctx.lineJoin="round";hctx.lineWidth=Math.max(1.6,size*.2);hctx.strokeStyle="rgba(8,3,5,.92)";hctx.strokeText(str,x,y);
  hctx.fillStyle=color;hctx.fillText(str,x,y);
@@ -8259,15 +8281,16 @@ function drawPlayer(p,cx,cy){
   else{ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(15,0);ctx.stroke()}
  }
  if(p.attackAnim>0&&cw.kind==="melee"&&!legendaryDraw&&!drawSwordSlash(weaponId,attackProgress,cw)){
-  ctx.save();ctx.rotate(p.swingAngle-angle);
-  ctx.globalAlpha=Math.max(.35,1-attackEase*.55);
-  ctx.strokeStyle="#fff0b7";ctx.lineWidth=5;ctx.lineCap="round";
-  ctx.beginPath();ctx.arc(0,0,27,-.98+attackProgress*.35,.98+attackProgress*.35);ctx.stroke();
-  ctx.strokeStyle="#d7f0ff";ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(0,0,31,-.78+attackProgress*.35,.78+attackProgress*.35);ctx.stroke();
-  ctx.fillStyle="rgba(255,211,125,.18)";
-  ctx.beginPath();ctx.moveTo(7,-8);ctx.quadraticCurveTo(38,-13,37,0);ctx.quadraticCurveTo(38,13,7,8);ctx.closePath();ctx.fill();
-  ctx.restore();
+  // One tapered trail follows the moving hand and ends at the current swing angle.
+  const tip=-1.05+attackEase*2.1,arc=-Math.min(1.38,tip+1.05);
+  const r=weaponId==="dagger"?22:weaponId==="greatAxe"?38:30;
+  ctx.save();ctx.rotate(tip);
+  ctx.globalAlpha*=Math.sin(Math.PI*attackProgress);
+  ctx.fillStyle=cw.color||"#fff0b7";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;
+  ctx.beginPath();ctx.arc(0,0,r,arc,0);
+  ctx.lineTo(r-5,0);
+  ctx.quadraticCurveTo(r-5,r*Math.tan(arc/2),r*Math.cos(arc),r*Math.sin(arc));
+  ctx.closePath();ctx.fill();ctx.restore();
  }
  ctx.restore();
  ctx.restore();
@@ -8384,6 +8407,8 @@ function pushLogToast(s){
  if(uiLogOpen)return;
  uiLogUnread++;uiLogBadge();
  const btn=$("logBookBtn");btn.classList.remove("pulse");void btn.offsetWidth;btn.classList.add("pulse");
+ // Level gains already have a centered notice. Keep the full entry in the log.
+ if(s.startsWith("LEVEL UP!"))return;
  const box=$("logToasts"),t=document.createElement("div");
  t.className="log-toast"+(/^(RELIC|LEGENDARY|SECRET|THE |CLASS|ACHIEVEMENT|Purchased|Chest|SALVAGED|Eldrin|Mira)/i.test(s)?" hi":"");t.textContent=s;
  box.appendChild(t);const maxT=innerHeight<530?1:innerWidth<760?2:3;while(box.children.length>maxT)box.removeChild(box.firstChild);
@@ -10952,12 +10977,18 @@ const V17_TEXT={on:false,cv:null,c:null,w:0,h:0,dpr:1};
   V17_TEXT.cv=tc;V17_TEXT.c=tc.getContext("2d");
   const proto=CanvasRenderingContext2D.prototype;
   function mirror(kind,args){
-    const T=V17_TEXT,t=T.c,m=ctx.getTransform(),kx=T.cv.width/CW,ky=T.cv.height/CH;
-    t.setTransform(kx*m.a,ky*m.b,kx*m.c,ky*m.d,kx*m.e,ky*m.f);
+    const T=V17_TEXT,t=T.c,m=ctx.getTransform(),k=Math.min(T.cv.width/CW,T.cv.height/CH);
+    // Match the letterboxed playfield, then align unrotated text to physical pixels.
+    let x=(T.cv.width-CW*k)/2+k*m.e,y=(T.cv.height-CH*k)/2+k*m.f;
+    if(!m.b&&!m.c){
+      const tx=args[1]*k*m.a,ty=args[2]*k*m.d;
+      x=Math.round(x+tx)-tx;y=Math.round(y+ty)-ty;
+    }
+    t.setTransform(k*m.a,k*m.b,k*m.c,k*m.d,x,y);
     t.font=ctx.font;t.textAlign=ctx.textAlign;t.textBaseline=ctx.textBaseline;
     t.fillStyle=ctx.fillStyle;t.strokeStyle=ctx.strokeStyle;t.lineWidth=ctx.lineWidth;t.lineJoin=ctx.lineJoin;t.miterLimit=ctx.miterLimit;
     t.globalAlpha=ctx.globalAlpha;t.globalCompositeOperation=ctx.globalCompositeOperation;t.filter=ctx.filter;
-    t.shadowColor=ctx.shadowColor;t.shadowBlur=ctx.shadowBlur*kx;t.shadowOffsetX=ctx.shadowOffsetX*kx;t.shadowOffsetY=ctx.shadowOffsetY*ky;
+    t.shadowColor=ctx.shadowColor;t.shadowBlur=ctx.shadowBlur*k;t.shadowOffsetX=ctx.shadowOffsetX*k;t.shadowOffsetY=ctx.shadowOffsetY*k;
     proto[kind].apply(t,args);
   }
   ctx.fillText=function(){if(V17_TEXT.on)mirror("fillText",arguments);else proto.fillText.apply(ctx,arguments)};
@@ -13429,7 +13460,7 @@ const CINE_STORY={
  allianceWard:{title:"The Alliance Ward",color:"#b7dbf2",effect:"runes",note:183,shots:[{duration:1.2,caption:"The seal takes the warmth of your hand and holds it against the dark.",zoom:1.42,offset:[0,0]}]},
  verdict:{title:"The King’s Final Order",color:"#e7ba75",effect:"runes",note:110,shots:[{duration:1.3,caption:"The seal bears the king’s name. The order is dated after his burial.",zoom:1.4,offset:[0,0]}]}
 };
-const CINEMA={current:null,fog:null,reduce:window.matchMedia("(prefers-reduced-motion: reduce)"),fullDialogue:false};
+const CINEMA={current:null,fog:null,reduce:window.matchMedia("(prefers-reduced-motion: reduce)")};
 CINEMA.reduce.addEventListener("change",()=>{renderDirty=true});
 
 function cinematicLiftResponse(context=game){
@@ -13511,7 +13542,7 @@ function cinematicAttach(id,options={}){
   const chapter=kind==="defeat"?STORY_CHAPTERS.findIndex(chapter=>chapter.boss===key)+1:0;
   const label=chapter&&game.story.completed.includes(chapter)?`<p class="story-label">Chapter ${chapter} complete · ${STORY_CHAPTERS[chapter-1].name}</p>`:"";
   root.innerHTML=`${label}<div class="art-cine-copy">${artwork}<p class="cine-caption" aria-live="polite"></p></div>
-   <div class="cine-controls">${pages}<button type="button" data-cine="pause">Pause effects</button><button type="button" data-cine="skip">Skip effects</button></div>`;
+   ${pages?`<div class="cine-controls">${pages}</div>`:""}`;
  }
  const transcript=document.createElement("div");
  transcript.className="cine-transcript";
@@ -13542,7 +13573,7 @@ function cinematicAttach(id,options={}){
  };
  const state={id,spec,owner:game,dungeon:game.dungeon,focus,actor:options.actor||null,kind,replay:!!options.replay,
   root,transcript,card,modal,kicker,nav,elapsed:0,beat:0,time:0,paused:false,lastPointer:-Infinity,
-  caption:root.querySelector(".cine-caption"),button:root.querySelector('[data-cine="pause"]')};
+  caption:root.querySelector(".cine-caption")};
  for(const k in keys)keys[k]=false;
  frameAccumulator=0;
  CINEMA.current=state;
@@ -13551,7 +13582,6 @@ function cinematicAttach(id,options={}){
   nav.next?.addEventListener("click",event=>cinematicMove(1,event));
   nav.skip?.addEventListener("click",cinematicSkip);
  }
- state.button?.addEventListener("click",cinematicPause);
  cinematicCaption(state);
  if(!state.replay&&state.kind!=="intro")startDungeonAmbience(true);
  syncBackgroundMusic(true);
@@ -13620,10 +13650,8 @@ function cinematicSkip(event){
 }
 function cinematicPause(){
  const scene=CINEMA.current;
- if(!scene?.button)return;
+ if(!scene)return;
  scene.paused=!scene.paused;
- scene.button.textContent=scene.paused?"Resume effects":"Pause effects";
- scene.button.setAttribute("aria-pressed",String(scene.paused));
  if(scene.paused)stopDungeonAmbience();
  else if(!scene.replay&&scene.kind!=="intro")startDungeonAmbience(true);
  syncBackgroundMusic(true);
@@ -13671,7 +13699,7 @@ const cineMix=(a,b,t)=>a+(b-a)*t;
 const cineClamp=t=>Math.max(0,Math.min(1,t));
 function cinematicFrame(base){
  const scene=CINEMA.current;
- if(!scene||scene.replay||CINEMA.reduce.matches)return {...base,zoom:1};
+ if(!scene||scene.replay||scene.card.classList.contains("cine-compact")||CINEMA.reduce.matches)return {...base,zoom:1};
  const shot=scene.spec.shots[scene.beat],prior=scene.spec.shots[scene.beat-1];
  const t=cineClamp(scene.elapsed/(scene.kind==="intro"?1.3:Math.min(.68,shot.duration)));
  const ease=t*t*(3-2*t),zoom=cineMix(prior?.zoom||1,shot.zoom,ease);
@@ -13862,22 +13890,13 @@ function cinematicDialogue(person,label){
  moodNode.className="cine-expression";moodNode.textContent=mood;
  (portrait?.parentElement===dialogue?dialogue.lastElementChild:dialogue.querySelector("div"))?.prepend(moodNode);
  artPortraitMood(person,mood.toLowerCase(),portrait);
- if(!CINEMA.reduce.matches&&!CINEMA.fullDialogue){
-  dialogue.classList.add("cine-dialogue-reveal");
-  const full=document.createElement("button");
-  full.type="button";full.className="cine-full-text";full.textContent="Show full text";
-  full.addEventListener("click",()=>{
-   CINEMA.fullDialogue=true;
-   dialogue.classList.remove("cine-dialogue-reveal");
-   full.remove();$("modalActions").querySelector("button")?.focus({preventScroll:true});
-  });
-  body.appendChild(full);
+ // Preserve the first encounter in the archive without framing a hidden NPC behind the dialogue.
+ const memory=label==="The Other Side of the Page"?"counterfoil":"meet."+person;
+ if(!game.story.cinematics.includes(memory)){
+  game.story.cinematics.push(memory);
+  saveRun(game.pity);
  }
- const actor=game.dungeon.npcs.find(n=>n.id===STORY_PEOPLE[person].sprite);
- const focus=actor?{x:(actor.x+.5)*TILE,y:(actor.y+.5)*TILE}:game.player;
- if(label==="The Other Side of the Page")cinematicAttach("counterfoil",{focus,compact:true});
- else if(!game.story.cinematics.includes("meet."+person))cinematicAttach("meet."+person,{focus,compact:true});
- else cinematicAudio(person==="mira"?196:233,"dust",false);
+ cinematicAudio(person==="mira"?196:233,"dust",false);
 }
 function cinematicArchive(){
  if(!game?.story||gameOver||titleOpen||modalOpen||bossInteractionLocked("The Scene archive is locked during a boss fight."))return;
@@ -14692,11 +14711,11 @@ function installAbyssalArt(){
 
 /* Arrivals borrow the established biome artwork and cinematic camera. */
 const FLOOR_PRESENTATION=[
- {art:"panel_chapter1",prop:"tomb",effect:"dust",note:83},
- {art:"panel_chapter3",prop:"fg_shrine",effect:"spores",note:141},
- {art:"panel_chapter4",prop:"ef_forge",effect:"embers",note:66},
- {art:"panel_chapter5",prop:"fv_runestone",effect:"ice",note:221},
- {art:"panel_chapter6",prop:"vs_monolith",effect:"void",note:76}
+ {effect:"dust",note:83},
+ {effect:"spores",note:141},
+ {effect:"embers",note:66},
+ {effect:"ice",note:221},
+ {effect:"void",note:76}
 ];
 function cinemaFloorNumber(key){
  if(!/^[1-9][0-9]*$/.test(key||""))return null;
@@ -14746,7 +14765,7 @@ function arrivalArtwork(spec){
  return `<div class="arrival-motes">${motes}</div>
  <svg viewBox="0 0 240 206" class="arrival-seal" fill="none" stroke="currentColor">
  <g transform="translate(120 102)">
- <circle r="91" opacity=".35"/><circle r="73" opacity=".6"/><circle r="66" stroke-dasharray="1 4"/>
+ <circle r="91" fill="currentColor" fill-opacity=".04" opacity=".35"/><circle r="73" opacity=".6"/><circle r="66" stroke-dasharray="1 4"/>
  <g opacity=".75">${ticks}</g><path d="M0-98l4 7-4 7-4-7Z M-98 0l7 4 7-4-7-4Z M98 0l-7 4-7-4 7-4Z" fill="currentColor"/>
  <path transform="scale(1.75) translate(-32 -32)" class="arrival-mark" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="${seal}"/>
  </g></svg>`;
@@ -14759,7 +14778,6 @@ function floorArrivalSpec(floor,context=null,replay=false){
  const witnessed=id=>context?.story.history.some(entry=>entry.id===id);
  const ending=context?.story.endgame.ending;
  const aftermath=floor===context?.story.endgame.aftermathFloor&&DEPTHS_ENDINGS[ending];
- const background=SPR[visual.prop]?.src;
  const shots=[
   {label:theme.name,caption:arrivalSeal(floor)[0],duration:1.4,zoom:1.13,offset:[0,-6]},
   {label:"The descent",caption:lore,duration:1.2,zoom:1.28,offset:[-18,-15]}
@@ -14797,8 +14815,7 @@ function floorArrivalSpec(floor,context=null,replay=false){
  }
  if(heading)shots.push({label:heading,caption:passage||"",objective,duration:1.15,zoom:1.20,offset:[0,0]});
  return {title,color:theme.accent,effect:visual.effect,note:visual.note,shots,floor,biome:theme.name,
-  art:aftermath?"panel_"+ending:chapterStart?"panel_chapter"+chapter:boss?"panel_"+boss.id:visual.art,
-  tile:FLOOR_TILES[theme.tileKey],background,aftermath:aftermath?"aftermath."+ending:null};
+  tile:FLOOR_TILES[theme.tileKey],aftermath:aftermath?"aftermath."+ending:null};
 }
 function showFloorIntro(floor,replay=false){
  const spec=floorArrivalSpec(floor,game,replay);
@@ -14813,10 +14830,8 @@ function showFloorIntro(floor,replay=false){
  next.focus({preventScroll:true});
 }
 function floorIntroMarkup(spec){
- const background=spec.background;
- return `<div class="floor-reveal-art" aria-hidden="true">${background?`<img class="floor-reveal-prop" src="${background}" alt="">`:""}
-  ${arrivalArtwork(spec)}
-  ${artTag(spec.art,"floor-reveal-plate")}</div><div class="reveal-page" aria-live="polite" aria-atomic="true">
+ return `<div class="floor-reveal-art" aria-hidden="true">${arrivalArtwork(spec)}</div>
+ <div class="reveal-page" aria-live="polite" aria-atomic="true">
   <p class="reveal-eyebrow"></p><p class="cine-caption"></p><p class="floor-reveal-objective"></p>
   <div class="arrival-pages"><span></span>${spec.shots.map(()=>"<i></i>").join("")}</div>
  </div>`;
@@ -14867,7 +14882,7 @@ function cinematicInput(event){
  }
  if(event.type!=="keydown"||event.repeat)return;
  if(key==="Escape"){event.preventDefault();cinematicSkip(event)}
- if(key==="KeyP"&&scene.button){event.preventDefault();cinematicPause()}
+ if(key==="KeyP"&&scene.kind!=="floor"&&scene.kind!=="intro"){event.preventDefault();cinematicPause()}
 }
 window.addEventListener("keydown",cinematicInput,true);
 window.addEventListener("keyup",cinematicInput,true);

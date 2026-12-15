@@ -49,9 +49,15 @@ Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The is
 
 ### Floor and menu checks
 
-- All 78 tests passed in Chromium. The suite checks unique campaign seals and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
-- Checked every introduction slide on floors 1–27 at seven viewport sizes from 320×640 to 1440×900. The cards fit without scrolling. At 1280×720, the class selector and expedition setup fit on one screen. Long stock and achievement lists scroll inside their panels.
+- All 81 tests passed in Chromium. The suite checks unique campaign seals and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
+- Checked every introduction slide on floors 1–27 at ten viewport sizes from 320×640 to 1920×1080. The cards fit without scrolling. At 1280×720, the class selector and expedition setup fit on one screen. Long stock and achievement lists scroll inside their panels.
 - With browser mouse and keyboard input, verified that hovering and dragging spend no points, a double-click spends one point and holding Enter does not buy additional ranks.
+
+### Character and combat checks
+
+- Drew all 16 walking frames for each class at three preview heights. Verified that all 192 sprite draws fit inside their canvases.
+- Checked the sword, dagger and great axe while moving. A single trail follows the player during each basic attack and disappears when the swing ends. Multi-hit abilities retain their own effects.
+- Checked that first meetings with Mira and Eldrin have full dialogue, static camera framing and archive entries. Each floor shows a single seal. Level gains appear near the top and stay in the log without a second lower toast.
 
 ### Skill tree playtest
 

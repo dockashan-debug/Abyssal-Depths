@@ -113,6 +113,44 @@ window.combatTest = {
       return counts;
     }finally{sfxMuted=mute;audioUnlocked=unlock;preferences.recordings=online}
   },
+  checkLevelUp,
+  previewFrames(){
+    openClassSelect();
+    const proto=CanvasRenderingContext2D.prototype,original=proto.drawImage;
+    let count=0;
+    proto.drawImage=function(image,sx,sy,sw,sh,x,y,w,h){
+      const cv=this.canvas;
+      if(cv.classList.contains("cs-walk")){
+        if(x<=0||y<=0||x+w>=cv.width||y+h>=cv.height)throw new Error("Cropped preview "+cv.closest(".cs-card").dataset.class);
+        count++;
+      }
+      return original.apply(this,arguments);
+    };
+    try{
+      for(const height of [88,148,190]){
+        for(const stage of document.querySelectorAll(".cs-stage"))stage.style.height=height+"px";
+        for(let dir=0;dir<4;dir++)for(let i=0;i<4;i++)drawClassPreviews(dir*1500+i*125);
+      }
+      return count;
+    }finally{
+      proto.drawImage=original;
+      for(const stage of document.querySelectorAll(".cs-stage"))stage.style.removeProperty("height");
+      csCancel();
+    }
+  },
+  swingOrigins(){
+    const origins=[],oldArc=ctx.arc;
+    ctx.arc=function(...args){
+      // The swing is the only circular path larger than the player sprite.
+      if(args[2]>15){
+        const {e,f}=this.getTransform();
+        origins.push([e,f]);
+      }
+      return oldArc.apply(this,args);
+    };
+    try{drawPlayer(game.player,0,0);return origins}
+    finally{ctx.arc=oldArc}
+  },
   probeEdges(){
     const p=game.player,list=conditions(p);
     ctx.clearRect(0,0,CW,CH);
@@ -549,6 +587,33 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(p.skillPoints===1,"double click invests once");
     check(document.querySelector("#milestone small").textContent==="Skill upgraded","purchase acknowledgement");
     c.closeModal();
+  `);
+
+  await scenario("all class walk frames fit at compact, regular and tall card heights", `
+    check(c.previewFrames()===4*4*4*3,"all four classes rendered at every height");
+  `);
+
+  await scenario("a moving melee attack draws one trail at the current player position", `
+    for(const weapon of ["sword","dagger","greatAxe"]){
+      p.weapon=weapon;p.attackCd=0;
+      check(c.attack(),weapon+" attack");
+      for(let i=0;i<3;i++){
+        p.x+=6;p.y+=3;c.step(2);
+        const trails=c.swingOrigins();
+        check(!d.sweeps?.length&&trails.length===1,weapon+" single swing");
+        check(near(trails[0][0],p.x)&&near(trails[0][1],p.y),weapon+" follows the player");
+      }
+      c.step(60);
+      check(c.swingOrigins().length===0,weapon+" no lingering trail");
+    }
+  `);
+
+  await scenario("level gains appear once near the top and stay in the log", `
+    p.xp=100;c.checkLevelUp();
+    const banner=document.querySelector("#milestone.appear");
+    check(banner.textContent.includes("Level 2")&&banner.getBoundingClientRect().top<innerHeight*.14,"upper banner");
+    check(document.querySelector("#log").textContent.includes("LEVEL UP!"),"permanent log entry");
+    check(!document.querySelector("#logToasts").textContent.includes("LEVEL UP!"),"no duplicate lower toast");
   `);
 
   await scenario("basic attack damage, a single buffered follow-up, and expiry", `
@@ -1266,7 +1331,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       c.damageEnemy(boss,1e6);
       check(c.scene?.id==="defeat."+id&&d.chests.some(chest=>chest.bossId===id),"original reward chest and new defeat scene both appear");
       c.cinematicStep(.55);
-      document.querySelector('[data-cine="skip"]').click();
+      window.dispatchEvent(new KeyboardEvent("keydown",{code:"Escape",cancelable:true}));
       check(document.querySelector("#modal.show"),"skip preserves the original post-boss action");
       if(id==="bone-regent")check([...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("final order")),"skipping Aldric’s scene retains the verdict");
       choose("Continue");
@@ -1275,12 +1340,16 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(captions.size===5&&effects.size===5,"encounters use distinct captions and visual motifs");
   `);
 
-  await storyScenario("portrait emotions follow choices and one-tap full text stays available", `
+  await storyScenario("NPCs show the full conversation without a zoom and respond to choices", `
     enterFloor();
-    talk("merchant");
-    check(c.scene?.id==="meet.mira"&&document.querySelector(".story-dialogue").dataset.mood==="neutral","first meeting has neutral staging");
-    const full=document.querySelector(".cine-full-text");check(full,"dialogue offers full text");full.click();
-    check(!document.querySelector(".cine-dialogue-reveal"),"one tap cancels the text reveal");
+    for(const [role,id] of [["archivist","eldrin"],["merchant","mira"]]){
+      talk(role);c.cinematicStep(1);
+      const panel=document.querySelector(".story-dialogue");
+      check(!c.scene&&c.camera.zoom===1&&panel.dataset.mood==="neutral","stationary first meeting");
+      check(!document.querySelector(".cine-controls,.cine-full-text,.cine-dialogue-reveal")&&panel.textContent.length>50,"dialogue is immediately readable");
+      check(c.game.story.cinematics.includes("meet."+id),"meeting is archived");
+      if(role==="archivist")choose("Leave");
+    }
     choose("preserve the missing names");choose("Leave");
     near(findItem("scroll"));c.interactTarget();choose("Continue");
     talk("merchant");choose("Tell Mira");
@@ -1298,7 +1367,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.cinematicStep(0);
     c.cinematicArchive();choose("A hidden chamber");
     check(c.scene?.replay,"the discovered room can be replayed from the archive");
-    document.querySelector('[data-cine="skip"]').click();choose("Leave");
+    window.dispatchEvent(new KeyboardEvent("keydown",{code:"Escape",cancelable:true}));choose("Leave");
     check(c.game.story.cinematics.filter(id=>id==="chamber").length===1,"replay does not repeat the room discovery");
   `);
 
@@ -1536,7 +1605,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       check(img.naturalWidth>0&&img.getBoundingClientRect().width>0,"visible decoded art "+key);
       return img.src;
     };
-    await visibleArt("panel_chapter1");enterFloor();
+    check(document.querySelector(".arrival-mark").getTotalLength()>0,"illustrated chapter seal");enterFloor();
     const modal=document.querySelector("#modal");
     talk("merchant");const neutral=await visibleArt("portrait_mira_neutral",modal);
     choose("preserve the missing names");choose("Leave");
@@ -1608,8 +1677,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       const scene=c.scene;
       check(scene?.id==="floor."+floor&&document.querySelector(".reveal-kicker").textContent==="Floor "+floor,"arrival title opens for floor "+floor);
       check(scene.spec.shots.length===(milestones.has(floor)?3:2),"objectives get a third slide only where appropriate");
-      const field=document.querySelector(".floor-reveal-plate");
-      check(field&&field.getBoundingClientRect().width>0,"the biome or milestone has visible artwork");
+      const art=document.querySelectorAll(".floor-reveal-art :is(svg,img)");
+      check(art.length===1&&art[0].classList.contains("arrival-seal")&&art[0].getBoundingClientRect().width>0,"one visible seal per floor");
       const opening=document.querySelector(".cine-caption").textContent;
       check(opening.length>25&&document.querySelector(".arrival-pages span").textContent.startsWith("1 /"),"opening and progress");
       if(floor<=25){
@@ -1727,9 +1796,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const skip=document.querySelector('[data-cine="skip"]');
     c.cinematicStep(.5);
     check(skip.getBoundingClientRect().height>=44&&c.camera.zoom===1,"touch target and static framing under reduced motion");
-    const plate=document.querySelector(".floor-reveal-plate");
-    await plate.decode();
-    check(plate.getBoundingClientRect().right<innerWidth&&plate.naturalWidth===180,"chapter art fits the mobile cinematic");
+    const seal=document.querySelector(".arrival-seal").getBoundingClientRect();
+    check(seal.left>=0&&seal.right<=innerWidth&&seal.height>0,"chapter seal fits the mobile cinematic");
     skip.click();check(c.scene?.beat===2,"skip jumps to the last slide and leaves the game paused");enterFloor();
     near(context("merchant"));
     const action=document.querySelector('.mobile-controls [data-action="interact"]');
