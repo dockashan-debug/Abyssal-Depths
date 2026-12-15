@@ -11,13 +11,19 @@ Open `ABYSSAL_DEPTHS_v18_Ultimates (1).html` in a modern browser. The game still
 | Menu → Story journal | Pin one active story quest. Its current step follows progression on the HUD and in the log (B). The run remembers the pin and clears it on resolution. |
 | I → Inventory | Filter by category or equipped items. Quick salvage is on All when unclaimed gear exists. Drinking a potion closes the pack on success. Healing still requires missing health and a ready cooldown. |
 | G | Inspect the class portrait and current stats alongside equipment. |
-| K → Class paths | Select a node to preview the next rank. Use Unlock or Upgrade to spend a point. Build lists purchased ranks. Reset paths refunds class points for 25 gold each. |
-| K → Passives & mastery | Select any spoke to inspect an independent skill. Class resets leave these ranks intact. |
+| K → Class paths | Hover or focus a node to preview its next rank for free. Click once or press Enter to invest one point immediately. Build lists purchased ranks. Reset paths refunds class points for 25 gold each. |
+| K → Passives & mastery | Hover or focus a spoke to preview it. Click once or press Enter to invest. Class resets leave these ranks intact. |
 | K → Character stats | Expand underlined values for calculation details. Green arrows show the selected rank's projected values. |
 | Skill tree navigation | Use the wheel or +/− to zoom and drag to pan. With the tree focused, arrow keys pan and 0 or Fit restores the centered view. Escape closes the screen. |
 | P | Pause or resume. Opening settings while paused preserves the pause. |
 
 ## Implementation record
+
+### Floor arrivals, menus and equipment
+
+Each of the 25 campaign floors opens with its own seal and a short scene. Later floors cycle through seals from the final region. The new effects respect reduced motion. Continue and Skip remain available throughout the introduction.
+
+On desktop, expedition details open alongside the event grid so the event controls stay in place. The inventory compares selected items with equipped gear. Swapping equipment keeps its unique identity, enchantments and upgrades. Mira shows the current gold balance and disables purchases of weapons already owned. Equipment changes and purchases save immediately.
 
 ### Skill trees and character stats
 
@@ -25,7 +31,7 @@ The class emblem anchors three branches. Each path has three skills with three r
 
 SVG paths and HTML controls share one coordinate system and transform. Unlocks trace the incoming path and light the node. System reduced motion disables the animated effects. The tree fits its panel on opening and supports up to 250% zoom.
 
-The panel reads 15 offensive, defensive and utility values. It shows progress bars only for health and level experience. Selecting a skill applies the next rank to a temporary copy of the character. Combat and previews share calculations for weapon power, critical hits, recovery, movement and Last Stand. Weapon power is measured before ammunition, curse and target effects. The skill hit shows the opening hit or a single arrow, with a dash for an incompatible weapon. Enemy-specific bonuses appear in the skill description.
+The panel reads 15 offensive, defensive and utility values. It shows progress bars only for health and level experience. Previewing a skill applies the next rank to a temporary copy of the character. Combat and previews share calculations for weapon power, critical hits, recovery, movement and Last Stand. Weapon power is measured before ammunition, curse and target effects. The skill hit shows the opening hit or a single arrow, with a dash for an incompatible weapon. Enemy-specific bonuses appear in the skill description.
 
 ### Earlier interface and gameplay changes
 
@@ -41,9 +47,15 @@ Reviewed the single-file Canvas 2D game loop, HUD canvas, DOM overlays, embedded
 
 Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The isolated cloud runner used `CHROMIUM_NO_SANDBOX=1` because its Chromium sandbox helper was unavailable. Use standard sandboxed Chromium on normal installations.
 
+### Floor and menu checks
+
+- All 78 tests passed in Chromium. The suite checks unique campaign seals and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
+- Checked every introduction slide on floors 1–27 at seven viewport sizes from 320×640 to 1440×900. The cards fit without scrolling. At 1280×720, the class selector and expedition setup fit on one screen. Long stock and achievement lists scroll inside their panels.
+- With browser mouse and keyboard input, verified that hovering and dragging spend no points, a double-click spends one point and holding Enter does not buy additional ranks.
+
 ### Skill tree playtest
 
-- Ran all four classes through all 16 nodes and three ranks per node, for 192 purchases. Checked locked nodes, one-rank prerequisites, insufficient points, rank caps, read-only selection, forecasts against the resulting values, saved ranks and class-only refunds. A fully invested reset returned 27 points for 675 gold.
+- Ran all four classes through all 16 nodes and three ranks per node, for 192 purchases. Checked locked nodes, one-rank prerequisites, insufficient points, rank caps, free previews, one-click purchases, double-click protection, forecasts against the resulting values, saved ranks and class-only refunds. A fully invested reset returned 27 points for 675 gold.
 - Verified that Vitality previews the loss of Last Stand mitigation when its heal carries a Vanguard above 35% health. Confirmed the new health and mitigation after purchase.
 - Checked that SVG path ends stayed within one CSS pixel of their nodes after zooming, dragging, resizing and using Fit. Inspected hover previews, unlock animation, energy flow, reduced motion and both expanded and collapsed stats.
 - Checked the skill panel in Chromium at 1920×1080, 1366×768, 1080×720, 900×650, 768×550, 680×650, 390×844 and 320×640. Small-screen checks used browser viewport resizing.

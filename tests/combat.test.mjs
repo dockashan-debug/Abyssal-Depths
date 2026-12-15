@@ -96,7 +96,7 @@ showTitle();
 window.combatTest = {
   get game(){return game},
   get gameOver(){return gameOver},
-  openInventory, openPreferences, openFloorMap, markFloor, togglePause, storyQuest, updateHUD,
+  openGear, openShop, openInventory, openPreferences, openFloorMap, markFloor, togglePause, storyQuest, updateHUD,
   applyDebuff, emApplyDot, vdApply, fzApply, debuffTick,
   get paused(){return paused},
   ticked(effect){return tickTimes.has(effect)},
@@ -347,6 +347,46 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(document.querySelector("#milestone").textContent.includes("Quest complete"),"completion announcement");
   `);
 
+  await scenario("gear swaps keep unique items, upgrades and enchantments through reload", `
+    p.gear.chest={slot:"chest",tier:1,affixes:[],upgradeRank:2,enchants:["fortified"]};
+    p.gearBag=[{slot:"chest",tier:3,affixes:[],signature:"witnessPlate",enchants:["frostGuardian"],upgradeRank:1}];
+    c.recalcMods(p);
+    c.openInventory();
+    const click=sel=>document.querySelector(sel).click();
+    click("[data-filter=Armour]");
+    check(document.querySelector(".inv-detail .gear-compare")&&document.querySelector(".inv-detail").textContent.includes("Last Witness Plate"),"compare unique gear");
+    click("#invAct");click("#modalActions .good");
+    check(p.gear.chest.signature==="witnessPlate"&&p.gear.chest.enchants[0]==="frostGuardian","unique item equipped");
+    check(p.gearBag[0].enchants[0]==="fortified"&&p.gearBag[0].upgradeRank===2,"previous equipment intact");
+    check(c.loadRun(),"swap saved");
+    c.closeModal();c.openGear();
+    click("[data-gear-review]");click("#modalActions .good");
+    const q=c.game.player;
+    check(q.gear.chest.enchants[0]==="fortified"&&q.gearBag[0].signature==="witnessPlate","round trip");
+    c.openInventory();const gold=q.gold;
+    click("[data-salvage-tier='3']");
+    check(q.gold>gold&&!q.gearBag.length&&q.gear.chest.upgradeRank===2,"only unclaimed items salvaged");
+    check(document.querySelector("#ppTitle").textContent==="Salvaged","salvage receipt");
+    c.closeModal();
+  `);
+
+  await scenario("Mira shows affordability, saves purchases and prevents duplicate charges", `
+    p.gold=0;c.openShop();
+    const buy=id=>document.querySelector('[data-buy="'+id+'"]');
+    buy("brassKey").click();
+    check(!p.brassKeys&&!p.gold&&document.querySelector("#ppTitle").textContent==="Not enough gold","shortfall");
+    c.closeModal();p.gold=500;c.openShop();
+    buy("ironSword").click();
+    const gold=p.gold;
+    check(gold<500&&buy("ironSword").disabled&&+document.querySelector("[data-shop-gold]").textContent===gold,"updated balance and stock");
+    buy("ironSword").click();
+    check(p.gold===gold&&p.weapons.filter(id=>id==="ironSword").length===1,"no duplicate payment");
+    buy("armor").click();const first=buy("armor").textContent;buy("armor").click();
+    check(p.armor===6&&first!==buy("armor").textContent,"next price changes");
+    c.closeModal();check(c.loadRun()&&c.game.player.gold===p.gold&&c.game.player.armor===6,"purchases saved");
+    c.closeModal();
+  `);
+
   await scenario("pack filters preserve item identity, equipment and potion rules", `
     p.weapons.push("ironSword");p.witchPotions={strength:1};
     c.openInventory();
@@ -372,12 +412,13 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       const one=selector=>document.querySelector(selector);
       const all=selector=>[...document.querySelectorAll(selector)];
       const node=id=>one('[data-node="'+id+'"]');
-      const buy=()=>one("#skDetail button");
+      const notice=()=>one("#skFeedback").textContent;
       const rank=id=>id==="mastery"?p.classMastery:p.skills[id]??p.classTrees[p.classId][id];
       const stats=()=>all("#skStats .sk-stat b").map(el=>el.textContent.split(" → "));
       p.skillPoints=0;
       c.openSkillTree();
-      check(buy().disabled&&buy().textContent.includes("Need"),"zero points");
+      one(".sk-node.waiting").click();
+      check(notice()==="Not Enough Skill Points"&&p.skillPoints===0,"zero points");
       c.closeModal();
       p.skillPoints=48;p.gold=1000;
       c.openSkillTree();
@@ -385,8 +426,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       for(const b of all(".sk-node.locked")){
         const before=JSON.stringify(p);
         b.click();
-        check(buy().disabled&&one(".sk-buy").textContent.includes("Rank 1"),"prerequisite explained");
-        buy().click();
+        check(notice().includes("Requires")&&notice().includes("Rank 1"),"prerequisite explained");
         check(JSON.stringify(p)===before,"locked click unchanged");
       }
       for(const core of [false,true]){
@@ -396,13 +436,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
         check(new Set(all(".sk-node .sk-medal>svg path").map(path=>path.getAttribute("d"))).size===ids.length,"distinct icons");
         for(const id of ids){
           const before=JSON.stringify(p);
-          node(id).click();
+          node(id).focus();
           check(JSON.stringify(p)===before,id+" preview is read-only");
           for(let r=1;r<=3;r++){
             const points=p.skillPoints;
             const forecast=stats().map(values=>values.at(-1));
-            check(!buy().disabled&&buy().textContent.includes("1 SP"),id+" available");
-            buy().click();
+            check(one(".sk-buy").textContent.includes("1 SP"),id+" available");
+            node(id).click();
+            check(+one("#skPoints").textContent===points-1&&notice().includes((r-1)+" → "+r),id+" live receipt");
             check(rank(id)===r&&p.skillPoints===points-1,id+" purchase "+r);
             check(node(id).classList.contains("earned")&&one('[data-route="'+id+'"].lit.ignited'),id+" lit path");
             const actual=stats();
@@ -413,7 +454,9 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
               check(node(child).classList.contains("available"),child+" unlocked by rank one");
             }
           }
-          check(buy().disabled&&!one(".sk-stat em"),id+" capped");
+          const remaining=p.skillPoints;
+          node(id).click();
+          check(notice()==="Maximum rank"&&!one(".sk-stat em")&&p.skillPoints===remaining,id+" capped");
         }
       }
       const record=player=>JSON.stringify([player.skillPoints,player.classMastery,player.skills,player.classTrees,player.maxHp,player.armor]);
@@ -441,14 +484,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.openSkillTree();
     const row=()=>document.querySelector('[data-stat="Damage taken"]');
     row().querySelector("summary").click();
-    document.querySelector("[data-node=v_g_last]").click();
+    document.querySelector("[data-node=v_g_last]").focus();
     check(row().open&&row().querySelector("b").textContent==="100% → 94%","low-health mitigation preview");
-    document.querySelector("#skDetail button").click();
+    document.querySelector("[data-node=v_g_last]").click();
     check(p.hp===45&&row().textContent.includes("reduction 6%"),"current mitigation");
     document.querySelector("[data-view=core]").click();
-    document.querySelector("[data-node=vitality]").click();
+    document.querySelector("[data-node=vitality]").focus();
     check(row().querySelector("b").textContent==="94% → 100%"&&p.hp===45,"preview accounts for leaving low health");
-    document.querySelector("#skDetail button").click();
+    document.querySelector("[data-node=vitality]").click();
     check(p.hp===59&&row().querySelector("b").textContent==="100%","healing applied");
     c.closeModal();
   `);
@@ -498,10 +541,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const tab=document.querySelectorAll(".ct-tab")[1];
     const id=tab.dataset.ctBranch;
     tab.click();
-    const node=document.querySelector("[data-ct-node]:enabled");
-    check(node.dataset.ctBranch===id,"branch switched");
+    const node=document.querySelector(".sk-node[aria-pressed=true]");
+    check(node.dataset.node==="v_g_iron"&&p.skillPoints===2,"branch switched without spending");
     node.click();
     check(p.skillPoints===1&&document.querySelector(".ct-tab.active").dataset.ctBranch===id,"one point spent on the same branch");
+    document.querySelector(".sk-node[aria-pressed=true]").dispatchEvent(new MouseEvent("click",{bubbles:true,detail:2}));
+    check(p.skillPoints===1,"double click invests once");
     check(document.querySelector("#milestone small").textContent==="Skill upgraded","purchase acknowledgement");
     c.closeModal();
   `);
@@ -1557,7 +1602,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
 
   await storyScenario("shows the correct slides on every campaign floor and continues into postgame", `
     const milestones=new Set([1,2,5,6,10,11,15,16,20,21,25]);
-    const names=new Set();
+    const names=new Set(),seals=new Set(),lines=new Set();
     for(let floor=1;floor<=27;floor++){
       if(floor!==1)c.loadFloor(floor);
       const scene=c.scene;
@@ -1565,14 +1610,18 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       check(scene.spec.shots.length===(milestones.has(floor)?3:2),"objectives get a third slide only where appropriate");
       const field=document.querySelector(".floor-reveal-plate");
       check(field&&field.getBoundingClientRect().width>0,"the biome or milestone has visible artwork");
-      if(floor<=25)names.add(title());
+      const opening=document.querySelector(".cine-caption").textContent;
+      check(opening.length>25&&document.querySelector(".arrival-pages span").textContent.startsWith("1 /"),"opening and progress");
+      if(floor<=25){
+        names.add(title());lines.add(opening);seals.add(document.querySelector(".arrival-mark").getAttribute("d"));
+      }
       document.querySelector('[data-cine="next"]').click();
       check(text().trim().length>90&&c.scene===scene,"the environmental passage is readable and holds play");
       c.cinematicStep(25);check(scene.beat===1,"environmental slides also wait indefinitely");
       enterFloor();
       check(!document.querySelector("#modal.show")&&c.game.story.cinematics.includes("floor."+floor),"Enter Floor records the visit and unblocks gameplay");
     }
-    check(names.size===25,"each campaign floor keeps its own title");
+    check(names.size===25&&lines.size===25&&seals.size===25,"each campaign floor keeps its own title");
     c.loadFloor(12);check(!c.scene,"returning to a previously viewed earlier floor does not interrupt gameplay");
   `);
 
