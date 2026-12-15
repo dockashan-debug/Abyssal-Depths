@@ -124,7 +124,9 @@ New floors open with one illustration of the location alongside the title and op
 
 Each guardian has its own introduction with a name, epithet, illustration, and narration. The display holds until you select **Continue**. The camera and effects settle independently of the narration. The fight, live phase warnings, rewards, and Lift seals use the existing encounter systems.
 
-Important dialogues, decisions, loot, and endings stay open for reading. Multi-part scenes let you move between captions with **Continue** and **Back**. In story cinematics outside floor and guardian introductions, **P** pauses or resumes effects and **Esc** returns to the text and choices. The Witness Stone, hidden chambers, and the library still mark environmental discoveries in place.
+Important dialogues, decisions and loot stay open for reading. Multi-part scenes let you move between captions with **Continue** and **Back**. In story cinematics outside floor and guardian introductions, **P** pauses or resumes effects and **Esc** returns to the text and choices. The Witness Stone, hidden chambers, and the library still mark environmental discoveries in place.
+
+After you decide the fate of the Last Door, an illustrated sequence plays automatically. It presents the original scene and ending text in four or five passages. Press **P** to pause or resume, **←** and **→** to move between passages, or **Esc** to skip. The equivalent buttons work with touch, mouse and keyboard. You can reread any passage while paused. The full ending stays open afterward with **Continue exploring** and **Read the epilogue**. Replays in the **Scene archive** and **Endgame record** leave the original verdict and rewards intact.
 
 Use **Floor introductions** in the **Story journal** or **Scene archive** to replay visited floor cards. Other encountered sequences remain in the **Scene archive**. Reduced motion keeps the framing static and removes decorative transitions. NPC conversations show the full line and choices immediately. First meetings with Mira and Eldrin still unlock their archive entries.
 

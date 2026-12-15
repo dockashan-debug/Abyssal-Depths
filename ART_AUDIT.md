@@ -2,6 +2,21 @@
 
 The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The world sprites use the same outline treatment. The arrival panels give each location a full scene beside its existing narration.
 
+## The Last Door
+
+Six new 1672×941 WebP paintings occupy 2.56 MiB before base64 encoding. The single-file game embeds these files in `ENDING_PLATES` and decodes the selected picture when its sequence opens. The original `panel_end*` miniatures remain on the full ending pages. The watch and ascension scenes use a cloaked figure seen from behind so the same image works for each class.
+
+| Ending | Composition and camera |
+| --- | --- |
+| [The Unread Page](art/endings/endSeal.webp) | The view approaches a small amber lantern and the solitary watcher, then settles on the chains across the Last Door. |
+| [The Living Record](art/endings/endWitness.webp) | The camera pulls back from the parchment to show Mira and Eldrin working together in the morning sun. |
+| [The Empty Register](art/endings/endSever.webp) | The broken binding fills the foreground. The eye follows the departing dead through the open threshold into pale green light. |
+| [The Abyssal Ascendant](art/endings/endAscend.webp) | The camera draws close to the figure in violet light, then pulls back to show the crown of the immense shadow. |
+| [The Fractured World](art/endings/endFracture.webp) | A lateral pan crosses the ruined bridge and the unmarked ferry between rival standards at sunset. |
+| [The Hidden Truth](art/endings/endTruth.webp) | The view travels from the witnesses toward a pen and an open record in the silver-blue archive. |
+
+`ENDING_DIRECTION` stores camera anchors, light, drift, alt text and sentence boundaries. The picture and atmosphere canvas move together. The captions are live HTML sourced from `DEPTHS_ENDINGS` and `STORY_ENDINGS`. Changing the wording may require adjusting sentence boundaries. Reduced motion keeps the full image still and the text opaque. Turning off **Atmosphere** disables the animated lighting and particles.
+
 ## Character and environment artwork
 
 [Lysa’s sprite sheet](art/lysa.png) contains five rows of eight 32×44 cells. The first two rows show her resting and walking. The other three show her speaking while worried, relieved or grieving. Her sage hood, brass clasp and sealed statement connect the sprite to the existing portraits. Her short walk stays at Bed Four. The encounter still uses the original tile and line of sight. Reduced motion leaves her in a static pose.

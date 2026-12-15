@@ -63,6 +63,18 @@ Timed world events keep their objectives, counts and final elite slots. Special 
 
 Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The isolated cloud runner used `CHROMIUM_NO_SANDBOX=1` because its Chromium sandbox helper was unavailable. Use standard sandboxed Chromium on normal installations.
 
+### Ending cinematics
+
+The Chromium suite passed all 101 tests with `node --test tests/combat.test.mjs`. The ending tests exercise the real verdict, Scene archive and Endgame record. For coverage of every illustration in one run, the archive test supplies six unlocked scene IDs. It compares the entire story, player and standard save before and after replay. Existing campaign scenarios cover the decision requirements, sacrifice, rewards, legacy saves and New Game Plus.
+
+1. Choose a verdict after the Warden. Verify that the decision waits for input and that the first passage starts after image decoding. Watch the text fade in, hold, then fade out.
+2. Press **P** during a fade. The passage becomes fully legible, and the picture and progress stop. Use **←** and **→** to read other passages. Resume with the button.
+3. Let the sequence finish, then check **Continue exploring** and **Read the epilogue**. Replay the scene and try **Esc** or **Skip**. Confirm that the full ending stays available and the reward is unchanged.
+4. In reduced motion, check for an uncropped, static image, opaque captions and usable controls. With normal motion and **Atmosphere** disabled, the camera still moves.
+5. Review the six paintings at 320×640, 390×844, 844×390, 1366×768 and 1920×1080. The layout sweep used Chromium viewports and checked every passage. The automated reduced-motion test uses The Abyssal Ascendant at all five sizes.
+
+A separate browser check used the live game clock for The Fractured World. With the network disabled after startup, pause, resume, automatic return and archive replay all worked. Chromium retried the local test server’s favicon while offline. No JavaScript exceptions or missing game assets were observed. Physical phones and other browser engines were outside this check.
+
 ### Special enemy checks
 
 - Chromium decoded all five sheets and checked all 720 cells for visible pixels and transparent margins. The suite exercises combat, cover, status effects, dodges, special abilities, seeded selection, difficulty, lifetime discoveries, the two Ledger waves and saved attack resources.

@@ -269,6 +269,7 @@ window.combatTest = {
   buildRunConfig, newRun, runHistory, runRule, runVision, runSiteAction, runTakeRemnant, runBossPressure, runUpdate, runCustom, runInteract, runEnemyStep,
   runExampleEnemy(){return makeEnemy("skeleton",0,0,1,RNG(5))},
   equipRevival(){const p=game.player;p.gear.chest={slot:"chest",tier:0,affixes:[]};enchListFor("armour","chest",p).push("unbreakableWill")},
+  cinematicTick, DEPTHS_ENDINGS, STORY_ENDINGS, ENDING_PLATES,
   get scene(){return CINEMA.current},
   get camera(){return cinematicFrame(viewCamera(game.player,0,0))},
   cinematicStep(seconds){cinematicTick(seconds);draw()},
@@ -1052,6 +1053,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
         const c=window.combatTest,random=Math.random;
         const check=(ok,message)=>{if(!ok)throw new Error(message)};
         const choose=(label)=>{
+          if(c.scene?.kind==="ending")c.scene.nav.skip.click();
           const button=[...document.querySelectorAll("#modalActions button")].find(b=>b.textContent.includes(label));
           check(button,"Missing choice: "+label+" on floor "+c.game.floor+" in "+title());button.click();return button;
         };
@@ -2013,6 +2015,77 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.loadFloor(12);check(!c.scene,"returning to a previously viewed earlier floor does not interrupt gameplay");
   `);
 
+  await storyScenario("all six archived endings play distinct local paintings with the original prose and no new rewards", `
+    enterFloor();
+    const ids=Object.keys(c.DEPTHS_ENDINGS);
+    c.game.story.cinematics=ids.map(id=>"ending."+id);
+    const state=()=>JSON.stringify([c.game.story,c.game.player,localStorage.getItem("abyssalSave")]);
+    const before=state(),paths=new Set(),plates=new Set();
+    const key=code=>window.dispatchEvent(new KeyboardEvent("keydown",{code,bubbles:true,cancelable:true}));
+    for(const id of ids){
+      c.cinematicArchive();choose(c.STORY_ENDINGS[id].name);
+      const s=c.scene;
+      check(s?.id==="ending."+id&&s.replay&&s.kind==="ending","archive replays "+id);
+      const image=s.art.querySelector("img");
+      await image.decode();
+      check(s.ready&&image.src===c.ENDING_PLATES[id]&&image.src.startsWith("data:image/webp;base64,")&&image.naturalWidth===1672&&image.naturalHeight===941,id+" offline illustration");
+      plates.add(image.src);
+      const shots=s.spec.shots;
+      check(shots.length>=3&&shots.length<=5&&shots.every(shot=>shot.caption&&shot.duration>=4.8),"paced passages");
+      check(shots.map(shot=>shot.caption).join(" ")===c.DEPTHS_ENDINGS[id].scene+" "+c.STORY_ENDINGS[id].text,id+" original words");
+      check(!document.querySelector("#modalActions").getClientRects().length,"no ending choices behind the painting");
+      const opacity=()=>Number(s.caption.style.opacity);
+      c.cinematicTick(1);check(opacity()>0&&opacity()<1,"fade in");
+      const start=s.art.style.transform;
+      c.cinematicTick(2);paths.add(s.art.style.transform);
+      check(start!==s.art.style.transform&&c.camera.zoom===1&&opacity()===1,"painting moves and the caption holds");
+      key("KeyP");const paused=s.art.style.transform;c.cinematicTick(30);
+      check(s.paused&&s.time===3&&paused===s.art.style.transform,"P freezes the clock");
+      key("ArrowRight");check(s.beat===1&&opacity()===1&&s.caption.textContent===shots[1].caption,"read ahead while paused");
+      key("ArrowLeft");check(s.beat===0,"read back");
+      s.nav.pause.click();check(!s.paused,"resume with button");
+      c.cinematicTick(shots[0].duration-s.elapsed-.3);
+      check(opacity()>0&&opacity()<1,"fade out");
+      c.cinematicTick(.4);check(s.beat===1&&opacity()<.1,"automatic page change");
+      if(id==="endWitness")key("Escape");
+      else if(id==="endAscend")s.nav.skip.click();
+      else c.cinematicTick(s.spec.duration);
+      check(!c.scene&&!s.root.isConnected&&!document.querySelector(".cine-ending")&&text().includes(c.STORY_ENDINGS[id].text),"restore original ending");
+      check(document.querySelector("#modalActions button").getClientRects().length,"ending actions restored");
+      choose("Leave");
+      check(state()===before,id+" replay does not modify progression or save data");
+    }
+    check(plates.size===6&&paths.size===6,"unique art and camera paths");
+  `);
+
+  await page("Emulation.setEmulatedMedia", {features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  try {
+    for(const [width,height] of [[320,640],[390,844],[844,390],[1366,768],[1920,1080]]){
+      await page("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<900});
+      await storyScenario(`reduced-motion ending fits ${width}×${height} and retains navigation`, `
+        enterFloor();
+        c.game.story.cinematics.push("ending.endAscend");c.cinematicArchive();choose("The Abyssal Ascendant");
+        const s=c.scene, image=s.art.querySelector("img");
+        await image.decode();c.cinematicTick(2);
+        const fits=element=>{
+          const r=element.getBoundingClientRect();
+          return r.width>0&&r.height>0&&r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5;
+        };
+        check(fits(image)&&getComputedStyle(s.art).transform==="none"&&!s.fx.canvas.getClientRects().length,"full static artwork and no particles");
+        check([...s.root.querySelectorAll("button,h2")].every(fits),"visible title and controls");
+        s.nav.pause.click();
+        for(const shot of s.spec.shots){
+          check(s.caption.textContent===shot.caption&&fits(s.caption)&&s.caption.style.opacity==="1","readable text");
+          s.nav.next.click();
+        }
+        s.nav.skip.click();check(!c.scene,"return from reduced motion");choose("Leave");
+      `);
+    }
+  } finally {
+    await page("Emulation.clearDeviceMetricsOverride");
+    await page("Emulation.setEmulatedMedia",{features:[]});
+  }
+
   await storyScenario("treasure and major revelations wait for an explicit choice", `
     enterFloor();c.collectRelic("witnessThread");
     const panel=document.querySelector("#modal .reveal-loot");
@@ -2023,10 +2096,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.cinematicStep(20);check(c.scene?.id==="depths.verdict"&&c.scene.beat===0,"time cannot make the final decision");
     choose("Leave the final page unread");
     const scene=c.scene;
-    c.cinematicStep(60);
-    check(scene&&c.scene===scene&&scene.beat===0&&text().includes("Last Guardian"),"the ending's first page and full passage stay available");
-    document.querySelector('[data-cine="next"]').click();check(scene.beat===1,"continue reveals the next ending caption");
-    document.querySelector('[data-cine="back"]').click();check(scene.beat===0,"ending narration can be read again");
+    await scene.art.querySelector("img").decode();
+    check(scene.ready&&scene.beat===0,"the painting loads before its clock starts");
+    const reward=c.game.player.forgeShards;
+    c.cinematicStep(scene.spec.duration+1);
+    check(!c.scene&&text().includes("Last Guardian")&&c.game.player.forgeShards===reward,"playback ends on the full passage without granting a second reward");
+    check(document.querySelector("#modalActions").innerText.includes("Read the epilogue"),"ending choices are visible");
     choose("Continue exploring");
     check(!c.scene&&c.game.story.cinematics.includes("ending.endSeal"),"manual exit leaves exploration and archive access available");
   `);
