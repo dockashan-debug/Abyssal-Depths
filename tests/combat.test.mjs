@@ -95,6 +95,29 @@ const fixture = `
 showTitle();
 window.combatTest = {
   worldEventStart, get activeEvent(){return worldEventActive}, canOccupy,
+  makeBoss, wardenAttack, wardenPose, cinematicReplay, cinematicPause,
+  probeWardenAudio(){
+    const original=playTone,unlock=audioUnlocked,muted=sfxMuted,old={...preferences};
+    let played=0;
+    try{
+      playTone=()=>played++;
+      for(const [open,mute,cues,ambience] of [[false,false,true,true],[true,true,true,true],[true,false,false,false]]){
+        audioUnlocked=open;sfxMuted=mute;Object.assign(preferences,{cues,ambience});
+        wardenSound("breathe");wardenSound("drop");
+      }
+      const quiet=played;
+      preferences.cues=preferences.ambience=true;
+      for(const key of Object.keys(WARD_NOTES))wardenSound(key);
+      return quiet===0&&played>20;
+    }finally{playTone=original;audioUnlocked=unlock;sfxMuted=muted;Object.assign(preferences,old)}
+  },
+  wardenSheet(){return ANIM[WARDEN]},
+  wardenRendered(e){
+    const original=ctx.drawImage;let seen=false;
+    ctx.drawImage=function(img,...args){seen ||= img===ANIM[WARDEN].img;return original.call(this,img,...args)};
+    try{drawEnemy(e,0,0);return seen&&BOSS_RENDERERS[WARDEN]===drawVoidWarden}
+    finally{delete ctx.drawImage}
+  },
   UNQUIET, veiled, enchNearest, unquietBook, unquietRoll, unquietWave, RNG, hashSeed,
   draw, openStats, closeStats, detonate:unquietDetonate, events:WORLD_EVENT_DEFS, worldEventSpawnEnemies, worldEventAliveCount,
   clearDiscoveries(){for(const k in UNQUIET)delete STATS["seen_"+k]},
@@ -363,7 +386,80 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     });
   }
 
-  await waitFor(page, "combatTest.sheetsReady()");
+  await waitFor(page, "combatTest.sheetsReady() && !!combatTest.wardenSheet()");
+  await scenario("the dedicated Warden atlas has a full set of bounded, distinct poses", `
+    const e=c.makeBoss(12,12,25);
+    check(c.wardenRendered(e),"drawEnemy must use the dedicated atlas");
+    const {img,m}=c.wardenSheet();
+    const atlas=document.createElement("canvas");atlas.width=img.width;atlas.height=img.height;
+    const g=atlas.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);
+    const pixels=new Uint32Array(g.getImageData(0,0,img.width,img.height).data.buffer);
+    for(const phase of [1,2,3])for(const dir of ["down","right","up"]){
+      for(const action of ["idle","walk","charge","melee","fan","pulse","ring","hurt"]){
+        if(action==="pulse"&&phase<2||action==="ring"&&phase<3)continue;
+        check(m[action+"_"+dir+phase]?.length>=4,action+" "+dir+phase);
+      }
+    }
+    for(const name of ["phase2","phase3","death","intro"])check(m[name]?.length>=8,name);
+    for(const [name,row] of Object.entries(m)){
+      const unique=new Set();
+      for(const [x,y,w,h,ax,ay] of row){
+        check(x>0&&y>0&&x+w<img.width&&y+h<img.height&&ax>=0&&ax<=w&&ay>0,name+" bounds");
+        let hash=0,count=0;
+        for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){
+          const pixel=pixels[(y+j)*atlas.width+x+i];
+          if(pixel>>>24){
+            check(i>=0&&j>=0&&i<w&&j<h,name+" bleeds into a neighbour");
+            count++;hash=Math.imul(hash^pixel,16777619);
+          }
+        }
+        check(count>500,name+" empty");unique.add(hash);
+      }
+      check(unique.size===row.length,name+" repeated frames");
+    }
+  `);
+
+  for(const id of ["vanguard","ranger","arcanist","rogue"]){
+    await scenario(id+" can counter the Warden and dash out of his locked melee arc", `
+      const boss=c.makeBoss(11,10,25);
+      boss.alert=true;boss.attackCd=0;boss.wardRecover=.5;d.enemies.push(boss);
+      const hp=p.hp;
+      c.step();
+      check(boss.wardCast?.kind==="melee"&&p.hp===hp,"telegraphed before damage");
+      const aim=boss.wardCast.aim;
+      c.step(17);p.faceX=0;p.faceY=1;c.dash();c.step(16);
+      check(!boss.wardCast&&boss.wardFinish?.aim===aim&&p.hp===hp,"locked swing misses");
+      p.x=boss.x-24;p.y=boss.y;p.faceX=1;p.faceY=0;
+      c.attack();c.step(13);
+      check(boss.hp<boss.maxHp&&!boss.wardCast,"counter during recovery");
+    `,id);
+  }
+  await scenario("charge, fan, and injunction match their warnings and do not stack hits", `
+    const e=c.makeBoss(6,10,25);e.alert=true;e.damage=15;d.enemies=[e];
+    c.wardenAttack(e,p,d,1,96);
+    const charge=e.wardCast;e.wardCast=null;c.resolveWardenCast(e,p,d,charge);
+    const hp=p.hp;
+    for(let i=0;i<26;i++){p.invuln=0;c.updateVoidWarden(e,p,d,1/60,true,96)}
+    check(p.hp===hp-21&&!e.wardCharge&&near(e.x,charge.x+charge.length),"one swept hit");
+    e.x=charge.x;
+    for(const phase of [1,2,3]){
+      e.wardTurn=1;c.wardenAttack(e,p,d,phase,96);
+      const cast=e.wardCast;e.wardCast=null;d.projectiles=[];
+      c.resolveWardenCast(e,p,d,cast);
+      check(d.projectiles.length===5+phase*2&&d.projectiles.every(pr=>pr.wardShard),"fan count");
+      p.y+=180;const before=p.hp;
+      for(const pr of d.projectiles)c.advanceProjectile(pr,d,p,1);
+      check(p.hp===before,"leave the fan");p.y-=180;
+    }
+    e.wardTurn=0;c.wardenAttack(e,p,d,3,96);
+    const ring=e.wardCast;
+    for(const dx of [ring.inner-1,ring.outer+1,ring.inner,ring.outer]){
+      p.x=e.x+dx;p.invuln=0;const before=p.hp;
+      c.resolveWardenCast(e,p,d,ring);
+      check((p.hp<before)===(dx>=ring.inner&&dx<=ring.outer),"boundary "+dx);
+    }
+  `);
+
   await scenario("every Unquiet atlas has 144 bounded transparent directional cels and distinct poses", `
     const list=c.inspectSheets();
     check(list.length===5,"five sheets");
@@ -1806,6 +1902,33 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     goto(27);check(depthItem("epilogue"),"a deferred verdict changes the next unexplored floor");
   `);
 
+  await storyScenario("Warden shifts protect movement, preserve slain sentinels and never repeat rewards", `
+    enterFloor();goto(25);
+    const find=()=>c.game.dungeon.enemies.find(m=>m.bossId==="void-warden");
+    const guards=()=>c.game.dungeon.enemies.filter(m=>m.runSummoner==="void-warden");
+    let e=find();const p=c.game.player;
+    e.hp*=.99;c.step();check(c.scene?.stage,"animated entrance");
+    c.cinematicStep(1);c.cinematicPause();c.cinematicStep(1);check(c.scene.time===1,"pause");
+    c.cinematicPause();choose("Continue");
+    const tick=ratio=>{e.hp=e.maxHp*ratio;c.updateVoidWarden(e,c.game.player,c.game.dungeon,1/60,true,88)};
+    tick(.66);check(e.wardenPhase===1,"66 percent still bound");
+    tick(.659);check(guards().length===3&&e.wardShift>0&&p.invuln>0&&!c.paused,"three sentinels and a safe transition");
+    const hp=p.hp;c.hurtPlayer(40,"transition");check(p.hp===hp,"protected");
+    p.dashCd=0;c.dash();check(p.dash>0,"player can still act");
+    tick(.67);check(e.wardenPhase===2,"regeneration never reverses the transition");
+    tick(.32);check(e.wardenPhase===2,"32 percent still broken");
+    c.damageEnemy(guards()[0],1e6);c.saveRun(c.game.pity);
+    check(c.loadRun(),"reload");e=find();c.step();
+    check(!c.scene&&e.wardenPhase===2&&guards().length===2,"no replay or respawn");
+    tick(.319);check(e.wardenPhase===3&&guards().length===2,"final form, no second summon");
+    c.damageEnemy(e,1e6);check(c.scene?.stage&&text().includes(c.BOSS_STORY[e.bossId].defeat),"animated release with full story");
+    c.cinematicStep(3);check(c.wardenPose(e)[1]===15,"final resting pose");
+    const rewards=()=>[c.game.player.skillPoints,c.game.player.gold,c.game.player.emberCores,c.game.dungeon.chests.filter(a=>a.bossId===e.bossId).length].join();
+    const after=rewards();choose("Continue");c.cinematicReplay("defeat.void-warden");
+    check(c.scene?.stage&&c.scene.replay,"replay uses the same stage");
+    c.cinematicStep(3);c.closeModal();check(c.loadRun()&&!find()&&rewards()===after,"replay and reload grant nothing twice");
+  `);
+
   await storyScenario("telegraphs all three Warden phases and supports in-fight anchor counterplay", `
     enterFloor();goto(25);
     const boss=c.game.dungeon.enemies.find(e=>e.bossId==="void-warden"),p=c.game.player,d=c.game.dungeon;
@@ -2349,6 +2472,22 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
 
   await page("Emulation.setDeviceMetricsOverride", { width: 390, height: 760, deviceScaleFactor: 2, mobile: true });
   await page("Emulation.setEmulatedMedia", { features: [{name:"prefers-reduced-motion",value:"reduce"}] });
+  await storyScenario("the Warden's still presentation retains the ring, anchor cue, death pose and audio gates", `
+    enterFloor();goto(25);check(c.probeWardenAudio(),"muted and locked paths are silent");
+    const d=c.game.dungeon,e=d.enemies.find(m=>m.bossId==="void-warden"),p=c.game.player;
+    e.hp*=.99;c.step();c.cinematicStep(.8);
+    check(c.scene.stage.style.opacity==="0"&&c.camera.zoom===1,"static introduction");
+    choose("Continue");near(depthItem("anchor.memory"));
+    e.hp=e.maxHp*.31;c.step();c.cinematicStep(.1);
+    check(c.wardenPose(e)[0]==="phase3"&&c.wardenPose(e)[1]===6,"static transformation");
+    e.wardRecover=0;c.updateVoidWarden(e,p,d,.02,true,90);
+    check(c.wardenPose(e)[0].startsWith("ring_")&&c.wardenPose(e)[1]===5,"ring pose and warning retained");
+    check((await c.drawArtFrame()).includes("fx_ring"),"ring sign remains visible");
+    c.damageEnemy(e,1e6);c.cinematicStep(.2);
+    check(c.wardenPose(e)[1]===15&&c.scene.stage.style.opacity==="1","kneeling at the closed Door");
+    choose("Continue");
+  `);
+
   await storyScenario("mobile layout and reduced-motion cinematics keep choices accessible", `
     const skip=document.querySelector('[data-cine="skip"]');
     c.cinematicStep(.5);

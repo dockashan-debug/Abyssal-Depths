@@ -17,6 +17,36 @@ Open `ABYSSAL_DEPTHS_v18_Ultimates (1).html` in a modern browser. The game still
 | Skill tree navigation | Use the wheel or +/− to zoom and drag to pan. With the tree focused, arrow keys pan and 0 or Fit restores the centered view. Escape closes the screen. |
 | P | Pause or resume. Opening settings while paused preserves the pause. |
 
+## Floor 25 · The Void Warden
+
+Approach the Last Door. During the entrance, P pauses the scene and Escape settles on the portrait. Continue starts combat. Return through the Scene Archive to see the entrance or defeat again without granting rewards.
+
+| Form | What to check |
+| --- | --- |
+| I · The Bound Knight | Sidestep the amber lane after it locks. The rush should end at a wall and deal at most one hit. Move behind the sword arc, then counter. The fan fires seven shards along the preview rays. |
+| II · The Broken Oath | Cross below 66% HP. Dash during the brief protected change of form. Three wraiths rise once. Follow the bright chain to the selected Memory, Iron or Name anchor. Use E to cancel its pulse or leave the circle. The fan has nine shards. |
+| III · The Final Injunction | Cross below 32% HP. Stand inside the small circle or beyond the outer rim. Both marked rims count as danger. The fan has eleven shards. Quieting all anchors makes the Warden use another ring in place of a pulse. |
+| Release | The knight kneels and drops his blade. Check the quiet Door, original defeat text, one reward, one Tier 3 chest and an open route onwards. Reload and replay. The Warden and rewards should stay resolved. |
+
+The Warden keeps his original HP, damage and difficulty rules. His target radius is 20 world pixels to fit his armour. Floor collisions, spawn points and paths are unchanged. A sweep gives 0.49 seconds of warning, or 0.41 in form III, followed by a 0.66 second window before the next special. The existing boss progress entry remembers his HP, form and surviving sentinel health. On re-entry, attacks wind up again. A save from an older build can omit the sentinel data.
+
+### Verification
+
+The Chromium suite passed 123 tests with `node --test tests/combat.test.mjs`. Coverage includes atlas bounds and transparent gutters, distinct frames within each clip, the dedicated renderer, all four classes countering a locked sweep, single-hit charges, projectile avoidance, ring boundaries, threshold equality, player control and protection, anchor cancellation, save and reload, scene replay, audio settings and reduced motion. Existing cases cover the Lift, campaign outcomes, New Game Plus and all five difficulty settings.
+
+In an additional scripted run on Adventurer, the level 25 player used a +3 starting weapon, mastery 3, eight available potions and three ranks each of Quick Hands, Blade Mastery, Arcane Focus, Iron Skin and Vitality. The run used seed 2823, a fixed random sample of 0.42 and 60 simulation steps per second. It isolated the encounter from unrelated enemies, kept the summoned wraiths and targeted the nearest enemy. The controller aimed attacks, used class abilities and potions, sidestepped casts, dashed near release and moved to the inner ring. No boss health was forced in these four fights.
+
+| Class | Time to defeat | Potions used | Dashes |
+| --- | ---: | ---: | ---: |
+| Vanguard | 63.3 s | 4 | 28 |
+| Arcanist | 67.6 s | 3 | 25 |
+| Ranger | 50.7 s | 2 | 19 |
+| Nightblade (`rogue`) | 56.1 s | 3 | 33 |
+
+These are single scripted clears for comparison. They do not measure human reaction time or establish balance across every build and difficulty. Nightblade is the fourth class in this build. There is no selectable Reaper.
+
+The visual pass used Chromium at 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. The screenshot fixture set HP and advanced the simulation to capture specific attacks and transition frames. The entrance and defeat fit without scrolling at these sizes. A separate run disconnected the browser after loading the local page. Both embedded images decoded, the audio context ran and there were no uncaught JavaScript errors. The browser attempted to fetch its own favicon while offline. Physical devices and subjective audio balance still need human testing.
+
 ## Implementation record
 
 ### Floor arrivals, menus and equipment
