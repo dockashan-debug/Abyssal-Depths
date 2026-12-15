@@ -43,13 +43,36 @@ Reviewed the single-file Canvas 2D game loop, HUD canvas, DOM overlays, embedded
 - The embedded music, level-up and sword recordings remain. Other combat effects default to local Web Audio using the existing positional mixer. Online effects opts into SFXMint, which was unreachable in the cloud browser. The remote recordings could not be auditioned.
 - `tests/combat.test.mjs` adds seven integration scenarios for overlapping conditions, settings, map restrictions, quest persistence, inventory actions, audio and skill purchases.
 
+## The Unquiet
+
+Open **Statistics → Bestiary · The Unquiet** to read discovered entries. The first visible encounter unlocks a record. A hidden assassin needs to attack or take damage before it appears in the book.
+
+| Enemy | First possible floor | What to watch for |
+| --- | --- | --- |
+| Skeletal Archer | 2 | The aim line locks during the draw. Every third shot takes longer to prepare and hits harder. Move across the line or take cover. |
+| Ironshield Undead Goblin | 3 | The green arc marks its guard. A frontal hit loses about 82% of its damage. Allies directly behind it also take reduced damage. Flank it or punish the 0.86-second bash preparation and 1.08-second recovery. |
+| Undead Cleric | 6 | Interrupt the golden circle with damage or a stun. A completed chant restores up to 24% of each eligible ally’s maximum health within four tiles. It has two casts and a nine-second cooldown. |
+| Abyssal Bomber | 7 | The red circle marks a 55-pixel blast. Move out, break sight behind a wall, or kill it during the 1.43-second fuse. An explosion also hurts nearby enemies. Player damage is capped at 42% of maximum health, rounded up. |
+| Bloodshade Assassin | 9 | Look for a shimmer and the first red sweep. Manual attacks and area damage can break stealth. Automatic targeting becomes available after the first damaging hit. Expect an evasive dash. |
+
+Each eligible floor rolls once for at most one extra enemy. The chance starts at 9.2% on Floor 2 and caps at 22%. Placement requires a reachable tile at least eight tiles from the start. Boss floors and the first floor are excluded. A separate seeded roll preserves the random stream for ordinary enemies and loot. For a repeatable encounter, use expedition seed `00000001` and reach Floor 7 to find a cleric.
+
+Timed world events keep their objectives, counts and final elite slots. Special enemies share the existing wave budget with ordinary foes. The Veil-Hunter remains a single elite. The Starless Tide can draw the rare bomber, assassin and cleric combination alongside an ordinary enemy.
+
 ## Verification
 
 Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The isolated cloud runner used `CHROMIUM_NO_SANDBOX=1` because its Chromium sandbox helper was unavailable. Use standard sandboxed Chromium on normal installations.
 
+### Special enemy checks
+
+- Chromium decoded all five sheets and checked all 720 cells for visible pixels and transparent margins. The suite exercises combat, cover, status effects, dodges, special abilities, seeded selection, difficulty, lifetime discoveries, the two Ledger waves and saved attack resources.
+- Across 10,000 floor rolls from Floor 1 through 25, 1,229 selected an extra enemy before the placement check. All five types appeared.
+- A separate browser exercise started each of the 14 world events with four seeds on generated maps. All 56 starts produced the intended count on walkable tiles at least three tiles from the player. All five types appeared. The exercise also ran the first 200 simulation steps for one seed per event.
+- The spatial mixer created no sources while muted. The ten cues created 22 audio sources when enabled. This verifies routing and mute behaviour. Perceived volume and long-run difficulty still need player feedback.
+
 ### Floor and menu checks
 
-- All 82 tests passed in Chromium. The suite checks distinct floor illustrations and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
+- All 95 tests passed in Chromium. The suite checks distinct floor illustrations and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
 - Checked every introduction slide on floors 1–27 at ten viewport sizes from 320×640 to 1920×1080. The cards fit without scrolling. At 1280×720, the class selector and expedition setup fit on one screen. Long stock and achievement lists scroll inside their panels.
 - With browser mouse and keyboard input, verified that hovering and dragging spend no points, a double-click spends one point and holding Enter does not buy additional ranks.
 

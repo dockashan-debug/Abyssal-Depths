@@ -94,6 +94,39 @@ async function waitFor(tab, expression) {
 const fixture = `
 showTitle();
 window.combatTest = {
+  worldEventStart, get activeEvent(){return worldEventActive}, canOccupy,
+  UNQUIET, veiled, enchNearest, unquietBook, unquietRoll, unquietWave, RNG, hashSeed,
+  draw, openStats, closeStats, detonate:unquietDetonate, events:WORLD_EVENT_DEFS, worldEventSpawnEnemies, worldEventAliveCount,
+  clearDiscoveries(){for(const k in UNQUIET)delete STATS["seen_"+k]},
+  sheetsReady(){return Object.keys(UNQUIET).every(k=>animOn(k))},
+  inspectSheets(){
+    const cv=document.createElement("canvas");cv.width=64;cv.height=56;
+    const g=cv.getContext("2d",{willReadFrequently:true});
+    return Object.keys(UNQUIET).map(k=>{
+      const {img,m}=ANIM[k];
+      const rows=Object.keys(m).filter(a=>a!=="death").map(row=>{
+        const frames=new Set();
+        for(const [x,y,w,h] of m[row]){
+          g.clearRect(0,0,64,56);g.drawImage(img,x,y,w,h,0,0,w,h);
+          const rgba=g.getImageData(0,0,w,h).data;
+          let n=0;
+          for(let i=0;i<w*h;i++)if(rgba[i*4+3]){
+            if(i%w===0||i%w===w-1||i<w||i>=w*(h-1))throw Error("edge "+k+" "+row+" "+x+" "+i);
+            n++;
+          }
+          if(n<100)throw Error("empty "+row);
+          frames.add(cv.toDataURL());
+        }
+        return frames.size;
+      });
+      return [k,rows];
+    });
+  },
+  special(kind,dx,dy=0){
+    const p=game.player,d=game.dungeon,e=makeEnemy(kind,0,0,game.floor,d.rng);
+    e.x=p.x+dx;e.y=p.y+dy;e.attackCd=0;
+    d.enemies.push(e);updateFov();return e;
+  },
   get game(){return game},
   get gameOver(){return gameOver},
   openGear, openShop, openInventory, openPreferences, openFloorMap, markFloor, togglePause, storyQuest, updateHUD,
@@ -327,6 +360,227 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       assert.equal(result, true);
     });
   }
+
+  await waitFor(page, "combatTest.sheetsReady()");
+  await scenario("every Unquiet atlas has 144 bounded transparent directional cels and distinct poses", `
+    const list=c.inspectSheets();
+    check(list.length===5,"five sheets");
+    for(const [name,rows] of list){
+      check(rows.length===24 && rows.every(n=>n>=2),name+" has animation in all rows "+rows);
+    }
+  `);
+
+  await scenario("archer draws, locks its aim, shoots, retreats and charges every third arrow", `
+    const e=c.special("skeletalArcher",132),s=e.special;
+    c.step(45);
+    check(s.action?.id==="shot"&&!d.projectiles.length,"windup");
+    p.y+=36;c.step(38);
+    const pr=d.projectiles[0];
+    check(pr?.kind==="boneArrow"&&pr.vx<0&&near(pr.vy,0),"arrow locked on the original line");
+    d.grid[10][14]=0;
+    check(c.advanceProjectile(pr,d,p,1)&&p.hp===p.maxHp,"arrow stops at a wall");
+    d.projectiles=[];d.grid[10][14]=1;p.y-=36;
+    e.x=p.x+55;
+    c.step(31);check(e.x>p.x+55,"backs away during cooldown");
+    e.x=p.x+132;e.y=p.y;s.shots=2;e.attackCd=0;c.step(2);
+    check(s.action?.id==="charged"&&s.action.wind>1,"charged tell");
+    c.step(68);check(d.projectiles[0]?.charged&&d.projectiles[0].damage>e.damage,"charged damage");
+    p.invuln=0;c.step(47);check(p.hp<p.maxHp,"player takes the hit");
+  `);
+
+  await scenario("bomber has an escape window, blast cover, friendly fire, capped damage and one kill credit", `
+    const e=c.special("abyssalBomber",24),s=e.special;
+    e.damage=500;
+    const friend=c.target(24,24),sheltered=c.target(72);
+    d.grid[10][12]=0;
+    c.step(62);
+    check(!s.action&&e.hp>0,"no spawn detonation");
+    c.step(18);
+    check(s.action?.id==="fuse"&&s.action.left>1,"clear escape window");
+    c.draw();
+    const hp=p.hp,kills=p.kills;
+    c.step(80);
+    check(e.hp===0&&friend.hp===0&&sheltered.hp===100,"blast clips to walls");
+    check(p.hp<hp&&hp-p.hp<=Math.ceil(p.maxHp*.42),"damage ceiling");
+    check(p.kills===kills+2&&d.enemies.length===1,"two removals");
+    const loot=d.items.length;c.detonate(e,d,p);
+    check(p.kills===kills+2&&d.items.length===loot,"no replay");
+  `);
+
+  await scenario("dodging, stunning and killing during a fuse each prevent a blast hit", `
+    const e=c.special("abyssalBomber",24);
+    c.step(80);e.stunT=.5;c.step(2);
+    check(!e.special.action,"stun cancels");
+    c.step(60);check(e.special.action?.id==="fuse","must start over");
+    p.x-=85;c.step(90);
+    check(!d.enemies.includes(e)&&p.hp===p.maxHp,"escaped");
+    const b=c.special("abyssalBomber",24);c.step(84);c.damageEnemy(b,10000);c.step(100);
+    check(!b.special.spent&&p.hp===p.maxHp,"dead bomb disarmed");
+  `);
+
+  await scenario("assassin evades automatic targeting until hit, warns before cutting, reveals once and dashes on cooldown", `
+    const e=c.special("bloodshade",88),s=e.special;
+    const ref={x:p.x,y:p.y};
+    c.step(18);
+    check(e.y!==p.y&&e.x<p.x+88&&c.veiled(e)&&!c.enchNearest(ref,2,200).includes(e),"stealth flank");
+    for(let i=0;i<100&&!s.action;i++)c.step();
+    check(s.action?.id==="cut"&&s.action.wind>.55&&p.hp===p.maxHp,"first tell");
+    c.draw();p.x-=70;c.step(46);
+    check(p.hp===p.maxHp,"dodged cut");
+    e.x=p.x+24;e.y=p.y;
+    const hit=shot(p.x,p.y);
+    c.advanceProjectile(hit,d,p,.1);
+    check(!c.veiled(e)&&s.reveal>0&&c.enchNearest(ref,2,200).includes(e),"manual hit reveals");
+    c.step(15);const t=s.reveal;c.damageEnemy(e,1);
+    check(near(s.reveal,t)&&s.dashCd>3,"only one reveal, dash active");
+    c.step(62);check(!c.veiled(e)&&s.dashCd>1&&s.reveal===0,"stays visible");
+  `);
+
+  await scenario("ironshield uses the impact side, covers a narrow lane, and is vulnerable during bash and recovery", `
+    const e=c.special("ironshield",30),s=e.special,ally=c.target(54),off=c.target(54,32);
+    s.face=Math.PI;
+    check(c.damageEnemy(e,20)===4&&s.block>0,"strong frontal block");
+    check(c.damageEnemy(ally,20)===10&&c.damageEnemy(off,20)===20,"ally behind only");
+    check(c.damageEnemy(e,20,{dot:true})===20,"status bypass");
+    check(c.damageEnemy(e,20,{origin:{x:e.x+10,y:e.y}})===20,"rear vulnerable");
+    e.hp=e.maxHp;
+    const pr=shot(p.x,p.y,{pierce:true});p.x+=110;
+    check(c.advanceProjectile(pr,d,p,.2)&&pr.blockedByShield&&ally.hp===90,"shield catches piercing shot against flight vector");
+    p.x-=110;c.step(45);check(s.action?.id==="bash"&&c.damageEnemy(e,20)===20,"windup opening");
+    p.y+=55;c.step(53);check(s.recovery>.8&&c.damageEnemy(e,20)===20&&p.hp===p.maxHp,"dodge and punish");
+  `);
+
+  await scenario("cleric heal is interruptible, bounded, line-of-sight limited and finite, then switches to bolts", `
+    const e=c.special("undeadCleric",120),s=e.special;
+    const a=c.target(96),b=c.target(120,48),blocked=c.target(168),other=c.target(96,24,"undeadCleric");
+    a.hp=98;b.hp=40;blocked.hp=other.hp=40;
+    other.special.charges=0;d.grid[10][16]=0;
+    c.step(40);check(s.action?.id==="chant","heal wins over attack");
+    c.damageEnemy(e,2);c.step(5);
+    check(!s.action&&s.healCd>3&&a.hp===98&&s.charges===2,"interruption");
+    s.healCd=0;c.step(80);
+    check(a.hp===100&&b.hp===64&&other.hp===40&&blocked.hp===40,"only eligible injured allies");
+    check(s.charges===1&&s.healCd>8,"cooldown applied");
+    c.step(45);check(b.hp===64,"no repeated heal");
+    s.healCd=0;c.step(85);check(s.charges===0&&b.hp===88,"second heal");
+    e.attackCd=0;s.healCd=0;c.step(72);
+    check(b.hp===88&&d.projectiles.some(pr=>pr.kind==="votive"),"finite heals and fallback attack");
+  `);
+
+  await scenario("seeded floor rolls are rare, biome specific, and match actual floor generation and reloads", `
+    const types=new Set();let total=0;
+    for(let f=1;f<=25;f++)for(let seed=0;seed<400;seed++){
+      const k=c.unquietRoll(f,seed);
+      if(!k)continue;
+      const def=c.UNQUIET[k];
+      check(f>=def.min&&f%5!==0&&def.weights[Math.floor((f-1)/5)]>0,"invalid floor");
+      check(k===c.unquietRoll(f,seed),"unstable roll");
+      total++;types.add(k);
+    }
+    check(types.size===5&&total>800&&total<1600,"rarity "+total);
+    for(const f of [2,7,11,17,23]){
+      let seed=1;
+      while(!c.unquietRoll(f,c.hashSeed(seed,f)))seed++;
+      c.game.runSeed=seed;
+      const pity={...c.game.pity},a=c.generateFloor(f);
+      c.game.pity=pity;
+      const b=c.generateFloor(f),picks=d=>d.enemies.filter(e=>e.special);
+      const e=picks(a)[0];
+      check(picks(a).length===1&&picks(b).length===1&&e.kind===picks(b)[0].kind&&e.x===picks(b)[0].x&&e.y===picks(b)[0].y,"generation floor "+f+" "+JSON.stringify([picks(a),picks(b)]));
+      check(Math.hypot(e.x/24-.5-a.start.x,e.y/24-.5-a.start.y)>=8,"start protected");
+    }
+  `);
+
+  await scenario("invasion tables preserve ordinary support, wave sizes, elite slots and biome limits", `
+    let samples=0,withSpecial=0,rare=0;
+    for(const def of c.events){
+      const f=def.biome<0?22:def.biome*5+4;
+      for(let seed=1;seed<=200;seed++){
+        const ev={id:def.id,def,wave:1,rng:c.RNG(seed)};
+        const picks=c.unquietWave(ev,f,def.count);
+        check(picks.length<def.count&&picks.length===new Set(picks).size,"budget "+def.id);
+        for(const kind of picks)check(c.UNQUIET[kind].weights[Math.floor((f-1)/5)],"wrong biome");
+        if(picks.length===3){rare++;check(def.id==="starless-tide"&&picks.includes("undeadCleric"),"rare elite composition")}
+        if(picks.length)withSpecial++;
+        samples++;
+      }
+    }
+    check(withSpecial>samples*.5&&rare>0&&rare<40,"event rarity "+withSpecial+" "+rare);
+    c.game.floor=4;
+    const ev={def:c.events[0],id:"kings-ledger",x:p.x+72,y:p.y,pool:["skeleton"],wave:1,rng:c.RNG(20)};
+    for(const [wave,count] of [[1,2],[2,3]]){
+      ev.wave=wave;c.worldEventSpawnEnemies(ev,count,wave===2);
+      check(c.worldEventAliveCount(ev)===count&&d.enemies.every(e=>Math.hypot(e.x-p.x,e.y-p.y)>=72),"full safe wave");
+      if(wave===2)check(d.enemies[0].special&&d.enemies.at(-1).elite&&!d.enemies.at(-1).special,"final elite");
+      for(const e of d.enemies.slice())c.damageEnemy(e,10000);
+      check(!c.worldEventAliveCount(ev),"all deaths counted");
+    }
+  `);
+
+  await scenario("actual Ledger wave transition preserves the elite and pays its reward once", `
+    c.game.floor=4;
+    c.worldEventStart(c.events.find(d=>d.id==="kings-ledger"),c.RNG(40));
+    check(c.activeEvent?.wave===1&&d.enemies.length===2,"two initial attackers");
+    for(const e of d.enemies.slice())c.damageEnemy(e,1e4);
+    c.step(2);
+    check(c.activeEvent?.wave===2&&d.enemies.length===3&&d.enemies.at(-1).elite&&d.enemies.some(e=>e.special),"mixed wave with elite");
+    c.draw();
+    for(const e of d.enemies.slice())c.damageEnemy(e,1e4);
+    const gold=p.gold;
+    c.step(2);
+    check(!c.activeEvent&&p.gold>gold&&c.game.worldEvents.floors[4].rewardClaimed,"paid");
+    const after=p.gold;c.step(30);check(after===p.gold,"no duplicate");
+  `);
+
+  await scenario("a generated cleric keeps its injuries and spent heals on Continue, and drops one persistent reward", `
+    c.newRun(c.buildRunConfig({},1));c.closeModal();c.loadFloor(7);c.closeModal();
+    const find=()=>c.game.dungeon.enemies.find(e=>e.kind==="undeadCleric");
+    const e=find();check(e?.special&&e.forgeEntityId,"seed 1 on floor 7");
+    e.special.charges=1;e.special.healCd=4;
+    c.damageEnemy(e,7);const hp=e.hp;
+    c.saveRun();check(c.loadRun(),"continue");c.closeModal();
+    const again=find();
+    check(again.hp===hp&&again.special.charges===1&&again.special.healCd===4,"persistent budget");
+    c.damageEnemy(again,1e5);
+    const kills=c.game.player.kills,drops=()=>c.game.dungeon.items.filter(i=>i.runLootId&&i.kind==="gold");
+    check(drops().length===1&&c.loadRun(),"one gold drop");c.closeModal();
+    check(!find()&&c.game.player.kills===kills&&drops().length===1,"dead cleric stays dead");
+    const coin=drops()[0];c.game.player.x=(coin.x+.5)*24;c.game.player.y=(coin.y+.5)*24;c.collectItems();
+    check(c.loadRun()&&drops().length===0&&!find(),"no farming by reloading");c.closeModal();
+  `);
+
+  await scenario("pursuit detours around a pillar and special enemies inherit the expedition difficulty", `
+    const e=c.special("abyssalBomber",120);
+    c.step(3);
+    d.grid[10][13]=0;
+    let detour=false;
+    for(let i=0;i<210;i++){
+      c.step();
+      check(c.canOccupy(e.x,e.y),"solid collision");
+      if(Math.abs(e.y-p.y)>16)detour=true;
+      if(e.special.action)break;
+    }
+    check(detour&&e.special.action?.id==="fuse","pursues past cover");
+    const base=c.special("ironshield",132);
+    c.game.runConfig=c.buildRunConfig({difficulty:"abyssal"},1);
+    const scaled=c.special("ironshield",156);
+    check(scaled.hp===Math.round(base.hp*2.25)&&scaled.damage===base.damage*2&&scaled.speed>base.speed,"scaled health damage and movement");
+  `);
+
+  await scenario("the lifetime Bestiary hides unseen enemies and saves art, counters and kills on discovery", `
+    c.clearDiscoveries();
+    check(!c.unquietBook().includes("Archer"),"entries hidden");
+    const enemies=Object.keys(c.UNQUIET).map((k,i)=>c.special(k,72,i*24));
+    c.step(3);
+    check(!c.unquietBook().includes("Bloodshade")&&c.unquietBook().includes("Archer"),"veil respects discovery");
+    for(const e of enemies)c.damageEnemy(e,1e4);
+    c.openStats();
+    const book=document.querySelector(".unquiet-book");
+    check(book.querySelectorAll("article").length===5&&book.querySelector("span").style.backgroundImage.includes("data:image/png"),"all unlocked with art");
+    const saved=JSON.parse(localStorage.abyssalStats);
+    for(const k of Object.keys(c.UNQUIET))check(saved["seen_"+k]===1&&saved["kill_"+k]>=1&&book.textContent.includes(c.UNQUIET[k].ability),"persisted "+k);
+    c.closeStats();
+  `);
 
   await scenario("condition edges respond to real ticks, stacking, cleanse and expiry without changing combat", `
     c.emApplyDot("bleed",4,2,2);

@@ -19,6 +19,22 @@ Three 3×3 WebP sheets contain the floor illustrations in reading order. Each ce
 
 Beyond floor 25 the abandoned lift and candlelit ruins alternate. Replays use the same images. The existing door, boss and ending sequences retain their own artwork.
 
+## Special enemy animation
+
+The five transparent PNG sheets each contain 24 rows of six 64×56 cells. The foot anchor is (32, 51). Each action has down, up, right and left rows. The left profile mirrors the right in the sheet. Front, rear and profile poses use separate pixel drawings. The game renders each cell at its native aspect ratio and selects windup, release and recovery frames from combat time.
+
+The groups appear in idle, walk, attack, skill, hurt and death order. One frame from the idle group also supplies the lifetime Bestiary portrait.
+
+| Sprite sheet | Attack and ability poses |
+| --- | --- |
+| [Skeletal Archer](art/specials/skeletalArcher.png) | Draw, loose and recover with a separate bright charged draw |
+| [Abyssal Bomber](art/specials/abyssalBomber.png) | Raised arms, widening cracks and a hot core bursting through the ribs |
+| [Bloodshade Assassin](art/specials/bloodshade.png) | Twin blades and a low dash, with a strip distortion while hidden and crimson afterimages on reveal |
+| [Ironshield Undead Goblin](art/specials/ironshield.png) | Shield withdrawn, bash, lowered recovery and a braced impact pose |
+| [Undead Cleric](art/specials/undeadCleric.png) | Staff thrust for bolts and a raised hand drawing embers during a healing chant |
+
+The [pixel art source](art/specials/paint.cjs) uses the Node standard library. Run `node art/specials/paint.cjs --embed` with Node 24 to rebuild all five PNGs and refresh the embedded table in the standalone HTML. Omitting the flag only regenerates the PNGs. The existing arrow and spell atlases supply projectile flight and fire effects.
+
 ## Asset inventory
 
 | Area | Finding | Implementation |
