@@ -2,6 +2,12 @@
 
 The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The world sprites use the same outline treatment. The arrival panels give each location a full scene beside its existing narration.
 
+## The Unfinished Stories
+
+Morgwen uses the existing cauldron portrait and Rikket uses the Scrapwright bust. The journal and service offers pair the violet-green ward palette with the patient reply icon and warm brass with the casting icon. The ledger, slate, phial evidence and field case reuse the dispatch, stone, patient reply and cache art. Senn and Pell testify through writing and the watch book.
+
+The crossing adds a Canvas lane with brass edging, directional marks and a striped shelter, plus a progress display with touch controls. The existing Ember Forge cart moves toward the Deepwarden gate as each shift crosses. The gate uses the ward asset. Turrets, runners, sparks and impacts use existing renderers. No new external images or dependencies are required.
+
 ## The Last Door
 
 Six new 1672×941 WebP paintings occupy 2.56 MiB before base64 encoding. The single-file game embeds these files in `ENDING_PLATES` and decodes the selected picture when its sequence opens. The original `panel_end*` miniatures remain on the full ending pages. The watch and ascension scenes use a cloaked figure seen from behind so the same image works for each class.

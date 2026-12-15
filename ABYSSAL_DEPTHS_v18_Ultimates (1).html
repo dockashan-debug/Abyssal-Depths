@@ -731,9 +731,6 @@ body:has(#modal.show) #logToasts{visibility:hidden}
  font:700 clamp(34px,7.8vw,85px)/.97 Georgia,serif;letter-spacing:-.045em;margin:6px 0 0;max-width:14ch;
  text-wrap:balance;color:#ffebca;text-shadow:0 4px 20px #08070e,0 0 40px var(--scene-glow);
 }
-#modal.cine-boss .cine-reveal .modal-head h2{
- font-size:clamp(31px,5.7vw,72px);letter-spacing:-.025em;text-transform:uppercase;
-}
 #modal .cine-reveal #modalClose{display:none}
 .reveal-exit-shade{position:fixed;inset:0;z-index:11;pointer-events:none;background:#0a0710}
 #modal.cine-boss .cine-reveal .modal-head{animation:reveal-turn .66s .28s ease-out both}
@@ -783,13 +780,11 @@ body:has(#modal.show) #logToasts{visibility:hidden}
  #modal .cine-reveal .modal-head h2{max-width:none}
  .reveal-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "copy";gap:11px;min-height:0}
  .floor-reveal-art{min-height:0;max-width:260px;width:100%;margin:auto}
- .boss-reveal-art>img{max-height:145px}
  #modal .cine-reveal .modal-actions button{min-width:66px;padding:10px 12px}
 }
 @media(max-height:475px) and (orientation:landscape){
  #modal .modal-card.cine-reveal{gap:12px;padding:16px 20px}
  #modal .cine-reveal .modal-head h2{font-size:clamp(30px,7vw,54px)}
- .boss-reveal-art>img{max-height:140px}
 }
 @media(prefers-reduced-motion:reduce){
  #modal.cine-floor::before,#modal.cine-boss::before,#modal .cine-reveal,.reveal-page.reveal-turn,.cine-boss .boss-reveal-art,
@@ -1704,6 +1699,55 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#ad6537,#ffdf9
  #modal.cine-floor .modal-actions button{min-width:0;padding:7px 9px;font-size:11px}
  #modal.cine-floor :is(.cine-caption,.floor-reveal-objective){font-size:16px;line-height:1.4}
 }
+/* Guardian introductions share one frame, including Scene archive replays.
+   The artwork spans the text and action rows so it never pushes the button down. */
+#modal.cine-boss{padding:clamp(6px,2dvh,24px)}
+#modal.cine-boss .cine-reveal{
+ width:min(1140px,100%);height:min(94dvh,690px);max-height:100%;
+ padding:clamp(16px,min(4vw,5dvh),54px);gap:clamp(12px,3dvh,28px) 3%;
+ grid-template-columns:56% 41%;grid-template-rows:1fr auto 1fr;
+ grid-template-areas:"heading art" "copy art" "actions art"
+}
+#modal.cine-boss .modal-body,#modal.cine-boss .reveal-layout{display:contents}
+#modal.cine-boss .cine-transcript{display:none}
+#modal.cine-boss .modal-head{grid-area:heading;align-self:end;min-width:0}
+#modal.cine-boss .reveal-kicker{font:700 clamp(12px,1.8dvh,16px)/1.2 system-ui;letter-spacing:.23em}
+#modal.cine-boss .cine-reveal .modal-head h2{
+ max-width:none;font-size:clamp(31px,min(5vw,7.4dvh),60px);line-height:1.01
+}
+#modal.cine-boss .boss-reveal-art{min-height:0;align-self:stretch}
+#modal.cine-boss .boss-reveal-art img{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+#modal.cine-boss .reveal-page{align-self:center}
+#modal.cine-boss .reveal-eyebrow{font-size:clamp(14px,min(1.75vw,2.5dvh),20px);margin-bottom:1.4dvh}
+#modal.cine-boss .reveal-page .cine-caption{font-size:clamp(16px,min(2vw,2.9dvh),23px);line-height:1.38;max-width:none}
+#modal.cine-boss .boss-reveal-lore{font-size:clamp(15px,min(1.8vw,2.55dvh),20px);line-height:1.44;margin-top:1.5dvh}
+#modal.cine-boss .modal-actions{
+ grid-area:actions;align-self:start;position:static;justify-content:flex-start;background:none;padding:0
+}
+@media(max-height:540px){
+ #modal.cine-boss .cine-reveal{grid-template-columns:64% 33%;padding:12px 16px;row-gap:7px}
+ #modal.cine-boss .cine-reveal .modal-head h2{font-size:clamp(21px,min(4vw,8dvh),36px);margin-top:3px}
+ #modal.cine-boss .reveal-eyebrow{font-size:13px;margin-bottom:4px}
+ #modal.cine-boss .reveal-page .cine-caption{font-size:clamp(14px,4dvh,17px);line-height:1.24}
+ #modal.cine-boss .boss-reveal-lore{font-size:clamp(13px,3.8dvh,16px);line-height:1.26;margin-top:6px}
+ #modal.cine-boss .modal-actions button{min-height:44px;padding:6px 12px}
+}
+@media(max-width:660px) and (orientation:portrait){
+ #modal.cine-boss .cine-reveal{
+  height:min(96dvh,940px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-areas:"heading" "art" "copy" "actions";padding:clamp(12px,2.4dvh,24px);gap:1.4dvh
+ }
+ #modal.cine-boss .modal-head,#modal.cine-boss .reveal-eyebrow{text-align:center}
+ #modal.cine-boss .cine-reveal .modal-head h2{font-size:clamp(22px,min(8vw,4.5dvh),38px)}
+ #modal.cine-boss .reveal-eyebrow{font-size:clamp(12px,2dvh,16px);margin-bottom:1dvh}
+ #modal.cine-boss .reveal-page .cine-caption{font-size:clamp(14px,2.45dvh,19px);line-height:1.28}
+ #modal.cine-boss .boss-reveal-lore{font-size:clamp(13px,2.3dvh,18px);line-height:1.32;margin-top:1dvh}
+ #modal.cine-boss .modal-actions button{width:100%}
+}
+@media(max-width:600px) and (max-height:360px) and (orientation:landscape){
+ #modal.cine-boss .cine-reveal{grid-template-columns:72% 25%;padding:9px 12px;row-gap:5px}
+ #modal.cine-boss .boss-reveal-lore{line-height:1.18}
+}
 /* The Last Door. Keep the transcript and its actions mounted for the return. */
 body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:stretch}
 #modal.cine-ending .modal-card,#modal.cine-ending #modalBody{
@@ -1769,6 +1813,31 @@ body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:st
 @media(prefers-reduced-motion:reduce) and (min-aspect-ratio:7/5){.ending-art{top:50%}}
 
 
+.story-dialogue[data-speaker=morgwen]{--portrait-light:#aed695}
+.story-dialogue[data-speaker=rikket]{--portrait-light:#efa75e}
+.story-portrait.service-face{object-fit:contain;image-rendering:auto;background:#1c1521}
+#twPanel .side-offer,#modal .side-offer{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:left;white-space:normal;border:1px solid #af773e;border-radius:7px;color:#ffd28e;background:linear-gradient(105deg,#452a18,#1a1413);margin:0 0 12px}
+#modal .side-offer{background:linear-gradient(105deg,#2c223c,#16231f);border-color:#8f819d;color:#dcf2b5;margin:0}
+.side-offer b{font:700 17px Georgia,serif}
+.side-offer small{display:block;color:#efe1ce;font:14px/1.4 system-ui}
+.side-offer img{width:36px;height:36px;image-rendering:pixelated}
+.side-offer:hover{filter:brightness(1.2)}
+#lineBar:not([hidden]){position:fixed;z-index:8;display:flex;align-items:center;gap:5px;top:12%;left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:8px;background:#190f0df5;border:1px solid #bf884c;color:#ffe5b5;font:13px/1.3 system-ui;width:min(385px,96vw)}
+#lineBar div{flex:1}
+#lineBar progress{width:100%;height:8px;display:block;accent-color:#edaa51;margin-top:4px}
+#lineBar button{min-height:44px;padding:6px 10px;font-size:13px;color:#ffeac8;background:#472e20;border:1px solid #ad723b;border-radius:6px}
+#lineBar button:disabled{opacity:.56}
+@media(max-height:500px){#lineBar:not([hidden]){top:5px;max-width:55vw}}
+@media(max-width:480px){#lineBar:not([hidden]){top:94px;font-size:12px}#lineBar button{padding:5px}}
+@media(max-height:500px),(max-width:540px){
+ body:has(#lineBar:not([hidden])) #runHud{display:none}
+}
+@media(max-width:540px){
+ body:has(#lineBar:not([hidden])) #logToasts{top:154px;bottom:auto;max-height:10vh}
+ body:has(#lineBar:not([hidden])) #objChip.tracking{display:none}
+ .tw-foot p{display:none}
+ .tw-foot button{width:100%}
+}
 </style>
 </head>
 <body>
@@ -6132,6 +6201,8 @@ function loadFloor(n){
  addLog(`Floor ${n} generated: ${t.name}. Find the Lift Sigil and the elevator.`);
  addLog(game.dungeon.npcs.some(n=>n.role==="archivist")?"Mira sells equipment. Eldrin can explain the old lift mechanism.":"Mira sells equipment.");{const vs=game.dungeon.veins||[];if(vs.length)addLog(`Ore veins glint on this floor (${vs.filter(v=>v.type==="blue").length} Forge, ${vs.filter(v=>v.type==="red").length} Ember). Stand close and press E to mine.`)}if(game.dungeon.npcs.some(n=>n.role==="blacksmith"))addLog("Orin the Blacksmith is working in the starting chamber. Approach and press E to upgrade your gear.");if(game.dungeon.npcs.some(n=>n.role==="witch"))addLog(WITCH_NAME+" has set up her cauldron in the starting chamber. Approach and press E to browse staffs and potions.");if(game.dungeon.npcs.some(n=>n.role==="workshop"))addLog("Rikket Geargrin's Turret Workshop stands somewhere on this floor. Find the glowing forge-house and press E at its door.");if(Object.keys((game.player.turretWorkshop||{turrets:{}}).turrets||{}).length)addLog("Turret Bay: press T to deploy your turrets.");
  storyFloorArrival(n);runFloor(game.dungeon,n);runRestoreFloorLoot(game.dungeon);if(n===1)runAnnounce();
+ sideClue(game.dungeon,n);
+ if(game.story.quests.line?.status==="active")linePrepare(game.dungeon);
  const arrival="floor."+n,seen=game.story.cinematics;
  if(restoring){
   if(!seen.includes(arrival))seen.push(arrival);
@@ -6401,7 +6472,7 @@ function drawMiningOverlay(d,p,cx,cy,visible){
  }
  if(!encounter)for(const v of d.veins||[]){if(v.stage>=2||!visible(v.x,v.y)||(m&&m.v===v))continue;if(Math.hypot(v.x+.5-p.x/TILE,v.y+.5-p.y/TILE)<MINE.reach+.5)drawPrompt((v.x+.5)*TILE-cx,(v.y+.5)*TILE-cy-30,`E · Mine ${VEIN_INFO[v.type].label}`,VEIN_INFO[v.type].col)}
  if(!encounter)for(const n of d.npcs){const pr=n.role==="factionEnvoy"?{text:"E · "+FACTIONS[n.faction].name,color:FACTIONS[n.faction].color,lift:35}:NPC_PROMPT[n.role];if(pr&&visible(n.x,n.y)&&Math.hypot((n.x+.5)*TILE-p.x,(n.y+.5)*TILE-p.y)<TILE*1.8)drawPrompt((n.x+.5)*TILE-cx,(n.y+.5)*TILE-cy-pr.lift,pr.text,pr.color)}
-  for(const it of d.items){if(!manualDungeonItem(it)||encounter&&!isBossCombatPickup(it))continue;if(!visible(Math.floor(it.x),Math.floor(it.y)))continue;if(Math.hypot(it.x+.5-p.x/TILE,it.y+.5-p.y/TILE)<1.3)drawPrompt((it.x+.5)*TILE-cx,(it.y+.5)*TILE-cy-(it.depthId==="lysa"?43:26),it.depthId==="lysa"?"E · Lysa":factionItem(it)?"E · "+factionMarkDef(it).name:it.kind==="depthsClue"?"E · "+depthsFindDef(it.depthId).name:it.kind==="storyClue"?"E · "+WHISPERS_CLUES[it.storyId].name:it.kind==="scroll"?"E \u00b7 Pick up Scroll":"E \u00b7 Pick up Lift Sigil",it.kind==="scroll"?"#efe3bd":"#e8d68c")}
+  for(const it of d.items){if(!manualDungeonItem(it)||encounter&&!isBossCombatPickup(it))continue;if(!visible(Math.floor(it.x),Math.floor(it.y)))continue;if(Math.hypot(it.x+.5-p.x/TILE,it.y+.5-p.y/TILE)<1.3)drawPrompt((it.x+.5)*TILE-cx,(it.y+.5)*TILE-cy-(it.depthId==="lysa"?43:26),it.depthId==="lysa"?"E · Lysa":factionItem(it)?"E · "+factionMarkDef(it).name:it.kind==="depthsClue"?"E · "+depthsFindDef(it.depthId).name:it.kind==="storyClue"?"E · "+(DOSE_CLUES[it.storyId]||WHISPERS_CLUES[it.storyId]).name:it.kind==="scroll"?"E \u00b7 Pick up Scroll":"E \u00b7 Pick up Lift Sigil",it.kind==="scroll"?"#efe3bd":"#e8d68c")}
   {const ex=d.exit;if(!encounter&&ex&&visible(ex.x,ex.y)&&!modalOpen&&Math.hypot(ex.x+.5-p.x/TILE,ex.y+.5-p.y/TILE)<1.8){const boss=d.enemies.some(e=>e.boss);drawPrompt((ex.x+.5)*TILE-cx,(ex.y+.5)*TILE-cy-34,boss?"E \u00b7 Sealed":p.liftSigils>0?"E \u00b7 Use Sigil":"E \u00b7 Lift (needs Sigil)",boss?"#c98a8a":p.liftSigils>0?"#7bd68a":"#7bc5d0")}}
 }
 /* ===== v12.7: Mira idle animation, blacksmith-window furnace, class skill animations, NPC interact prompts ===== */
@@ -6570,6 +6641,7 @@ function drawWitch(n,cx,cy){
  ctx.restore();return true;
 }
 function witchQuote(){
+ if(game.story.quests.dose?.status==="completed"&&game.floor%8===4)return storyHas("doseSaved")?"Senn sent a whole box of chalk. Blue for questions, white for answers.":"Senn asked me to take the bell down. She’ll knock if she needs me.";
  const q=["Another soul wandering down here with an empty purse and a full head of ambition. Sit by the cauldron, dear. Everyone does eventually.","Staffs hum when they like you. If it screams, put it down and walk away.","The brew is not for drinking yet. Ask me again when it stops looking back at you.","I have sold to heroes, thieves and one very polite ghoul. Gold is gold, and the cauldron does not judge.","Mind the green smoke. It remembers faces.","You carry the look of someone who has been hit by a great many things. I have a remedy for most of them."];
  return q[((Math.floor((game.floor||4)/4)-1)%q.length+q.length)%q.length];
 }
@@ -6586,7 +6658,7 @@ function witchPanelMarkup(list,kind){
 function witchMarkup(){
  const p=game.player,notice=game.witchNotice||"";game.witchNotice="";
  const tab=witchActiveTab==="potions"?"potions":"staffs",nextFloor=(Math.floor(game.floor/4)+1)*4;
- return `<div class="forge-wrap">${notice?`<div class="forge-success">${notice}</div>`:""}<div class="fg-hero wt-hero"><div class="fg-portrait wt-portrait"><img src="${WITCH_PORTRAIT}" alt="Morgwen"></div><div class="wt-details"><h3>Morgwen’s Cauldron</h3><p class="fg-quote">“${witchQuote()}”</p><div class="fg-res"><div>${SPR.i_coin?`<img src="${SPR.i_coin.src}" alt="">`:""}<span><small>Gold</small><b>${p.gold}</b></span></div><div>${SPR.i_potion?`<img src="${SPR.i_potion.src}" alt="">`:""}<span><small>Potions</small><b>${p.potions||0}</b></span></div><div><span><small>Next visit</small><b>Floor ${nextFloor}</b></span></div></div></div><div class="wt-brew" aria-hidden="true"><div class="wt-cauldron"></div></div></div><nav class="forge-tabs wt-tabs" role="tablist" aria-label="Witch services"><button type="button" class="forge-tab ${tab==="staffs"?"active":""}" data-witch-tab="staffs" role="tab" aria-selected="${tab==="staffs"}">${SPR.w_staff_apprentice?`<img src="${SPR.w_staff_apprentice.src}" alt="">`:""}Staffs</button><button type="button" class="forge-tab ${tab==="potions"?"active":""}" data-witch-tab="potions" role="tab" aria-selected="${tab==="potions"}">${SPR.i_potion?`<img src="${SPR.i_potion.src}" alt="">`:""}Potions</button></nav><section class="forge-tab-panel ${tab==="staffs"?"active":""}" data-witch-panel="staffs" role="tabpanel">${witchPanelMarkup(WITCH_STAFFS,"staff")}</section><section class="forge-tab-panel ${tab==="potions"?"active":""}" data-witch-panel="potions" role="tabpanel">${witchPanelMarkup(WITCH_POTIONS,"potion")}</section></div>`;
+ return `<div class="forge-wrap">${notice?`<div class="forge-success">${notice}</div>`:""}<div class="fg-hero wt-hero"><div class="fg-portrait wt-portrait"><img src="${WITCH_PORTRAIT}" alt="Morgwen"></div><div class="wt-details"><h3>Morgwen’s Cauldron</h3><p class="fg-quote">“${witchQuote()}”</p><div class="fg-res"><div>${SPR.i_coin?`<img src="${SPR.i_coin.src}" alt="">`:""}<span><small>Gold</small><b>${p.gold}</b></span></div><div>${SPR.i_potion?`<img src="${SPR.i_potion.src}" alt="">`:""}<span><small>Potions</small><b>${p.potions||0}</b></span></div><div><span><small>Next visit</small><b>Floor ${nextFloor}</b></span></div></div></div><div class="wt-brew" aria-hidden="true"><div class="wt-cauldron"></div></div></div>${game.floor===4||game.story.quests.dose?'<button class="side-offer" data-dose>'+sideOffer("dose")+'</button>':""}<nav class="forge-tabs wt-tabs" role="tablist" aria-label="Witch services"><button type="button" class="forge-tab ${tab==="staffs"?"active":""}" data-witch-tab="staffs" role="tab" aria-selected="${tab==="staffs"}">${SPR.w_staff_apprentice?`<img src="${SPR.w_staff_apprentice.src}" alt="">`:""}Staffs</button><button type="button" class="forge-tab ${tab==="potions"?"active":""}" data-witch-tab="potions" role="tab" aria-selected="${tab==="potions"}">${SPR.i_potion?`<img src="${SPR.i_potion.src}" alt="">`:""}Potions</button></nav><section class="forge-tab-panel ${tab==="staffs"?"active":""}" data-witch-panel="staffs" role="tabpanel">${witchPanelMarkup(WITCH_STAFFS,"staff")}</section><section class="forge-tab-panel ${tab==="potions"?"active":""}" data-witch-panel="potions" role="tabpanel">${witchPanelMarkup(WITCH_POTIONS,"potion")}</section></div>`;
 }
 function bindWitchControls(){
  const root=$("modalBody");
@@ -6599,9 +6671,11 @@ function bindWitchControls(){
 }
 function openWitch(){
  if(!game||!game.player||gameOver)return;
+ sideMeet("morgwen");
  openModal(WITCH_NAME+" · Staffs & Potions",witchMarkup(),[{label:"Leave the cauldron",className:"primary",onClick:closeModal}]);
  const card=$("modal").querySelector(".modal-card");if(card)card.classList.add("forge-modal-card","witch-shop-card");
  bindWitchControls();
+ $("modalBody").querySelector("[data-dose]")?.addEventListener("click",()=>storyTalk("morgwen"));
 }
 function buyWitchItem(kind,id){
  const p=game&&game.player;if(!p)return false;
@@ -7227,6 +7301,7 @@ function damageEnemy(e,amount,opts){
  if(!opts?.detonate&&!opts?.blast)st("dmgDealt",dealt);if(!(opts&&opts.quiet)){stMax("bestHit",amount);const hp=game.player,dx=e.x-hp.x,dy=e.y-hp.y,len=Math.hypot(dx,dy)||1;e.hitPushX=dx/len*(e.boss?1.4:e.elite?3.8:5.4);e.hitPushY=dy/len*(e.boss?1.4:e.elite?3.8:5.4);e.hitPushDur=e.boss?.07:e.elite?.09:.12;e.hitPushT=e.hitPushDur}e.hp=Math.max(0,e.hp-amount);if(e.hp<1e-8)e.hp=0;e.hit=.14;if(opts?.crit&&!opts.quiet){spawnRing(e.x,e.y,20,"#ffd84a",.22);cue("crit",710,.55,300)}
  if(!opts?.quiet&&Math.round(amount)>0)spawnText(e.x,e.y-14,String(Math.round(amount))+(opts&&opts.crit?"!":""),opts&&opts.crit?"#ffd84a":opts&&opts.color?opts.color:e.boss?"#f2c8ff":"#fff0b7");if(e.hp>0)return dealt;
  d.enemies.splice(index,1);
+ if(e.runner){playEnemyDeathSound(e);spawnBurst(e.x,e.y,"#efaa59",8);return dealt}
  const lootStart=d.items.length;
  playEnemyDeathSound(e);try{fgOnDeath(e);emOnDeath(e);fzOnDeath(e);vdOnDeath(e)}catch(_e){}
  if(e.mini&&MINIBOSS_STORY[e.kind])addLog(MINIBOSS_STORY[e.kind].fall);const animKey=e.animKey||e.kind;if(animOn(animKey)&&!opts?.detonate)(d.corpses=d.corpses||[]).push({k:animKey,x:e.x,y:e.y,t0:performance.now(),flip:e.mini||e.special?false:p.x<e.x,d:e.special?.dir||(e.mini&&e.fg?e.fg.dir:null),echo:!!e.depthsEcho});const xp=runCreditXP(e.xp*(1+p.mods.xp));p.kills++;st("kills");st("kill_"+e.kind);if(e.boss)st("bosses");if(p.mods.killHeal)p.hp=Math.min(p.maxHp,p.hp+p.mods.killHeal);unlockAchievement("first_blood");if(p.kills>=25)unlockAchievement("slayer");
@@ -7983,6 +8058,7 @@ function update(dt,realDt){
    if(e.hp<=0)continue;
   }
   if(e.slowT>0||e.stunT>0||e._bs!=null){e.slowT=Math.max(0,(e.slowT||0)-dt);e.stunT=Math.max(0,(e.stunT||0)-dt);if(typeof e.speed==="number"){if(e._bs==null)e._bs=e.speed;e.speed=e._bs*(e.stunT>0?0:e.slowT>0?(e.slowMul||.55):(e.slowMul=0,1))}if(e.stunT>0){if(e.special)unquietBreak(e);e.meleeWindup=0;e.attackCd=Math.max(e.attackCd,.2);continue}}
+ if(e.runner){lineAdvance(e,d,dt);continue}
   runEnemyStep(e,p,d,dt);
   const dx=p.x-e.x,dy=p.y-e.y,dd=Math.hypot(dx,dy),visible=dd<TILE*11*(e.boss?1:runRule("awareness"))&&lineOfSight(e.x/TILE,e.y/TILE,p.x/TILE,p.y/TILE);
   if(e.special){unquietStep(e,p,d,dt,visible,dd,dx,dy);continue}
@@ -8250,6 +8326,7 @@ function draw(){
  drawCinematicFog(fog,cinema);
  const visible=(x,y)=>!!d.visible[y]?.[x];
  drawDecor(d,camX,camY);drawEnchantTable(d,camX,camY);
+ lineDraw(d,camX,camY,visible);
   for(const t of d.torches){if(visible(Math.floor(t.x),Math.floor(t.y)))drawTorch(t,camX,camY,theme)}
  for(const v of d.veins||[])if(visible(v.x,v.y))drawVein(v,camX,camY);
  for(const c of d.chests)if(visible(c.x,c.y)&&(!c.opened||SPR.i_chest_open))drawChest(c.x,c.y,camX,camY,c.opened,c.tier,c);
@@ -8987,6 +9064,7 @@ function drawLight(cx,cy,theme){
 }
 function setKey(e,down){const c=e.code;if(runDraft)return;
  if(CINEMA.current)return;
+ if(c==="KeyY"&&down&&!e.repeat&&game?.dungeon?.crossing){lineInspect();return}
  if(modalOpen&&$("modalBody").querySelector(".settings,#skLayout")){
   if(down&&c==="Escape")dismissModal();
   if(!down)keys[c]=false;
@@ -9002,6 +9080,7 @@ function togglePause(){if(gameOver||modalOpen)return;paused=!paused;$("pauseBtn"
 $("pauseBtn").addEventListener("click",togglePause);$("menuBtn").addEventListener("click",()=>{if(!csOpen)showTitle()});$("gearBtn").addEventListener("click",openGear);$("newRunBtn").addEventListener("click",()=>openClassSelect());$("classBtn").addEventListener("click",openClassSelect);$("achievementBtn").addEventListener("click",openAchievements);$("potionBtn").addEventListener("click",drinkPotion);$("interactBtn").addEventListener("click",interactTarget);$("skillBtn").addEventListener("click",openSkillTree);$("spriteBtn").addEventListener("click",openSprites);$("classSkillBtn").addEventListener("click",activateClassAbility);$("soundBtn").addEventListener("click",toggleSfx);updateSoundButton();
 document.querySelectorAll(".mobile-controls button").forEach(b=>{const code=b.dataset.key,act=b.dataset.action;const down=e=>{e.preventDefault();if(act==="attack")attack();else if(act==="ability")activateClassAbility();else if(act==="ultimate")v18ActivateUltimate();else if(act==="interact")interactTarget();else keys[code]=true};const up=e=>{e.preventDefault();if(code)keys[code]=false};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointerleave",up);b.addEventListener("pointercancel",up)});
 function frame(ts){
+ lineHUD();
  const elapsed=Math.min(.05,Math.max(0,(ts-lastTime)/1000||0));lastTime=ts;
  if(document.hidden){clearAttackBuffer();frameAccumulator=0;renderDirty=true;requestAnimationFrame(frame);return}
  if(CINEMA.current){
@@ -9312,7 +9391,7 @@ function pickUpItem(it){
  if(!isBossCombatPickup(it)&&bossInteractionLocked("Exploration interactions are locked during a boss fight."))return;
  if(factionItem(it)){factionRead(it);return}
  if(it.kind==="depthsClue"){depthsRead(it);return}
- if(it.kind==="storyClue"){whispersRead(it);return}
+ if(it.kind==="storyClue"){if(DOSE_CLUES[it.storyId])doseRead(it);else whispersRead(it);return}
  if(it.kind==="liftSigil"){
   p.liftSigils++;p.sigilFloor=game.floor;playSfx("loot",.82,1);d.items.splice(d.items.indexOf(it),1);spawnBurst(p.x,p.y,"#e8d68c",14);
   addLog("Lift Sigil picked up. The elevator can now be powered \u2014 go to the lift and choose \u201cUse sigil\u201d.");
@@ -12779,8 +12858,13 @@ function twSfx(kind){try{if(kind==="bad"){playTone(150,.16,"sawtooth",.04,.7);re
 function twTab(t){TW.tab=t;if(t==="turrets")twSay(wsPick(WS_SAY.turrets));else if(t==="upgrades")twSay(wsPick(WS_SAY.upgrades));else if(t==="modules")twSay(wsPick(WS_SAY.modules));twRender(0);try{playTone(520,.05,"square",.03,1.2)}catch(e){}}
 function twRender(keepScroll){const pn=$("twPanel"),sc=keepScroll===false?0:pn.scrollTop;twHeader();const t=wsState();
  const own=WS_TUR_ORDER.filter(id=>t.turrets[id]);if(!t.turrets[TW.sel]&&own.length)TW.sel=own[0];
- pn.innerHTML=TW.tab==="turrets"?twTurrets(t):TW.tab==="upgrades"?twUpgrades(t):twModules(t,own);pn.scrollTop=keepScroll===0?0:sc}
-function openTW(){if(!game||!game.player)return;twBuild();wsState();TW.open=true;TW.el.classList.add("show");twRender(0);twSay(wsPick(WS_SAY.greet));try{playSfx("equip",.4,.8)}catch(e){}}
+ pn.innerHTML=TW.tab==="turrets"?twTurrets(t):TW.tab==="upgrades"?twUpgrades(t):twModules(t,own);
+ if(game.story.quests.line||game.dungeon.lineSite)pn.insertAdjacentHTML("afterbegin",'<button class="side-offer" data-a="watch">'+sideOffer("line")+'</button>');
+ pn.scrollTop=keepScroll===0?0:sc}
+function openTW(){if(!game||!game.player)return;sideMeet("rikket");
+ const d=game.dungeon;
+ if(!game.story.quests.line&&game.floor<=24)d.lineSite??=lineSite(d);
+ twBuild();wsState();TW.open=true;TW.el.classList.add("show");twRender(0);twSay(lineGreeting());try{playSfx("equip",.4,.8)}catch(e){}}
 function twClose(silent){if(!TW.open)return;TW.open=false;clearInterval(TW.typer);TW.el.classList.remove("show");if(!silent&&WS.open)WS.say={t:wsPick(WS_SAY.bye),until:performance.now()+2600}}
 
 /* ---------- tabs ---------- */
@@ -12818,10 +12902,12 @@ function twModules(t,own){
 /* ---------- actions ---------- */
 function twClick(e){
  const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,id=b.dataset.id,t=wsState();
+ if(a==="watch"){lineFromWorkshop();return}
  if(a==="close"){twClose();return}
  if(a==="tab"){twTab(b.dataset.v);return}
  if(a==="selT"){TW.sel=id;TW.prev={};twRender();return}
    if(a==="buyT"){const T=WS_TUR[id],c=wsCost(T.cost);if(t.turrets[id])return;if(!wsCan(c)){twToast("Not enough resources",bad());twSay(wsPoorMsg(c));twSfx("bad");return}
+  game.dungeon.wsTurrets=game.dungeon.wsTurrets?.filter(t=>!t.loan)||[];
   wsPay(T.cost.gold!=null?c:c);t.turrets[id]={level:1,mods:[null,null,null]};TW.sel=id;twToast(T.name+" built!","good");twSay(wsPick(WS_SAY.bought));twSfx("buy");twRender();return}
  if(a==="upT"){const o=t.turrets[id];if(!o||o.level>=4)return;const uc=wsUpCost(id,o.level+1),c=wsCost(uc);if(!wsCan(c)){twToast("Not enough resources","bad");twSay(wsPoorMsg(c));twSfx("bad");return}
   wsPay(c);o.level++;twToast(`${WS_TUR[id].name} upgraded to ${WS_LV[o.level-1].n}`,"good");twSay(wsPick(WS_SAY.upgraded));twSfx("up");twRender();const el=$("up-"+id);if(el)el.classList.add("tw-flash");return}
@@ -12851,18 +12937,22 @@ function wsFxUpdate(dt){
 /* ---- damage helper (credits the player, applies module procs) ---- */
 function wsDeal(t,o,e,dmg,opts){
  const d=game.dungeon;if(!d.enemies.includes(e))return false;opts=opts||{};
+ if(e.runner&&lineDistance(e,d.crossing)<60){
+  if(!d.crossing.open)return false;
+  if(storyRecord("lineRisk"))saveRun(game.pity);
+ }
  const has=m=>o.mods.includes(m),crit=Math.random()<(.05+(has("gyro")?.12:0));
  if(crit)dmg*=has("gyro")?2:1.5;
  if(e.boss&&opts.bossMul)dmg*=opts.bossMul;
  damageEnemy(e,Math.max(1,Math.round(dmg)),{crit,origin:t,color:WS_NEON[o.level-1].c});
  const dead=!d.enemies.includes(e);
- if(dead){if(has("magnet")){const g=1+Math.floor(game.floor/4);game.player.gold+=g;spawnText(e.x,e.y-28,"+"+g+"g","#ffd23a",.8)}wsSparks(e.x,e.y,WS_NEON[o.level-1].c,10,80,.5,2)}
+ if(dead){if(!e.runner&&has("magnet")){const g=1+Math.floor(game.floor/4);game.player.gold+=g;spawnText(e.x,e.y-28,"+"+g+"g","#ffd23a",.8)}wsSparks(e.x,e.y,WS_NEON[o.level-1].c,10,80,.5,2)}
  else{if(has("boilercore"))addDot(e,"burn",Math.max(2,Math.round(dmg*.25)),4,"#ff9a4a");wsSparks(e.x,e.y-4,opts.color||"#ffe9a8",5,70,.35,1.8)}
  return dead}
 function wsStun(e,sec){e.stunT=Math.max(e.stunT||0,e.boss?Math.min(sec,.25):(e.mini||e.elite)?sec*.6:sec)}
 function wsBoom(t,o,x,y,rad,dmg,col,opts){
  const d=game.dungeon;opts=opts||{};spawnRing(x,y,rad,col,.4);spawnBurst(x,y,col,14);wsSparks(x,y,col,22,150,.6,2.4);wsSmoke(x,y,7);wsSfx("fireImpact",.5,1,x,y);
- for(const e of d.enemies.slice()){const dd=Math.hypot(e.x-x,e.y-y);if(dd<rad+(e.boss?12:6)){const dead=wsDeal(t,o,e,dmg*(1-.4*Math.min(1,dd/rad)),{color:col});if(!dead&&opts.stun)wsStun(e,opts.stun)}}}
+ for(const e of d.enemies.slice()){const dd=Math.hypot(e.x-x,e.y-y);if(!lineProtected(e,d)&&dd<rad+(e.boss?12:6)){const dead=wsDeal(t,o,e,dmg*(1-.4*Math.min(1,dd/rad)),{color:col});if(!dead&&opts.stun)wsStun(e,opts.stun)}}}
 /* ---- firing ---- */
 function wsMuzzle(t,single){if(single)return{x:t.x,y:t.y-24};const f=t.face;return{x:t.x+(f==="right"?11:f==="left"?-11:0),y:t.y-10+(f==="down"?9:f==="up"?-9:0)}}
 function wsFire(t,o,S,tg){
@@ -12886,7 +12976,7 @@ function wsFire(t,o,S,tg){
   const R=S.range*(lv>=3?1.15:1),half=lv>=3?.62:.42,burnDps=Math.max(2,Math.round(S.dmg*.6*(lv>=2?1.6:1))),life=.3;
   WR.proj.push({k:"flame",vis:true,x:M.x,y:M.y,vx:cs*R/life,vy:sn*R/life,life,life0:life,a:ang,R});
   for(let i=0;i<5;i++){const a=ang+wsRnd(-half,half),s=wsRnd(.5,1)*R/.4;wsP(M.x,M.y,Math.cos(a)*s,Math.sin(a)*s,wsRnd(.2,.4),i%2?"#ffb02e":"#ff6a1a",wsRnd(1.6,3),{drag:.93})}
-  for(const e of d.enemies.slice()){const dx=e.x-M.x,dy=e.y-M.y,dd=Math.hypot(dx,dy);if(dd>R+6||dd<1)continue;let da=Math.atan2(dy,dx)-ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>half+(e.boss?.2:.06)||!wsLos(M.x,M.y,e.x,e.y))continue;
+  for(const e of d.enemies.slice()){const dx=e.x-M.x,dy=e.y-M.y,dd=Math.hypot(dx,dy);if(lineProtected(e,d)||dd>R+6||dd<1)continue;let da=Math.atan2(dy,dx)-ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>half+(e.boss?.2:.06)||!wsLos(M.x,M.y,e.x,e.y))continue;
    const dead=wsDeal(t,o,e,dmg,{color:"#ffb347"});if(dead){if(lv>=4)wsBoom(t,o,e.x,e.y,38,S.dmg*3,"#ff7a2a")}else addDot(e,"burn",burnDps,4,"#ff9a4a")}
   wsSfx("fireCast",.16,1.5,t.x,t.y)}
  else wsLaser(t,o,S,M,ang,dmg,tg)}
@@ -12901,7 +12991,7 @@ function wsChain(q,e){
  const t=q.t,o=q.o,d=game.dungeon,lv=o.level,n=[3,4,5,6][lv-1]+(o.mods.includes("piercer")?1:0),jump=70+(lv-1)*10,seen=new Set([e]);let cur=e,dmg=q.dmg,pts=[{x:q.x,y:q.y}];
  for(let i=0;i<n&&cur;i++){pts.push({x:cur.x,y:cur.y-4});wsDeal(t,o,cur,dmg,{color:"#7fe8ff"});if(d.enemies.includes(cur)){if(lv>=3){cur.slowT=Math.max(cur.slowT||0,1.5);cur.slowMul=.7}if(lv>=4)wsStun(cur,.5)}
   spawnBurst(cur.x,cur.y,"#7fe8ff",6);wsSparks(cur.x,cur.y-4,"#bff3ff",8,110,.35,2);
-  let nx=null,best=jump*jump;for(const c of d.enemies){if(veiled(c)||seen.has(c))continue;const dx=c.x-cur.x,dy=c.y-cur.y,dd=dx*dx+dy*dy;if(dd<best&&wsLos(cur.x,cur.y,c.x,c.y)){best=dd;nx=c}}
+  let nx=null,best=jump*jump;for(const c of d.enemies){if(veiled(c)||seen.has(c)||lineProtected(c,d))continue;const dx=c.x-cur.x,dy=c.y-cur.y,dd=dx*dx+dy*dy;if(dd<best&&wsLos(cur.x,cur.y,c.x,c.y)){best=dd;nx=c}}
   if(nx)seen.add(nx);cur=nx;dmg*=.8}
  WR.beams.push({kind:"arc",pts,life:.22,max:.22,seed:Math.random()*99});wsSfx("lightningImpact",.35,1.2,e.x,e.y)}
 function wsProjHit(q,e){
@@ -12916,22 +13006,23 @@ function wsProjHit(q,e){
  wsSparks(q.x,q.y,"#ffffff",3,60,.2,1.4)}
 function wsWreck(t,o){
  t.wrecked=true;t.hp=0;const S=wsStats(t.id,o.level,o.mods);spawnRing(t.x,t.y,30,"#ff8a3a",.5);spawnBurst(t.x,t.y,"#ff8a3a",18);wsSparks(t.x,t.y-8,"#ffb347",26,160,.8,2.6);wsSmoke(t.x,t.y-10,10,"#555");
+ if(t.loan){addLog("Loan nest disabled. Deploy a replacement from the bay.");return}
  if(o.mods.includes("fuse"))wsBoom(t,o,t.x,t.y,52,S.dmg*4,"#ff8a3a");
  addLog(`${WS_TUR[t.id].name} was destroyed. Rikket will have it patched up by the next floor.`);try{playSfx("explosion",.5,1)}catch(e){}}
 /* ---- main update (hooked after the game's own update) ---- */
 function wsUpdate(dt){
  const d=wsRT();if(!d||!game.player)return;wsFxUpdate(dt);
- const st=wsState(),ts=d.wsTurrets;
+ const st=lineLoadout(),ts=d.wsTurrets;
  for(const t of ts){
   if(t.wrecked)continue;const o=st.turrets[t.id];if(!o){t.wrecked=true;continue}
   const S=wsStats(t.id,o.level,o.mods);if(Math.abs(S.hp-t.maxHp)>.5){t.hp=t.hp/t.maxHp*S.hp;t.maxHp=S.hp}
   t.cd-=dt;t.flash=Math.max(0,t.flash-dt);t.hurt=Math.max(0,t.hurt-dt);t.idle=(t.idle||0)+dt;t.ph=(t.ph||0)+dt;
   for(const e of d.enemies){const dx=e.x-t.x,dy=e.y-t.y;if(dx*dx+dy*dy<24*24){t.hp-=(e.damage||6)*.5*dt;t.hurt=.18}}
   if(t.hp<=0){wsWreck(t,o);continue}
-  let tg=null,best=1e9;const R=S.range;for(const e of d.enemies){if(e.hp<=0||veiled(e))continue;const dx=e.x-t.x,dy=e.y-t.y,dd=dx*dx+dy*dy;if(dd<R*R&&dd<best&&wsLos(t.x,t.y-6,e.x,e.y)){best=dd;tg=e}}
+  let tg=null,best=1e9;const R=S.range;for(const e of d.enemies){if(e.hp<=0||veiled(e)||t.loan&&!e.runner||lineProtected(e,d))continue;const dx=e.x-t.x,dy=e.y-t.y,dd=dx*dx+dy*dy;if(dd<R*R&&dd<best&&wsLos(t.x,t.y-6,e.x,e.y)){best=dd;tg=e}}
   if(!tg){if(o.mods.includes("spanner")&&t.idle>1&&t.hp<t.maxHp)t.hp=Math.min(t.maxHp,t.hp+t.maxHp*.02*dt);continue}
   t.idle=0;if(WS_SPR[t.id].n>1){const dx=tg.x-t.x,dy=tg.y-t.y;t.face=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")}
-  if(t.cd<=0){t.cd=1/S.rate;wsFire(t,o,S,tg)}}
+  if(t.cd<=0){t.cd=1/(S.rate*(tg.runner&&d.crossing.open?1.5:1));wsFire(t,o,S,tg)}}
  for(let i=WR.proj.length-1;i>=0;i--){const q=WR.proj[i];
   if(q.k==="mortar"){q.t+=dt;if(q.t>=q.T){const rad=34*(q.lv>=2?1.25:1);wsBoom(q.t0,q.o,q.tx,q.ty,rad,q.dmg,"#ff8a3a",{stun:q.lv>=3?.5:0});
     if(q.lv>=4)for(let b=0;b<3;b++){const a=b*2.094+Math.random(),bx=q.tx+Math.cos(a)*rad*.9,by=q.ty+Math.sin(a)*rad*.9;WR.timers.push({t:.15+b*.12,fn:()=>wsBoom(q.t0,q.o,bx,by,rad*.6,q.dmg*.4,"#ffb347")})}
@@ -12940,40 +13031,41 @@ function wsUpdate(dt){
   if(q.vis){q.x=nx;q.y=ny;if(q.life<=0)WR.proj.splice(i,1);continue}
   if(isWall(nx,ny)||q.life<=0){wsSparks(q.x,q.y,q.k==="cryo"?"#bfefff":q.k==="tesla"?"#7fe8ff":"#ffb347",4,70,.25,1.5);WR.proj.splice(i,1);continue}
   q.x=nx;q.y=ny;let gone=false;
-  for(const e of game.dungeon.enemies.slice()){if(q.hit.has(e)||e.hp<=0)continue;const dx=e.x-q.x,dy=e.y-q.y,r=e.boss?20:11;if(dx*dx+dy*dy<r*r){q.hit.add(e);wsProjHit(q,e);if(q.pierce--<=0){gone=true;break}}}
+  for(const e of game.dungeon.enemies.slice()){if(q.hit.has(e)||e.hp<=0||q.o?.loan&&!e.runner||lineProtected(e,d))continue;const dx=e.x-q.x,dy=e.y-q.y,r=e.boss?20:11;if(dx*dx+dy*dy<r*r){q.hit.add(e);wsProjHit(q,e);if(q.pierce--<=0){gone=true;break}}}
   if(gone)WR.proj.splice(i,1)}}
 /* ---- deploy / recall ---- */
 function wsTurretAt(x,y,r){const d=wsRT();return d&&d.wsTurrets.find(t=>Math.hypot(t.x-x,t.y-y)<r)}
 function wsDeploy(id){
- const d=wsRT(),p=game.player,st=wsState(),o=st.turrets[id];if(!d||!o)return;
- const ex=d.wsTurrets.find(t=>t.id===id);if(ex)return;
+ const d=wsRT(),p=game.player,st=lineLoadout(),o=st.turrets[id];if(!d||!o)return;
+ const ex=d.wsTurrets.find(t=>t.id===id&&(!o.loan||t.loan));if(ex&&!(ex.wrecked&&o.loan))return;
  let fx=p.faceX||0,fy=p.faceY||1;const l=Math.hypot(fx,fy)||1;fx/=l;fy/=l;let x=p.x+fx*30,y=p.y+fy*30;
  if(isWall(x,y)||wsTurretAt(x,y,20)){x=p.x;y=p.y;if(isWall(x,y)||wsTurretAt(x,y,16)){addLog("No room to deploy a turret here.");return}}
- const S=wsStats(id,o.level,o.mods);d.wsTurrets.push({id,x,y,hp:S.hp,maxHp:S.hp,cd:.5,face:"down",shots:0,flash:0,hurt:0,wrecked:false,ph:Math.random()*6});
+ if(o.loan&&lineDistance({x,y},d.crossing.mid)>84){addLog("The loan nest stays at the passage.");return}
+ if(ex)d.wsTurrets.splice(d.wsTurrets.indexOf(ex),1);const S=wsStats(id,o.level,o.mods);d.wsTurrets.push({id,x,y,loan:!!o.loan,hp:S.hp,maxHp:S.hp,cd:.5,face:"down",shots:0,flash:0,hurt:0,wrecked:false,ph:Math.random()*6});
  spawnRing(x,y,24,WS_NEON[o.level-1].c,.5);wsSparks(x,y,WS_NEON[o.level-1].c,16,110,.6,2.2);wsSmoke(x,y,5,"#d8d2cc");try{playSfx("equip",.55,.9);forgeClink(0,x,y,1)}catch(e){}
  addLog(`${WS_TUR[id].name} (${WS_LV[o.level-1].n}) deployed.`)}
 function wsRecall(t){const d=wsRT();if(!d)return;const i=d.wsTurrets.indexOf(t);if(i<0)return;if(t.wrecked){addLog("That turret is wrecked. It will be repaired on the next floor.");return}d.wsTurrets.splice(i,1);wsSparks(t.x,t.y,"#9fe6ff",12,90,.5,2);addLog(`${WS_TUR[t.id].name} recalled to the Turret Bay.`)}
-function wsTurretInteract(pt){const d=wsRT();if(!d||!d.wsTurrets.length)return false;const p=game.player,t=d.wsTurrets.find(t=>Math.hypot(t.x-p.x,t.y-p.y)<34);if(!t)return false;wsRecall(t);return true}
+function wsTurretInteract(pt){const d=wsRT();if(!d||!d.wsTurrets.length)return false;const p=game.player,t=d.wsTurrets.find(t=>(!d.crossing||!t.wrecked)&&Math.hypot(t.x-p.x,t.y-p.y)<34);if(!t)return false;wsRecall(t);return true}
 /* ---- Turret Bay overlay (T) ---- */
 function wsToggleBay(){
  if(!game||!game.player||gameOver)return;if(WR.bayOpen){wsCloseBay();return}
  if(modalOpen||paused||WS.open||titleOpen)return;wsOpenBay()}
 function wsOpenBay(){
  if(!WR.el){const el=document.createElement("div");el.className="wsb";el.id="wsBay";el.innerHTML=`<div class="wsb-box"><header><b>Turret Bay</b><button data-x="1">✕</button></header><div class="wsb-list" id="wsbList"></div><footer><kbd>T</kbd>/<kbd>Esc</kbd> close · <kbd>E</kbd> beside a turret to recall it</footer></div>`;document.body.appendChild(el);WR.el=el;
-  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.x){wsCloseBay();return}const id=b.dataset.id;if(b.dataset.a==="dep")wsDeploy(id);else if(b.dataset.a==="rec"){const d=wsRT(),t=d&&d.wsTurrets.find(t=>t.id===id);if(t)wsRecall(t)}wsBayRender()});
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.x){wsCloseBay();return}const id=b.dataset.id;if(b.dataset.a==="dep")wsDeploy(id);else if(b.dataset.a==="rec"){const d=wsRT(),t=d&&d.wsTurrets.find(t=>t.id===id&&!t.wrecked);if(t)wsRecall(t)}wsBayRender()});
   document.addEventListener("keydown",e=>{if(!WR.bayOpen)return;e.stopImmediatePropagation();if(e.code==="Escape"||e.code==="KeyT"){e.preventDefault();wsCloseBay()}},true);
   document.addEventListener("keyup",e=>{if(WR.bayOpen)e.stopImmediatePropagation()},true)}
  WR.bayOpen=true;modalOpen=true;paused=true;renderDirty=true;frameAccumulator=0;try{updateFootstepSfx(true);updateAbilityHUD(true)}catch(e){}
  wsBayRender();WR.el.classList.add("show")}
 function wsCloseBay(){if(!WR.bayOpen)return;WR.bayOpen=false;WR.el.classList.remove("show");for(const k in keys)keys[k]=false;modalOpen=false;if(!gameOver)paused=false;renderDirty=true;frameAccumulator=0;try{updateAbilityHUD(true)}catch(e){}canvas.focus()}
 function wsBayRender(){
- const st=wsState(),d=wsRT(),own=WS_TUR_ORDER.filter(i=>st.turrets[i]),f={dmg:v=>Math.round(v),rate:v=>v.toFixed(1)+"/s",range:v=>(v/TILE).toFixed(1)+" tiles"};
- $("wsbList").innerHTML=own.length?own.map(id=>{const o=st.turrets[id],S=wsStats(id,o.level,o.mods),t=d&&d.wsTurrets.find(x=>x.id===id),nc=WS_NEON[o.level-1].c;
-  return `<div class="wsb-row" style="--nc:${nc}"><div class="wsb-spr">${wsSprHtml(id,o.level)}</div><div class="wsb-info"><b>${WS_TUR[id].name}</b><span class="tw-neon" style="--nc:${nc}">${WS_LV[o.level-1].n} · ${WS_LV[o.level-1].t}</span><em>DMG ${f.dmg(S.dmg)} · ${f.rate(S.rate)} · ${f.range(S.range)} · Hull ${Math.round(t?t.hp:S.hp)}/${Math.round(S.hp)}</em><small>${WS_FN[id][o.level-1]}</small></div><div class="wsb-act">${t?(t.wrecked?`<span class="wsb-bad">Wrecked until next floor</span>`:`<button data-a="rec" data-id="${id}">Recall</button>`):`<button class="go" data-a="dep" data-id="${id}">Deploy</button>`}</div></div>`}).join(""):`<div class="wsb-empty">No turrets yet.<br>Visit Rikket's Turret Workshop (once per biome) to buy some.</div>`}
+ const st=lineLoadout(),d=wsRT(),own=WS_TUR_ORDER.filter(i=>st.turrets[i]),f={dmg:v=>Math.round(v),rate:v=>v.toFixed(1)+"/s",range:v=>(v/TILE).toFixed(1)+" tiles"};
+ $("wsbList").innerHTML=own.length?own.map(id=>{const o=st.turrets[id],S=wsStats(id,o.level,o.mods),t=d&&d.wsTurrets.find(x=>x.id===id&&!(o.loan&&x.wrecked)),nc=WS_NEON[o.level-1].c;
+  return `<div class="wsb-row" style="--nc:${nc}"><div class="wsb-spr">${wsSprHtml(id,o.level)}</div><div class="wsb-info"><b>${WS_TUR[id].name}${o.loan?" · loan":""}</b><span class="tw-neon" style="--nc:${nc}">${WS_LV[o.level-1].n} · ${WS_LV[o.level-1].t}</span><em>DMG ${f.dmg(S.dmg)} · ${f.rate(S.rate)} · ${f.range(S.range)} · Hull ${Math.round(t?t.hp:S.hp)}/${Math.round(S.hp)}</em><small>${WS_FN[id][o.level-1]}</small></div><div class="wsb-act">${t?(t.wrecked?`<span class="wsb-bad">Wrecked until next floor</span>`:`<button data-a="rec" data-id="${id}">Recall</button>`):`<button class="go" data-a="dep" data-id="${id}">Deploy</button>`}</div></div>`}).join(""):`<div class="wsb-empty">No turrets yet.<br>Visit Rikket's Turret Workshop (once per biome) to buy some.</div>`}
 /* ---- drawing ---- */
 function wsDrawTurrets(d,camX,camY,visible){
  const ts=d.wsTurrets;if(!ts||!ts.length)return;const now=performance.now();
- for(const t of ts){const c=cellAt(t.x,t.y);if(!visible(c.x,c.y))continue;const st=game.player.turretWorkshop,o=st&&st.turrets[t.id];if(!o)continue;const lv=o.level,nc=WS_NEON[lv-1].c,S=WS_SPR[t.id],img=WS_SPR_IMG[t.id];if(!img.complete||!img.naturalWidth)continue;
+ for(const t of ts){const c=cellAt(t.x,t.y);if(!visible(c.x,c.y))continue;const st=t.loan?lineLoadout():game.player.turretWorkshop,o=st&&st.turrets[t.id];if(!o)continue;const lv=o.level,nc=WS_NEON[lv-1].c,S=WS_SPR[t.id],img=WS_SPR_IMG[t.id];if(!img.complete||!img.naturalWidth)continue;
   const sx=t.x-camX,sy=t.y-camY,H=46,W=H*S.fw/S.fh,idx=S.n>1?WR_DIR[t.face]||0:0,pul=.55+.25*Math.sin(now/260+t.ph);
   ctx.save();ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(sx,sy+9,17,6,0,0,6.283);ctx.fill();
   if(!t.wrecked){ctx.globalCompositeOperation="lighter";ctx.strokeStyle=nc;ctx.globalAlpha=pul;ctx.lineWidth=lv>=3?2.2:1.5;ctx.beginPath();ctx.ellipse(sx,sy+8,18,6.5,0,0,6.283);ctx.stroke();if(lv>=3){ctx.globalAlpha=pul*.6;ctx.beginPath();ctx.ellipse(sx,sy+8,22,8,0,0,6.283);ctx.stroke()}
@@ -13016,7 +13108,7 @@ NPC_PROMPT.workshop={text:"E · Enter",color:"#f2a23a",lift:44};
    dt*=game.hitStopScale||.35;
   }
   updateDungeon(dt,realDt);
-  if(abilityGameplayActive())wsUpdate(dt);
+  if(abilityGameplayActive()){wsUpdate(dt);lineUpdate(game.dungeon,dt)}
  };
 }
 
@@ -13030,11 +13122,19 @@ const STORY_CHAPTERS=[
  {floor:21,name:"The Last Witness",boss:"void-warden",goal:"Reach the threshold, face the Void Warden, and speak to Eldrin about the final page."}
 ];
 const STORY_PEOPLE={
+ morgwen:{name:"Morgwen",role:"Witch",style:"Blunt · Attentive",known:"Her medicines carry a second label for whoever sits beside the patient."},
+ rikket:{name:"Rikket Geargrin",role:"Scrapwright",style:"Inventive · Exacting",known:"He can quote the price of every part in a post. Ask about the crew and he reaches for his tally."},
  mira:{name:"Mira",role:"Quartermaster",sprite:"merchant",style:"Pragmatic · Protective",known:"A former evacuation quartermaster. She marks every piece of equipment with the name of its last owner."},
  eldrin:{name:"Eldrin",role:"Archivist",sprite:"archivist",style:"Precise · Guarded",known:"The keeper of Vael’s burial registers. He follows the Lift between landings."}
 };
 const STORY_STATS=["trust","loyalty","affection","respect","fear","resentment"];
 const STORY_QUESTS={
+ dose:{name:"The Unwritten Dose",kind:"Character",icon:"patientReply",
+  steps:{bell:"Find the bell ledger on floor 6.",slate:"Find the slate from Bed Six on floor 7.",interview:"Bring the slate to Morgwen’s cauldron on floor 8.",phial:"Find the sealed phial on floor 9. Compare the two voices.",case:"After defeating the Matriarch, open the field case on floor 10."},
+  outcomes:{treated:"Senn tried the dose. She can sing again but cannot place the memory. The sample is gone.",sealed:"The failed batch went to the hearing intact. Senn gives her account in writing.",refused:"You left the warning labels with Morgwen.",left:"The ward closed before you returned the warning."}},
+ line:{name:"A Safe Line of Fire",kind:"Character",icon:"casting",
+  steps:{post:"Find the old counter at the striped passage on this floor.",deploy:"Deploy a turret near the stripes with T. Signal the first crossing.",rules:"At the passage, choose a firing rule for the last shift.",hold:"Deploy near the passage and signal the last crossing."},
+  outcomes:{heard:"The shift crossed. Pell signed the watch book in person.",silent:"The shift crossed. Pell withheld her name after fire reached the shelter or the line buckled twice.",lost:"The alarm forced the shift back into the mine.",left:"The lift left before the shift crossed.",refused:"You declined the watch."}},
  whispers:{name:"The Whispers Beneath",kind:"Main",
   steps:{stone:"Inspect the witness stone on floor 2.",descend:"Use the Lift Sigil to follow the ferry orders to floor 3.",dispatch:"Find the evacuation dispatch among the burial niches.",compare:"Follow the second signature to floor 4.",testimony:"Compare the clerk’s two accounts on floor 4.",seekKing:"Take the Lift to the throne room.",regent:"Defeat the Bone Regent to recover the King’s final order.",verdict:"Read the King’s final order or speak to Eldrin before leaving."},
   outcomes:{public:"The names went into the public record. The ferrymen answered with an offer of relief in the Grotto.",sealed:"Eldrin sealed the names in the ward parcel. A witness can still decide whether to reclaim them.",witnessed:"Mira and Eldrin signed together. A witness now has the right to amend the roll. They have arranged supplies at the first ward.",deferred:"You left the order with the King. No one carried the ferry roll into the Grotto."}},
@@ -13053,6 +13153,36 @@ const STORY_QUESTS={
  counterfoil:{name:"The Other Side of the Page",kind:"Hidden",steps:{ask:"Ask Eldrin who signed the original receipt."},outcomes:{witness:"Recovered the counterfoil bearing your own signature.",left:"You left the receipt with Eldrin."}}
 };
 const STORY_RECORDS={
+ dosePromise:{npc:"morgwen",kind:"promise",stats:{trust:5},text:"You promised to check the patient’s own instructions before a dose."},
+ doseAudit:{npc:"morgwen",kind:"promise",stats:{respect:5},text:"You promised to return the last sealed batch for examination."},
+ doseDecline:{npc:"morgwen",kind:"refusal",text:"You declined to carry the warning."},
+ bell:{npc:"morgwen",kind:"evidence",stats:{trust:4},text:"Isolde’s ward counted voices as recoveries. The column for withdrawals was cut away."},
+ slate:{npc:"morgwen",kind:"evidence",stats:{respect:5},text:"Senn asked for a question in writing. Two strokes across a line mean stop."},
+ doseAsk:{npc:"morgwen",kind:"consent",stats:{trust:10,respect:15},text:"You asked Senn to write a fresh instruction before the test."},
+ doseCopy:{npc:"morgwen",kind:"assumption",stats:{trust:-10,resentment:12},text:"You accepted a copied yes as permission. Morgwen stopped you."},
+ phial:{npc:"morgwen",kind:"evidence",text:"The sealed batch repeats Senn’s yes even with the listening tube closed."},
+ doseWritten:{npc:"morgwen",kind:"consent",stats:{respect:10,trust:6},text:"You checked Senn’s written limits at the field case."},
+ doseVoice:{npc:"morgwen",kind:"breach",stats:{trust:-15,resentment:16},text:"You trusted the recording and missed Senn’s stop mark."},
+ doseUsed:{npc:"morgwen",text:"Senn sang a cradle song. She remembers rocking a child she never had."},
+ doseSaved:{npc:"morgwen",stats:{respect:8},text:"Senn sent the unopened phial and a written correction to the college."},
+ doseKept:{npc:"morgwen",kind:"kept-promise",stats:{trust:12,loyalty:15},text:"You kept your word to Morgwen."},
+ doseBroken:{npc:"morgwen",kind:"broken-promise",stats:{resentment:15,trust:-12},text:"Morgwen crossed your promise off the label."},
+ linePromise:{npc:"rikket",kind:"promise",stats:{trust:6},text:"You promised Rikket to keep the shelter outside automatic fire."},
+ lineTrial:{npc:"rikket",kind:"agreement",stats:{respect:4},text:"You agreed to inspect the post before committing to a rule."},
+ lineDecline:{npc:"rikket",kind:"refusal",text:"You declined the shift at the crossing."},
+ linePost:{npc:"rikket",kind:"evidence",stats:{trust:5},text:"The watch ended at midnight. Rikket counted forty-one more shots."},
+ lineFirst:{npc:"rikket",kind:"watch",text:"The first cart cleared the crossing."},
+ lineLeak:{npc:"rikket",kind:"breach",text:"One runner slipped past the first cart."},
+ lineDouble:{npc:"rikket",kind:"breach",text:"Two runners slipped past the first cart."},
+ lineLimit:{npc:"rikket",kind:"boundary",stats:{respect:18,trust:6},text:"You kept the shelter cutoff for the last shift."},
+ lineOpen:{npc:"rikket",kind:"boundary",stats:{fear:15},text:"You let the machinery fire right up to the shelter."},
+ lineRisk:{npc:"rikket",kind:"breach",stats:{resentment:15,trust:-10},text:"Automatic fire reached Pell’s shelter."},
+ lineKept:{npc:"rikket",kind:"kept-promise",stats:{loyalty:15,trust:9},text:"Rikket witnessed you keep the agreed limit."},
+ lineBroken:{npc:"rikket",kind:"broken-promise",stats:{resentment:15,trust:-12},text:"You broke your promise to Rikket."},
+ lineHeard:{npc:"rikket",stats:{trust:12,respect:6},text:"Pell signed the register after the evacuation. She added the names of the night shift."},
+ lineSilent:{npc:"rikket",stats:{respect:-6},text:"The shift came through. Pell kept the witness book shut."},
+ lineLost:{npc:"rikket",stats:{trust:-6},text:"Pell rang the retreat bell. The watch had to turn back."},
+ lineLeft:{npc:"rikket",kind:"missed-watch",stats:{trust:-5},text:"You left Pell at the brake before the crossing was over."},
  witnessStone:{kind:"discovery",text:"Read the river guild’s two-witness rule on the stone."},
  dispatch:{kind:"discovery",text:"Recovered the evacuation dispatch with its forty-three unlisted passengers."},
  testimony:{kind:"discovery",text:"Found two contradictory accounts of the evacuation in Eldrin’s hand."},
@@ -13242,6 +13372,8 @@ const STORY_LEAVE={label:"Leave",next:closeModal};
 function storyTalk(id){
  const s=game.story,r=s.people[id];
  if(!r.met){r.met=true;storyCommit()}
+ if(id==="morgwen")return doseTalk();
+ if(id==="rikket")return lineTalk();
  const legacyRequest=s.legacyFirstSigil&&(!s.quests.firstSigil||s.quests.firstSigil.status==="active");
  if(whispersActive()&&(id==="mira"||!legacyRequest)){
   if(id==="mira")whispersTalkMira();
@@ -13359,7 +13491,7 @@ function storyJournal(){
  const s=game.story,chapter=STORY_CHAPTERS[s.chapter-1];
  const quests=Object.entries(s.quests).map(([id,q])=>{
   const def=STORY_QUESTS[id],description=q.status==="active"?def.steps[q.step]:def.outcomes[q.outcome];
-  return `<article><h3>${artTag("badge_"+artQuestKind(def.kind),"art-mini")}${def.name}</h3><small>${def.kind} · ${q.status}</small><p>${description}</p>${q.status==="active"?`<button data-track="${id}"></button>`:""}</article>`;
+  return `<article><h3>${artTag(def.icon||"badge_"+artQuestKind(def.kind),"art-mini")}${def.name}</h3><small>${def.kind} · ${q.status}</small><p>${description}</p>${q.status==="active"?`<button data-track="${id}"></button>`:""}</article>`;
  }).join("");
  const people=Object.entries(STORY_PEOPLE).filter(([id])=>s.people[id].met).map(([id,person])=>{
   const r=s.people[id];
@@ -13425,11 +13557,330 @@ function storyBossCleared(id){
  }
 }
 function storyBeforeDescent(){
+ sideLeaving();
  if(whispersActive())whispersLeaving();
  const s=game.story;
  if(game.floor!==1||s.completed.includes(1))return;
  storyQuest("descent","completed","lift");s.completed.push(1);
  for(const id of ["firstSigil","unfiled","counterfoil"])if(s.quests[id]?.status==="active")storyQuest(id,"failed","left");
+}
+
+// The Unfinished Stories. Choice records and inventory changes share storyModal's single commit.
+const DOSE_CLUES={
+ bell:{floor:6,depth:.34,name:"Bell ledger",art:"record_dispatch",next:"slate",
+  text:"At the foot of Isolde’s seal, a nurse has drawn six beds. Five have names. The sixth has a little bell. ‘Senn spoke at the second bell. Discharge approved.’ A narrow strip is missing from every page, just where a patient could withdraw."},
+ slate:{floor:7,depth:.62,name:"Bed Six · writing slate",art:"record_stone",next:"interview",
+  text:"On the back, a drawing of a woman hauling a bell rope. Under it, in chalk, ‘My jaw tires. Give me a slate. Two strokes through a line and you stop.’ The same two strokes cross the physician’s note, ‘Patient asks us to continue.’"},
+ phial:{floor:9,depth:.56,name:"The sealed phial",art:"patientReply",next:"case",
+  text:"The tube carries Senn’s voice. ‘Yes, please. I can stay another hour.’ Pinch the tube shut. ‘Yes, please. I can stay another hour.’ A tag inside the glass reads ‘Permission to sit for a portrait.’ Someone scraped the date off the outside."},
+ case:{floor:10,depth:.16,name:"Morgwen’s field case",art:"record_cache"}
+};
+function sideClue(d,n){
+ const id=game.story.quests.dose?.step,def=DOSE_CLUES[id];
+ if(def?.floor!==n)return;
+ const cell=narrativePlacement(d).cellAtDepth(def.depth);
+ if(cell)d.items.push({...cell,kind:"storyClue",storyId:id});
+}
+function sideMeet(id){
+ const r=game.story.people[id];
+ if(!r.met){r.met=true;storyCommit()}
+}
+function sideOffer(id){
+ const q=game.story.quests[id],def=STORY_QUESTS[id];
+ const detail=q?(q.status==="active"?def.steps[q.step]:"Afterword · "+def.outcomes[q.outcome]):
+  id==="dose"?"Ask why the second label faces the patient.":"Ask about the notches on the counter.";
+ return artTag(def.icon,"art-mini")+'<span><b>'+def.name+'</b><small>'+detail+'</small></span>';
+}
+function doseTalk(){
+ const q=game.story.quests.dose;
+ const say=(line,choices=[],label="The Unwritten Dose")=>storySay("morgwen",line,[...choices,{label:"Back to the cauldron",next:openWitch},STORY_LEAVE],label);
+ if(!q){
+  if(game.floor!==4)return openWitch();
+  const accept=(label,record)=>({label,record,effect:()=>storyQuest("dose","active","bell"),next:doseTalk});
+  return say("No, you can’t buy that one. Read the label facing the bed. ‘Ask again when the bell stops.’ Who taught me? Someone with very tidy handwriting. If you reach the quarantine bells on six, find the ledger. Look for Senn.",[
+   accept("I’ll check Senn’s wishes before any dose","dosePromise"),
+   accept("I’ll bring back the last batch intact","doseAudit"),
+   {label:"Refuse the errand",record:"doseDecline",effect:()=>storyQuest("dose","abandoned","refused"),next:openWitch}
+  ],"The warning labels");
+ }
+ if(q.step==="interview"){
+  const answer=(label,record)=>({label,record,effect:()=>storyQuest("dose","active","phial"),next:doseTalk});
+  return say("My teacher served Isolde. She steeped voices in the colony so the sick could speak on days they had no strength. The college got her recipes. I got the warnings. Senn rings bells at the upper hospice now. Listen through the root tube. Hear her say yes? What do I put on the chart?",[
+   answer("Send up a clean slate and ask Senn herself","doseAsk"),
+   answer("Enter the spoken yes as consent","doseCopy")
+  ],"The patient’s account");
+ }
+ if(q.step==="phial")return say((storyHas("doseCopy")?"Put the pen down. We don’t know when she said that. ":"You saw the scrape marks too. Good. ")+"I sent a slate up. She drew a cradle. Says she remembers a little girl, but she’s never had a child. Find the sealed phial on nine. Close the tube and listen again. I’ll send a field case to the heart of the colony.");
+ if(q.status==="active")return say("I’ve seen a man ask his own voice to be quiet so he could think. "+STORY_QUESTS.dose.steps[q.step]);
+ if(q.status!=="completed")return say(q.status==="failed"?"The bell stopped. I put the empty line back in the ledger. No one gets to fill it in for her.":"You told me plainly. I can work with that.");
+ const line=storyHas("doseVoice")?"She crossed it out twice. You were listening so hard for a yes that you missed her hand.":
+  storyHas("doseBroken")?"You promised me the glass. I understand why you broke it. I still needed it.":
+  storyHas("doseCopy")?"You nearly signed for her once. I noticed when you set the pen down.":
+  "I’ve put a slate beside every bed. The nurses grumble about chalk. Let them.";
+ say(line+" "+doseAccount(),[],storyHas("doseSaved")?"A correction in chalk":"The borrowed song");
+}
+function doseAccount(){
+ return storyHas("doseSaved")?"Senn writes, ‘I still lose my voice by noon. Today the college heard the bottle answer a question I hadn’t been asked. They let me finish in chalk.’":
+  storyHas("doseVoice")?"Senn writes, ‘The song kept going after I struck it out. I could hear the child breathing. I want my quiet back.’":
+  "Senn writes, ‘I sang the whole first verse. My hands remember rocking her. Whose little girl was she?’";
+}
+function doseRead(item){
+ const id=item.storyId,def=DOSE_CLUES[id],d=game.dungeon;
+ if(game.story.quests.dose?.step!==id||!d.items.includes(item))return;
+ if(def.next){
+  d.items.splice(d.items.indexOf(item),1);
+  storyRecord(id);storyQuest("dose","active",def.next);storyCommit();
+  return storyModal(def.name,artStoryItem(item,'<p>'+def.text+'</p>')+'<p class="story-label">'+STORY_QUESTS.dose.steps[def.next]+'</p>',[{label:"Continue",next:closeModal}]);
+ }
+ if(!game.story.completed.includes(3))return say(def.name,"The roots are still answering for Senn. Return after the Matriarch falls.");
+ const full=potEnsure(game.player).witchPotions.resist>=WITCH_CARRY_MAX;
+ const decide=(label,record,check)=>({label,record,effect:()=>{
+  const sealed=record==="doseSaved";
+  storyRecord(check);
+  storyRecord((storyHas("doseAudit")?sealed:check==="doseWritten")?"doseKept":"doseBroken");
+  storyQuest("dose","completed",sealed?"sealed":"treated");
+  d.items.splice(d.items.indexOf(item),1);
+  factionReward(full?{forgeShards:1}:{potion:"resist"});
+ },next:()=>storyModal("The Unwritten Dose",artStoryItem(item,"<p>"+doseAccount()+"</p>")+'<p class="story-label">Morgwen left you '+(full?'a Forge Shard for your full pack':'a Resistance Potion')+'. Speak to her on floor 12.</p>',[{label:"Continue",next:closeModal}])});
+ storyModal(def.name,artStoryItem(item,"<p>The colony falls silent. A slate slides down the hospice tube. ‘I want to sing at the naming. Try one verse if you can sit with me. Stop at two strokes. If you need the bottle for the hearing, I’ll write instead. — Senn’</p>")+
+  "<p>Morgwen is at Senn’s bedside. Send the batch up for a trial and the only sample will be spent. The voice may carry someone else’s memories. The old recording is already asking for more.</p>",[
+   decide("Follow the slate · try one verse and stop","doseUsed","doseWritten"),
+   decide("Keep the sample sealed for the hearing","doseSaved","doseWritten"),
+   decide("Trust the recorded yes · continue past the stop mark","doseUsed","doseVoice"),STORY_LEAVE]);
+}
+function sideAfterword(){
+ const q=game.story.quests,lines=[];
+ if(q.dose?.status==="completed")lines.push(["morgwen",doseAccount()]);
+ if(q.line?.outcome==="heard")lines.push(["rikket","Pell reads the night shift aloud. Rikket waits until she has finished before he closes the watch book."]);
+ if(q.line?.outcome==="silent")lines.push(["rikket","Pell brought the shift home. Where her signature should be, Rikket has drawn the shelter line."]);
+ if(q.line?.outcome==="lost")lines.push(["rikket","Rikket takes the late watch himself. The miners still use the longer way home."]);
+ return lines.map(([id,line])=>'<article class="art-journal-person">'+artPortrait(id)+'<div><h3>'+STORY_PEOPLE[id].name+'</h3><p>'+line+'</p></div></article>').join("");
+}
+function sideLeaving(){
+ const q=game.story.quests,due={bell:6,slate:7,interview:8,phial:9,case:10};
+ if(q.dose?.status==="active"&&game.floor>=due[q.dose.step]){
+  storyQuest("dose","failed","left");storyRecord("doseBroken");
+ }
+ if(q.line?.status==="active"){
+  if(storyHas("linePromise")&&!storyHas("lineKept"))storyRecord("lineBroken");
+  storyRecord("lineLeft");storyQuest("line","failed","left");
+ }
+}
+
+// Select a walkable straight run beside the workshop without carving through terrain.
+// Positions use the same reachable cells as the other narrative objects.
+function lineSite(d){
+ const door=d.npcs.find(n=>n.role==="workshop");
+ if(!door)return null;
+ const {queue}=narrativePlacement(d),free=new Set(queue.map(c=>cellKey(c.x,c.y)));
+ for(const c of [...d.npcs,...d.gates,...d.traps,d.exit])free.delete(cellKey(c.x,c.y));
+ let best=null,score=Infinity;
+ for(const c of queue){
+  const dist=Math.hypot(c.x-door.x,c.y-door.y);
+  if(dist>=score||dist<2)continue;
+  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   let n=0;
+   while(n<=8&&free.has(cellKey(c.x+dx*n,c.y+dy*n)))n++;
+   const cost=dist+(9-n)*5;
+   if(n>=6&&cost<score){
+    best={x:(c.x+.5)*TILE,y:(c.y+.5)*TILE,dx,dy,length:(n-1)*TILE};
+    score=cost;
+   }
+  }
+ }
+ return best;
+}
+function linePrepare(d){
+ if(!d.lineSite)d.lineSite=lineSite(d);
+ if(!d.lineSite)return;
+ const site=d.lineSite;
+ d.crossing={...site,breaches:storyHas("lineDouble")?2:storyHas("lineLeak")?1:0,
+  mid:{x:site.x+site.dx*site.length/2,y:site.y+site.dy*site.length/2}};
+}
+function lineFromWorkshop(){
+ twClose(true);
+ cancelAnimationFrame(WS.raf);
+ WS.open=false;WS.el.classList.remove("show","vis");WS.keys={};
+ for(const k in keys)keys[k]=false;
+ paused=modalOpen=false;
+ storyTalk("rikket");
+}
+function lineTalk(){
+ const q=game.story.quests.line,d=game.dungeon;
+ const say=(line,choices=[],label="A Safe Line of Fire")=>storySay("rikket",line,[...choices,{label:"Return to the workshop",next:()=>{closeModal();enterWorkshop();openTW()}},STORY_LEAVE],label);
+ if(!q){
+  if(!d.lineSite)return;
+  const take=(label,record)=>({label,record,effect:()=>{storyQuest("line","active","post");linePrepare(d)},next:lineTalk});
+  return say("Brass counter. Never misses a shot. I wish it had. The Deepwardens are bringing two shifts out of the Ember Forge. Pell’s walking last, same as at my old post. She wants someone at the cutoff this time.",[
+   take("Promise to keep automatic fire outside the shelter","linePromise"),
+   take("Take the watch · inspect the limits first","lineTrial"),
+   {label:"Decline the watch",record:"lineDecline",effect:()=>storyQuest("line","abandoned","refused"),next:closeModal}
+  ],"The tally on the bench");
+ }
+ if(q.status==="active")return say("Follow the brass marker outside. That strip of paint is all the roof the last cart has. Clear the passage before you ring. "+STORY_QUESTS.line.steps[q.step]+" If your bay is empty, take my loan nest.",[{label:"Go outside",next:closeModal}]);
+ const lines={heard:"Pell made me read every name back to her. Then she signed. I’ve never been so glad to be corrected on my spelling.",
+ silent:storyHas("lineRisk")?"She heard the nest behind her. Brought every last one out. Wouldn’t take my pen.":"Two runners got in. Pell kept both hands on the brake. She won’t swear that crossing is safe.",
+ lost:"Three bells for retreat. Back down the shaft they went. I could hear them counting each other all the way down.",
+ left:"The lift beat you to it. Pell waited by the brake until the lamps went out.",
+ refused:"Still selling rivets. Still counting them, too."};
+ const memory=storyHas("lineBroken")?"You gave me your word about the paint. I’d told her she could rely on that. ":
+  storyHas("lineKept")?"You kept the cutoff. I’ve put it on the drawing in ink. ":
+  storyHas("lineOpen")?"You took the stop off. I kept a hand on the bell. ":"";
+ say(memory+lines[q.outcome],[],"After the crossing");
+}
+function lineGreeting(){
+ const q=game.story.quests.line;
+ if(!q||game.floor%2===0)return wsPick(WS_SAY.greet);
+ if(q.status==="active")return "Mind the amber paint. Pell’s counting on us.";
+ if(q.outcome==="heard")return "Pell’s signature is on the wall. First thing I see when I light the forge.";
+ if(q.outcome==="silent")return "I put a latch on the brake. You can reach it from the cart now.";
+ return "I still keep the counter. Even on a quiet watch.";
+}
+const lineDistance=(point,site)=>Math.hypot(point.x-site.x,point.y-site.y);
+function linePosted(d){
+ return d.wsTurrets?.some(t=>!t.wrecked&&lineDistance(t,d.crossing.mid)<=84);
+}
+// The bay sees the loan only when no working design remains. It never enters the workshop inventory.
+const LOAN_NEST={turrets:{rivet:{level:1,mods:[],loan:true}}};
+function lineLoadout(){
+ const st=wsState(),d=game.dungeon;
+ if(!d.crossing)return st;
+ const owned=Object.keys(st.turrets);
+ if(owned.some(id=>!d.wsTurrets?.some(t=>t.id===id&&t.wrecked)))return st;
+ // Existing wrecks stay on this floor until normal repairs.
+ return LOAN_NEST;
+}
+function lineInspect(){
+ const d=game.dungeon,m=d.crossing,q=game.story.quests.line;
+ if(!m||m.wave||!abilityGameplayActive())return;
+ if(lineDistance(game.player,m.mid)>100){addLog("Move closer to the striped passage.");return}
+ if(q.step==="post"){
+  storyModal("The abandoned post",'<div class="art-object-description">'+artTag("casting","art-object-icon")+'<p>The Deepwarden crew deserted at midnight. The last forty-one notches are in Rikket’s hand. A slip from Pell is wedged under the counter. “I went back for my brother’s coat. It was still firing at the sleeves.”</p></div><p>Amber stripes mark the shelter. Runners approach from the red end. Deploy near the middle with T or Bay, then return to Signal. Three breaches force a retreat. Two cost Pell’s testimony.</p>',[
+   {label:"Set the cutoff · prepare the first cart",record:"linePost",effect:()=>storyQuest("line","active","deploy"),next:closeModal},STORY_LEAVE]);
+  return;
+ }
+ if(q.step==="rules"){
+  const rule=(label,record)=>({label,record,effect:()=>{
+   storyQuest("line","active","hold");
+   if(record==="lineOpen"&&storyHas("linePromise"))storyRecord("lineBroken");
+  },next:closeModal});
+  storySay("rikket","First cart’s clear. Pell’s coming through with the slow walkers. Keep the cutoff and you’ll have to catch anything inside the stripes yourself. Lift it and I can run the feed half as fast again. One hit in her shelter and she won’t sign. "+(storyHas("linePromise")?"Remember what we promised her.":""),[
+   rule("Keep the cutoff · defend the shelter yourself","lineLimit"),
+   rule("Override · faster fire, risk Pell’s testimony","lineOpen"),STORY_LEAVE
+  ],"Last shift · "+m.breaches+" of 3 breaches");
+  return;
+ }
+ if(!linePosted(d)){addLog("Deploy a turret near the middle of the passage first.");wsToggleBay();return}
+ const last=q.step==="hold";
+ storyModal(last?"Last crossing":"First crossing","<p>Hold for 12 seconds. Stop runners before they reach the brass gate. "+(storyHas("lineOpen")?"Automatic fire can now enter the shelter.":"Your turrets stop at the amber stripes.")+"</p><p>Three breaches across both crossings force a retreat. Stay within ten tiles of the passage. Reloading restarts this cart at preparation.</p>",[
+  {label:"Ring the bell · start crossing",next:()=>{
+   closeModal();m.wave=last?2:1;m.time=0;m.sent=0;m.open=storyHas("lineOpen");
+   playSfx("equip",.55);
+  }},STORY_LEAVE]);
+}
+function lineFinish(d,m,failed){
+ d.enemies=d.enemies.filter(e=>!e.runner);
+ if(!failed&&m.wave===1){
+  m.wave=0;
+  storyRecord("lineFirst");
+  if(m.breaches)storyRecord(m.breaches===1?"lineLeak":"lineDouble");
+  storyQuest("line","active","rules");storyCommit();
+  return;
+ }
+ const heard=!failed&&m.breaches<2&&!storyHas("lineRisk");
+ if(!m.open&&storyHas("linePromise"))storyRecord("lineKept");
+ const outcome=failed?"lost":heard?"heard":"silent";
+ if(storyQuest("line",failed?"failed":"completed",outcome)){
+  storyRecord(failed?"lineLost":heard?"lineHeard":"lineSilent");
+  if(!failed){factionReward({forgeShards:2});addLog("Rikket’s salvage · +2 Forge Shards")}
+ }
+ d.wsTurrets=d.wsTurrets.filter(t=>!t.loan);
+ delete d.crossing;
+ storyCommit();lineTalk();
+}
+function lineAdvance(e,d,dt){
+ const m=d.crossing;
+ const dist=lineDistance(e,m);
+ if(dist<13){
+  d.enemies.splice(d.enemies.indexOf(e),1);m.breaches++;
+  spawnText(m.x,m.y-20,"Breach "+m.breaches+"/3","#ff9162");
+  return;
+ }
+ moveEntity(e,(m.x-e.x)/dist*e.speed*dt,(m.y-e.y)/dist*e.speed*dt);
+}
+function lineUpdate(d,dt){
+ const m=d.crossing;
+ if(!m?.wave)return;
+ m.time+=dt;
+ if(m.breaches>=3||lineDistance(game.player,m.mid)>TILE*10){lineFinish(d,m,true);return}
+ if(m.time>=12){lineFinish(d,m,false);return}
+ const schedule=m.wave===1?[0,2.8,5.3,7.4]:[0,1.45,3.5,4.6,6.6,7.45];
+ if(m.time>=schedule[m.sent]){
+  const i=m.sent++,kind=i%2?"goblin":"skeleton";
+  const cell=cellAt(m.x+m.dx*m.length,m.y+m.dy*m.length);
+  const e=makeEnemy(kind,cell.x,cell.y,game.floor,RNG(d.seed+i));
+  // Runners race for the gate. Use ordinary hit, slow, stun and death handling.
+  const hp=m.wave===1?42:58;
+  Object.assign(e,{runner:true,name:"Post runner",hp,maxHp:hp,speed:m.length/4,alert:true});
+  d.enemies.push(e);
+ }
+}
+function lineDraw(d,cx,cy,visible){
+ const m=d.crossing;
+ if(!m)return;
+ ctx.save();
+ ctx.translate(m.x-cx,m.y-cy);ctx.rotate(Math.atan2(m.dy,m.dx));
+ for(let i=0;i<=m.length;i+=TILE){
+  const c=cellAt(m.x+m.dx*i,m.y+m.dy*i);
+  if(!visible(c.x,c.y))continue;
+  ctx.fillStyle="#241916aa";ctx.fillRect(i-12,-11,24,22);
+  ctx.fillStyle=i<54?"#ffc262":"#b67d47";
+  for(const side of [-10,8])ctx.fillRect(i-11,side,22,2);
+  if(i<54){for(let x=i-9;x<i+12;x+=7)ctx.fillRect(x,-7,3,14)}
+  else{
+   ctx.strokeStyle=i===m.length?"#ff7462":"#ebbd83";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(i+4,-5);ctx.lineTo(i-3,0);ctx.lineTo(i+4,5);ctx.stroke();
+  }
+ }
+ ctx.restore();
+ const cart=DECOR_IMG.ef_cart;
+ if(cart){
+  const offset=m.wave?48*(1-m.time/12):48,x=m.x+m.dx*offset,y=m.y+m.dy*offset;
+  const cell=cellAt(x,y),w=Math.round(cart.width/cart.height*21);
+  if(visible(cell.x,cell.y))ctx.drawImage(cart,Math.round(x-cx-w/2),Math.round(y-cy-15),w,21);
+ }
+ const c=cellAt(m.x,m.y);
+ if(visible(c.x,c.y))drawWorldArt("faction_ward",m.x-cx,m.y-cy-8,32);
+}
+const lineBar=document.createElement("aside");
+lineBar.id="lineBar";lineBar.hidden=true;
+lineBar.innerHTML='<div><b></b><progress aria-label="Evacuation" max="24"></progress></div><button>Bay · T</button><button></button>';
+document.body.appendChild(lineBar);
+const [lineBay,lineSignal]=lineBar.querySelectorAll("button");
+lineBay.onclick=()=>{if(abilityGameplayActive())wsToggleBay()};
+lineSignal.onclick=lineInspect;
+lineSignal.title="Passage command (Y)";
+function lineHUD(){
+ const m=game?.dungeon?.crossing;
+ const show=!!m&&abilityGameplayActive();
+ if(!show){if(!lineBar.hidden)lineBar.hidden=true;return}
+ const step=game.story.quests.line.step,p=game.player,dx=m.mid.x-p.x,dy=m.mid.y-p.y;
+ const near=Math.hypot(dx,dy)<=100;
+ const direction=(Math.abs(dx)>12?(dx<0?"←":"→")+Math.round(Math.abs(dx)/TILE)+" ":"")+(Math.abs(dy)>12?(dy<0?"↑":"↓")+Math.round(Math.abs(dy)/TILE):"");
+ const label=m.wave?"Cart "+m.wave+" · "+Math.ceil(12-m.time)+"s · "+m.breaches+"/3 breaches":
+  !near?"Passage "+direction:step==="post"?"Inspect the counter":step==="rules"?"Choose the cutoff":!linePosted(game.dungeon)?"Deploy at the stripes":step==="hold"?"Last cart ready":"First cart ready";
+ if(lineBar.hidden)lineBar.hidden=false;
+ const title=lineBar.querySelector("b");
+ if(title.textContent!==label)title.textContent=label;
+ const action=step==="post"?"Inspect":step==="rules"?"Rules":"Signal";
+ if(lineSignal.textContent!==action+" · Y")lineSignal.textContent=action+" · Y";
+ const disabled=!!m.wave||!near;
+ if(lineSignal.disabled!==disabled)lineSignal.disabled=disabled;
+ const progress=lineBar.querySelector("progress"),value=(step==="rules"||step==="hold"?12:0)+(m.wave?Math.floor(m.time*10)/10:0);
+ if(progress.value!==value)progress.value=value;
+}
+function lineProtected(e,d){
+ return e.runner&&!d.crossing.open&&lineDistance(e,d.crossing)<60;
 }
 
 /* Chapter 2 · The Whispers Beneath */
@@ -13509,7 +13960,7 @@ function narrativePlacement(d){
    .sort((a,b)=>Math.hypot(a.x-wanted.x,a.y-wanted.y)-Math.hypot(b.x-wanted.x,b.y-wanted.y));
   return cells.find(cell=>canPlace(cell,1.45))||cells.find(cell=>canPlace(cell,1));
  };
- return {occupied,canPlace,cellAtDepth,nearest};
+ return {queue,occupied,canPlace,cellAtDepth,nearest};
 }
 function whispersLayout(d,floor){
  const clues=Object.entries(WHISPERS_CLUES).filter(([id,def])=>def.floor===floor&&whispersAllowed(id)&&!d.items.some(item=>item.storyId===id));
@@ -13916,6 +14367,8 @@ function factionTalk(id,atSite=true){
   q.evidence.length===2?def.conflict:
   q.evidence.length===1?`You brought the ${def.evidence[q.evidence[0]].name.toLowerCase()}. We still need the other account before we can decide what to do.`:def.request;
  if(id==="free"&&storyRemembers("mira","dispatchBetrayed"))line+=" Mira asked that her records stay with her.";
+ if(id==="veil"&&game.story.quests.dose?.status==="completed")line+=storyHas("doseSaved")?" Senn’s phial is our first exhibit. The patient’s refusal must travel with the recipe.":" We have Senn’s account, but no batch left to examine. Keep the refusal with the draft.";
+ if(id==="wardens"&&game.story.quests.line?.outcome)line+=storyHas("lineHeard")?" Pell signed for the night shift. We’ll enter every name.":" Pell gave us no signature. Leave her line blank.";
  if(activeSite&&q.status==="unmet"){
   if(!blocked)choices.push(factionChoice(personal&&(hostile||rivalOath)?"Accept Mira’s private commission":"Accept · "+def.quest,()=>{
    if(!factionEvent(id+".accept",{[id]:8}))return false;
@@ -14118,6 +14571,8 @@ const CINE_BOSS={
  "void-warden":{effect:"void",note:66,motion:"rift",opening:"Footsteps answer from the threshold. The Warden draws his blade before the echo fades.",fall:"The echo stops. For the first time, the knight and his shadow kneel together.",phase:"The Warden’s Final Watch"}
 };
 const CINE_STORY={
+ "meet.morgwen":{title:"Morgwen’s warning",color:"#b4dc97",effect:"spores",note:165,shots:[{duration:2,caption:"The second label faces the bed. Ask again when the bell stops.",zoom:1.15,offset:[0,0]}]},
+ "meet.rikket":{title:"The Scrapwright’s tally",color:"#ffbe72",effect:"embers",note:147,shots:[{duration:2,caption:"Rikket turns the brass counter over. There are notches on the back.",zoom:1.15,offset:[0,0]}]},
  opening:{title:"The First Burial",color:"#e3bc83",effect:"dust",note:62,shots:[
   {duration:1.4,caption:"Vael lowered its dead through these halls. Their names stayed behind in the stone.",zoom:1.35,offset:[-32,-25]},
   {duration:1.6,caption:"Now the names answer from below. The corruption has learned the sound of a living voice.",zoom:1.48,offset:[16,-8]},
@@ -14955,7 +15410,7 @@ function depthsEpilogue(person=null){
  const title=person?actors[person]+" · Epilogue":"Epilogue · "+effect.heading;
  const actor=(key,body)=>`<div class="art-journal-person">${artPortrait(key,key==="lysa"?(outcome.survivor==="safe"?"happy":"sad"):"neutral")}<div><h3>${actors[key]||"Lysa"}</h3><p>${body}</p></div></div>`;
  const body=person?actor(person,outcome[person]):`<article>${actor("mira",outcome.mira)}</article><article>${actor("eldrin",outcome.eldrin)}</article><article>${outcome.survivor==="waiting"?`<p>${witness}</p>`:actor("lysa",witness)}</article>${politics?"<h3>Political aftermath</h3><ul>"+politics+"</ul>":""}`;
- storyModal(title,`<div class="story-journal story-scene">${body}</div>`,[STORY_LEAVE]);
+ storyModal(title,`<div class="story-journal story-scene">${body}${person?"":sideAfterword()}</div>`,[STORY_LEAVE]);
  cinematicAttach("epilogue."+id,{actor:game.player});
 }
 function depthsPostGame(){
@@ -15453,7 +15908,7 @@ function gearArt(item){
  return SPR[key]||null;
 }
 function worldStoryArt(item){
- if(item.kind==="storyClue")return STORY_OBJECT_ART[item.storyId];
+ if(item.kind==="storyClue")return DOSE_CLUES[item.storyId]?.art||STORY_OBJECT_ART[item.storyId];
  if(item.kind==="factionEvidence")return "faction_evidence";
  if(item.kind==="factionSupply")return item.key==="ward"?"faction_ward":"faction_supply";
  if(item.kind!=="depthsClue")return null;
@@ -15467,6 +15922,7 @@ function artStoryItem(item,text){
 }
 function artPortraitKey(id,mood="neutral"){return "portrait_"+id+"_"+mood}
 function artPortrait(id,mood="neutral"){
+ if(id==="morgwen"||id==="rikket")return `<img class="story-portrait art-portrait service-face" src="${id==="morgwen"?WITCH_PORTRAIT:WS_ART.bust}" alt="${STORY_PEOPLE[id].name}">`;
  const sprite=STORY_PEOPLE[id]?.sprite;
  const custom=sprite&&USERSPR[sprite]&&SPR[sprite];
  return custom?`<img class="story-portrait art-portrait" src="${custom.src}" alt="">`:
@@ -15496,6 +15952,7 @@ function artQuestKind(kind){
 }
 function cinematicArt(id){
  const [kind,key]=id.split(".");
+ if(kind==="meet"&&(key==="morgwen"||key==="rikket"))return key==="morgwen"?"patientReply":"casting";
  if(kind==="opening")return "panel_chapter1";
  if(kind==="chapter2")return "panel_chapter2";
  if(kind==="counterfoil"||kind==="kingOrder")return "panel_bone-regent";

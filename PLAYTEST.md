@@ -63,6 +63,16 @@ Timed world events keep their objectives, counts and final elite slots. Special 
 
 Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The isolated cloud runner used `CHROMIUM_NO_SANDBOX=1` because its Chromium sandbox helper was unavailable. Use standard sandboxed Chromium on normal installations.
 
+### The Unfinished Stories
+
+The full Chromium suite passed all 108 tests with `node --test tests/combat.test.mjs`. The new paths use the story fixtures to reach the relevant floors. For the evacuation tests, the fixture clears unrelated enemies and traps, advances the normal update loop and applies controlled player damage to isolate each outcome.
+
+- On 4, open Morgwen’s service offer. Try both promises, refusing, and leaving 6 without the ledger. Test the slate on 7, both replies on 8, the closed tube on 9, and the case before and after the Matriarch on 10. Check all three accounts on 12, the potion count, the pin, trust and memory after reload.
+- In Rikket’s shop choose **A Safe Line of Fire**. Check **Y** for inspection and signals, **T** for the bay and the matching HUD buttons. Test a loan and a modified Mk II nest. Compare the two cutoffs with a runner in the shelter. Recall the nest and allow three breaches to check retreat. Interrupt both crossings and check that the first cart and rule survive once recorded. Leave the floor early to check failure.
+- The combined path checks both memories and the shared epilogue. Migration removes the new fields from a late save. A separate Plus check verifies that Morgwen’s promise survives a reload without changing the standard save.
+- In a separate sweep of seeds 1–24, all 96 ward clue placements were walkable. The 72 scheduled workshops had a clear passage, sampled every three pixels. Reviewed stores, dialogue, deployment and crossing HUD at 320×640, 390×844, 844×390, 1366×768 and 1920×1080 in headless Chromium.
+- In a 1366×768 browser fixture on floor 14, 180 fixed steps of game update, crossing HUD and draw took 0.6 ms median and 1.5 ms at the 95th percentile for synchronous work. This excludes presentation and GPU completion. Physical device performance and live difficulty across builds still need player feedback.
+
 ### Ending cinematics
 
 The Chromium suite passed all 101 tests with `node --test tests/combat.test.mjs`. The ending tests exercise the real verdict, Scene archive and Endgame record. For coverage of every illustration in one run, the archive test supplies six unlocked scene IDs. It compares the entire story, player and standard save before and after replay. Existing campaign scenarios cover the decision requirements, sacrifice, rewards, legacy saves and New Game Plus.

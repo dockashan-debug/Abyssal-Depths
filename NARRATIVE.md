@@ -48,10 +48,38 @@ Each ending has a separate achievement and cinematic, a shared political epilogu
 | Mira, quartermaster | Practical, dry, and unwilling to promise a resource she cannot count. She supplied an evacuation route after speaking its names to a false official. Some of the people who vanished were following her instructions. She keeps their tags and lends their equipment to people she believes will come back. | She respects useful independence and trusts follow-through. She can accept public custody of the names or agree to keep the living out of the ledger. A completed public commitment earns crew prices on healing draughts and her help at the ending. Refusing is honest and still leaves a grievance. *The Unfiled List* starts on floor 1. She checks on Lysa and may testify about her own mistake in the ending. |
 | Eldrin, archivist | Exact about words and evasive about dates. He has written the same warning across several descents and is afraid another witness will disappear under his supervision. He kept the protagonist’s signed counterfoil because he wanted proof he asked rather than ordered. | Honesty builds trust. Withholding a name can earn respect even as trust falls. Concrete testimony can earn the hidden receipt through either route. *The First Sigil* tests what the player will give him. *The Other Side of the Page* tests whether he will entrust the player with evidence against himself. His account of the aftermath depends on the ending and how much he trusts or respects the player. |
 | Orin, blacksmith | Meticulous and uncomfortable with applause. His mentor taught him how to remove a maker’s signature from a bad casting. Orin still carries the last tongs issued to that mentor. | He trusts a smith who names the people who made a tool. The first casting ledger gives him a one-time recipe to temper a +2 weapon or chest piece using two Ember Cores and two Amethyst Runes. Trade remains his livelihood. |
-| Morgwen, witch | Blunt and deliberately gentle with patients. She fears being asked to restore a person she can only imitate. Her mentor worked in Isolde’s wards. Morgwen inherited the warning labels after everyone else inherited the recipes. | She respects a player who distinguishes a patient’s instruction from a copied voice. Planned *The Unwritten Dose* asks the player to use her treatment on a witness or preserve evidence of the failed treatment. The surviving witness’s account changes with that decision. |
-| Rikket Geargrin, turret engineer | Boastful about machinery, quiet about its operators. He once automated a post that continued to fire after its crew deserted. He keeps a tally of shots that no one asked the machine to take. | He likes clear, enforceable limits. Planned *A Safe Line of Fire* uses existing deployment mechanics to hold a passage during an evacuation. A reckless defense can lose a witness’s cooperation. His workshop remains available. |
+| Morgwen, witch | Blunt and deliberately gentle with patients. She fears being asked to restore a person she can only imitate. Her mentor worked in Isolde’s wards. Morgwen inherited the warning labels after everyone else inherited the recipes. | She respects a player who distinguishes a patient’s instruction from a copied voice. *The Unwritten Dose* asks the player to use her treatment on a witness or preserve evidence of the failed treatment. The surviving witness’s account changes with that decision. |
+| Rikket Geargrin, turret engineer | Boastful about machinery, quiet about its operators. He once automated a post that continued to fire after its crew deserted. He keeps a tally of shots that no one asked the machine to take. | He likes clear, enforceable limits. *A Safe Line of Fire* uses existing deployment mechanics to hold a passage during an evacuation. A reckless defense can lose a witness’s cooperation. His workshop remains available. |
 
 The protagonists’ class remains a choice of play style. The earlier witness’s identity belongs to the player. The story never assigns a permanent name or family to a class. The bond with Mira is built through keeping promises. Eldrin’s trust and respect routes intentionally differ. Affection, loyalty, fear, and resentment are tracked separately so later scenes can distinguish attachment, solidarity, caution, and grievance.
+
+## The Unfinished Stories
+
+Both character quests are optional. Pin the current step in the Story journal. Refusal closes the offer as abandoned. Missing a required stop after accepting marks it failed. Service access, faction standings and ending eligibility remain independent. The Veilborn and Deepwardens can comment on the accounts, and the shared epilogue for every verdict includes the witnesses’ subsequent testimony or absence.
+
+### The Unwritten Dose
+
+Morgwen appears every fourth floor. The label on floor 4 opens a choice of promises. Either check Senn’s wishes before a trial or keep the last batch for a hearing. Read the bell ledger on 6 and the slate from Bed Six on 7. Senn, who now works at the upper hospice, has her own history separate from Lysa at Bed Four. Speak to Morgwen on 8. Treating a recorded answer as permission strains her trust even if you later change your mind. Compare the recording with the closed phial on 9. After the Matriarch falls, return to the field case on 10.
+
+- Following Senn’s written instruction allows one verse. She sings, but the memory of a child may belong to someone else.
+- Using the recording to continue past her stop mark costs trust. Senn asks for quiet. Both trials consume the only sample.
+- Keeping the phial lets Senn demonstrate the error at the hearing. She still loses her voice by noon. Her written instruction allows this alternative, so it can honor either promise.
+
+Morgwen remembers the interview, the batch, the stop mark and the promise separately. The first completion gives one Resistance Potion, or one Forge Shard if the potion stack is full. Ask her about the outcome at a later cauldron.
+
+### A Safe Line of Fire
+
+At a generated workshop on floors 11–14, 16–19 or 21–24, ask Rikket about his counter. The first opportunity is in the Ember Forge. The watch is portable so a player who misses an earlier workshop can take it later. Once accepted, it must be resolved on that floor.
+
+Follow the arrows and tile distances outside. Inspect the post with **Y** or **Inspect**. Rikket has counted 41 shots since the previous crew deserted. Use **T** or **Bay** to deploy near the passage. A temporary Rivet Gun Nest is available when no working design remains. The loan only engages crossing enemies. Players keep their original inventory and modifications.
+
+Signal each cart with **Y** or **Signal**. Protect the brass gate for two 12-second crossings. Fight the runners directly or let the turrets help. The first crossing has a cutoff at the amber stripes. Before the second, keep it or lift it for 50% faster fire against runners. Overriding breaks a promise to keep the cutoff. Pell judges actual hits and breaches separately from that promise.
+
+- Zero or one breach and no automatic hit inside the shelter earns Pell’s signature.
+- Two breaches or an automatic hit inside costs her testimony. Either successful evacuation awards two Forge Shards once.
+- Three breaches or leaving the ten-tile perimeter during a crossing forces retreat without salvage. Descending before resolution leaves the shift behind.
+
+Each crossing starts from a preparation checkpoint. A reload returns the player to the normal floor entrance. Revisit the passage, redeploy and signal the interrupted cart again. Completed crossings, first-cart breaches, rules and recorded safety violations persist. Active enemies and deployed turrets follow normal floor regeneration. New Game Plus starts a fresh story in its own slot.
 
 ## Floor-by-floor structure
 

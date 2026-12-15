@@ -269,7 +269,8 @@ window.combatTest = {
   buildRunConfig, newRun, runHistory, runRule, runVision, runSiteAction, runTakeRemnant, runBossPressure, runUpdate, runCustom, runInteract, runEnemyStep,
   runExampleEnemy(){return makeEnemy("skeleton",0,0,1,RNG(5))},
   equipRevival(){const p=game.player;p.gear.chest={slot:"chest",tier:0,affixes:[]};enchListFor("armour","chest",p).push("unbreakableWill")},
-  cinematicTick, DEPTHS_ENDINGS, STORY_ENDINGS, ENDING_PLATES,
+  openTW, lineInspect, wsToggleBay, wsRecall, wsDeal, wsState, storyBeforeDescent,
+  cinematicTick, showBossReveal, BOSS_STORY, CINE_BOSS, DEPTHS_ENDINGS, STORY_ENDINGS, ENDING_PLATES,
   get scene(){return CINEMA.current},
   get camera(){return cinematicFrame(viewCamera(game.player,0,0))},
   cinematicStep(seconds){cinematicTick(seconds);draw()},
@@ -1575,6 +1576,36 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"version-11 save written");
   `);
 
+  await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  try {
+    for(const [width,height] of [[320,640],[480,320],[844,390],[1044,576],[1366,768],[1566,865],[1920,1080]]){
+      await page("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<900});
+      await storyScenario(`all boss introductions fit without scrolling at ${width}×${height}`, `
+        enterFloor();
+        for(const id of Object.keys(c.CINE_BOSS)){
+          c.showBossReveal(id); // Archive replays have the longer action label.
+          const card=c.scene.card, frame=card.getBoundingClientRect();
+          const find=selector=>card.querySelector(selector);
+          await find(".boss-reveal-art img").decode();
+          check(find(".boss-reveal-lore").textContent===c.BOSS_STORY[id].intro,id+" has its complete lore");
+          check(card.scrollHeight<=card.clientHeight && card.scrollWidth<=card.clientWidth,id+" scrolls");
+          const boxes=[];
+          for(const selector of [".reveal-kicker","#modalTitle",".reveal-eyebrow",".cine-caption",".boss-reveal-lore",".boss-reveal-art img","#modalActions .primary"]){
+            const r=find(selector).getBoundingClientRect();
+            check(r.width>0 && r.height>0 && r.left>=Math.max(frame.left,0) && r.right<=Math.min(frame.right,innerWidth)
+              && r.top>=Math.max(frame.top,0) && r.bottom<=Math.min(frame.bottom,innerHeight),id+" clipped "+selector);
+            check(boxes.every(b=>r.left>=b.right || r.right<=b.left || r.top>=b.bottom || r.bottom<=b.top),id+" overlap at "+selector);
+            boxes.push(r);
+          }
+          c.closeModal();
+        }
+      `);
+    }
+  } finally {
+    await page("Emulation.clearDeviceMetricsOverride");
+    await page("Emulation.setEmulatedMedia",{features:[]});
+  }
+
   await storyScenario("all five bosses reveal on engagement, then transition in combat and play their defeat scenes", `
     enterFloor();
     const floors=[[5,"bone-regent","The Undead King"],[10,"mycelium-matriarch","The Colony Unbound"],[15,"cinder-colossus","The Furnace Breaks"],[20,"glacial-sovereign","The Winter Crown Shatters"],[25,"void-warden","The Warden’s Final Watch"]];
@@ -1733,6 +1764,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const plain=c.generateFloor(2);c.game.pity=oldPity;
     check(side.enemies[0].maxHp>plain.enemies[0].maxHp&&side.enemies[0].damage>plain.enemies[0].damage,"Plus scales the generated enemies after floor 1");
     check(c.loadRun()&&c.game.plusRun&&depth().plusRelic==="witnessThread"&&c.game.runConfig.difficulty==="veteran"&&c.game.runConfig.events.includes("void"),"Plus choices and carry-over persist on resume");
+    goto(4);talk("witch");document.querySelector("[data-dose]").click();choose("I’ll check");choose("Leave");
+    check(c.loadRun()&&remember("morgwen","dosePromise")&&c.game.story.quests.dose.step==="bell"&&localStorage.getItem("abyssalSave")===completed,"Plus quest progress remains in its own slot");
     c.game.player.invuln=0;c.hurtPlayer(1e5,"test");
     check(!localStorage.getItem("abyssalSavePlus")&&localStorage.getItem("abyssalSave")===completed,"a Plus death clears only its own active slot");
     choose("Main menu");document.querySelector(".ts-run-slots").click();choose("Standard · The Last Guardian");
@@ -2104,6 +2137,136 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(document.querySelector("#modalActions").innerText.includes("Read the epilogue"),"ending choices are visible");
     choose("Continue exploring");
     check(!c.scene&&c.game.story.cinematics.includes("ending.endSeal"),"manual exit leaves exploration and archive access available");
+  `);
+
+  const wardRoute = `
+    enterFloor();goto(4);talk("witch");
+    const witch=()=>document.querySelector("[data-dose]").click();
+    witch();choose(audit?"bring back":"I’ll check");choose("Leave");
+    check(remember("morgwen",audit?"doseAudit":"dosePromise"),"Morgwen records the agreement");
+    c.storyJournal();document.querySelector('[data-track="dose"]').click();choose("Leave");
+    check(c.game.player.trackedQuest==="dose","pin the ward investigation");
+    goto(6);read("bell");goto(7);read("slate");
+    check(c.loadRun()&&c.game.story.quests.dose.step==="interview"&&!clue("slate"),"investigation survives reload");
+    goto(8);talk("witch");witch();choose(audit?"Enter the spoken":"Send up");
+    check(text().includes("slate")&&remember("morgwen",audit?"doseCopy":"doseAsk"),"choice changes the interview");
+    choose("Leave");goto(9);read("phial");goto(10);
+    near(clue("case"));c.interactTarget();check(text().includes("Matriarch"),"the colony is still speaking");c.closeModal();
+    defeatBoss("mycelium-matriarch");
+    near(clue("case"));c.interactTarget();
+    check(text().includes("naming"),"the living patient sets a limit");
+    const available=c.evaluateDepthsEndings(c.game).join(),stock=c.game.player.witchPotions?.resist||0;
+    choose(verdict);
+    check(text().includes(account),"Senn has a distinct account");
+    choose("Continue");
+    check(!c.game.player.trackedQuest&&c.loadRun()&&!clue("case"),"resolution persists and clears pin");
+    check(c.game.player.witchPotions.resist===stock+1&&c.game.story.quests.dose.status==="completed","one alchemy reward");
+    check(available===c.evaluateDepthsEndings(c.game).join(),"verdict requirements unchanged");
+    goto(12);talk("witch");witch();check(text().includes(account),"Morgwen remembers the account");
+    choose("Back to the cauldron");check(document.querySelector("[data-witch-buy]"),"shop preserved");choose("Leave the cauldron");
+    check(c.game.player.witchPotions.resist===stock+1,"no repeated gift");
+  `;
+  const postRoute = `
+    for(let n=11;n<=24;n++){goto(n);if(context("workshop"))break}
+    check(context("workshop"),"seed includes a real workshop");
+    const bench=()=>{talk("workshop");c.openTW();document.querySelector('[data-a="watch"]').click()};
+    bench();choose("Promise");choose("Go outside");
+    const post=()=>{const d=c.game.dungeon;d.enemies=[];d.traps=[];Object.assign(c.game.player,d.crossing.mid);c.game.player.invuln=100};
+    post();window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyY"}));check(text().includes("coat"),"the old post");choose("Set the cutoff");
+    check(c.loadRun()&&c.game.story.quests.line.step==="deploy","reload restores passage");
+    post();
+    const d=c.game.dungeon,p=c.game.player,shards=p.forgeShards;
+    if(owned)c.wsState().turrets.rivet={level:2,mods:["spanner",null,null]};
+    p.faceX=0;p.faceY=1;
+    document.querySelector("#lineBar button").click();document.querySelector('#wsBay [data-a="dep"]').click();c.wsToggleBay();
+    check(d.wsTurrets.length===1&&d.wsTurrets[0].loan===!owned,"bay deploys loan or owned design");
+    const ring=()=>{c.lineInspect();choose("Ring the bell")};
+    const defend=()=>{
+      for(let i=0;i<730&&d.crossing?.wave;i++){
+        c.step();
+        if(!lose)for(const e of [...d.enemies])if(e.runner&&e.hp<e.maxHp)c.damageEnemy(e,999);
+      }
+    };
+    ring();c.step(5);check(d.crossing.time>0&&d.enemies.some(e=>e.runner),"timed crossing starts");
+    if(lose)c.wsRecall(d.wsTurrets[0]);
+    defend();
+    if(!lose){
+      check(d.wsTurrets[0].shots>0&&c.game.story.quests.line.step==="rules","real turret fire and second decision");
+      c.lineInspect();choose(override?"Override":"Keep the cutoff");ring();c.step(2);
+      const e=d.enemies.find(e=>e.runner),m=d.crossing;
+      e.x=m.x+m.dx*30;e.y=m.y+m.dy*30;
+      const hp=e.hp;
+      c.wsDeal(d.wsTurrets[0],c.wsState().turrets.rivet||{level:1,mods:[]},e,6);
+      check((e.hp<hp)===override,"cutoff applies to shots already in flight");c.damageEnemy(e,999);
+      defend();
+    }
+    check(!d.crossing&&!d.enemies.some(e=>e.runner),"encounter cleaned up");
+    check(c.game.story.quests.line.outcome===(lose?"lost":override?"silent":"heard"),"defence affects Pell");
+    choose("Leave");
+    check(c.loadRun()&&c.game.player.forgeShards===shards+(lose?0:2),"single payout after reload");
+    if(owned)check(c.wsState().turrets.rivet.level===2&&c.wsState().turrets.rivet.mods[0]==="spanner","upgrade and module preserved");
+    else check(!c.wsState().turrets.rivet,"loan returned");
+    bench();check(text().includes(lose?"retreat":override?"rely":"ink"),"Rikket remembers");choose("Leave");
+    check(c.game.player.forgeShards===shards+(lose?0:2),"no duplicate salvage");
+    const ids=c.game.story.history.map(e=>e.id);check(new Set(ids).size===ids.length,"unique records");
+  `;
+  await storyScenario("the written dose and a protected watch coexist with the main campaign", `
+    const audit=false,verdict="Follow the slate",account="first verse",owned=true,override=false,lose=false;
+    ${wardRoute}
+    check(remember("morgwen","doseKept")&&c.game.story.people.morgwen.trust>=55,"kept promise");
+    ${postRoute}
+    check(remember("rikket","lineKept")&&remember("rikket","lineHeard")&&remember("morgwen","doseWritten"),"both histories survive");
+    goto(25);defeatBoss("void-warden");openVerdict();choose("Leave the final page unread");choose("Read the epilogue");
+    check(text().includes("Pell")&&text().includes("Senn"),"shared epilogue acknowledges both characters");choose("Leave");
+  `);
+  await storyScenario("preserve the sample despite accepting a copied answer", `
+    const audit=true,verdict="Keep the sample",account="finish in chalk";
+    ${wardRoute}
+    check(remember("morgwen","doseKept")&&remember("morgwen","doseSaved")&&c.game.story.people.morgwen.resentment>=12,"mixed memories survive");
+  `);
+  await storyScenario("ignoring Senn’s limit breaks the promise", `
+    const audit=false,verdict="Trust the recorded",account="quiet back";
+    ${wardRoute}
+    check(remember("morgwen","doseBroken")&&c.game.story.people.morgwen.resentment>=15,"broken promise");
+  `);
+  await storyScenario("loan nest and unrestricted fire can lose Pell’s cooperation", `
+    enterFloor();const owned=false,override=true,lose=false;
+    ${postRoute}
+    check(remember("rikket","lineBroken")&&remember("rikket","lineRisk"),"breach remembered");
+  `);
+  await storyScenario("the workshop keeps a checkpoint across interrupted crossings and a missed watch", `
+    enterFloor();
+    for(let n=11;n<=24;n++){goto(n);if(context("workshop"))break}
+    talk("workshop");c.openTW();document.querySelector('[data-a="watch"]').click();choose("Take the watch");choose("Go outside");
+    const station=()=>{
+      const d=c.game.dungeon;d.enemies=[];d.traps=[];Object.assign(c.game.player,d.crossing.mid);
+      return d;
+    };
+    const deploy=()=>{c.wsToggleBay();document.querySelector('#wsBay [data-a="dep"]').click();c.wsToggleBay()};
+    const d=station();c.lineInspect();choose("Set the cutoff");deploy();
+    c.lineInspect();choose("Ring the bell");c.step(50);
+    c.saveRun(c.game.pity);
+    check(c.loadRun()&&c.game.story.quests.line.step==="deploy"&&!c.game.dungeon.enemies.some(e=>e.runner),"first bell repeats without stale enemies");
+    const reset=station();deploy();c.lineInspect();choose("Ring the bell");
+    for(let i=0;i<730;i++){c.step();for(const e of [...reset.enemies])if(e.runner)c.damageEnemy(e,999)}
+    c.lineInspect();choose("Override");c.lineInspect();choose("Ring the bell");c.step(12);c.saveRun(c.game.pity);
+    check(c.loadRun()&&c.game.story.quests.line.step==="hold"&&remember("rikket","lineOpen")&&remember("rikket","lineFirst"),"first cart and control choice survive");
+    c.storyBeforeDescent();check(c.game.story.quests.line.outcome==="left"&&remember("rikket","lineLeft"),"unfinished watch recorded");
+  `);
+  await storyScenario("losing the passage gives no salvage", `
+    enterFloor();const owned=false,override=false,lose=true;
+    ${postRoute}
+  `);
+  await storyScenario("unfinished stories migrate without fabricated choices and distinguish missed opportunities", `
+    enterFloor();goto(4);talk("witch");document.querySelector("[data-dose]").click();choose("Refuse the errand");
+    check(c.loadRun()&&c.game.story.quests.dose.status==="abandoned","explicit refusal");
+    const key="abyssalSave",old=JSON.parse(localStorage.getItem(key));
+    delete old.story.people.morgwen;delete old.story.people.rikket;delete old.story.quests.dose;
+    old.story.history=old.story.history.filter(e=>e.id!=="doseDecline");old.floor=18;
+    localStorage.setItem(key,JSON.stringify(old));
+    check(c.loadRun()&&!c.game.story.quests.line&&!c.game.story.quests.dose&&!c.game.story.people.rikket.met,"late legacy save has no invented outcome");
+    c.startStory();enterFloor();goto(4);talk("witch");document.querySelector("[data-dose]").click();choose("I’ll check");choose("Leave");
+    goto(6);c.storyBeforeDescent();check(c.game.story.quests.dose.status==="failed","missed ledger");
   `);
 
   await storyScenario("Morgwen’s shop keeps one portrait and a right-hand cauldron, and purchases still work", `
