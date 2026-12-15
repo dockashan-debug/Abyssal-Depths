@@ -1,12 +1,31 @@
 # Abyssal Depths visual asset audit
 
-The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The new assets use the same outline treatment and are drawn at native pixel sizes for top-down gameplay and small UI elements.
+The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The world sprites use the same outline treatment. The arrival panels give each location a full scene beside its existing narration.
+
+## Character and environment artwork
+
+[Lysa’s sprite sheet](art/lysa.png) contains five rows of eight 32×44 cells. The first two rows show her resting and walking. The other three show her speaking while worried, relieved or grieving. Her sage hood, brass clasp and sealed statement connect the sprite to the existing portraits. Her short walk stays at Bed Four. The encounter still uses the original tile and line of sight. Reduced motion leaves her in a static pose.
+
+Three 3×3 WebP sheets contain the floor illustrations in reading order. Each cell is 418×418 pixels. The standalone game embeds the same files, so it works offline.
+
+| Chapter | Floors | Scene references |
+| --- | --- | --- |
+| The Name on the Stone | 1 | [The burial slab and a brass tag in candlelight](art/arrivals/scenes-1.webp) |
+| The Whispers Beneath | 2–5 | [An empty ferry, the torn ledger, kneeling statues and Aldric’s throne](art/arrivals/scenes-1.webp) |
+| The Borrowed Dead | 6–10 | [Root-bound bells, abandoned beds and laboratory glass](art/arrivals/scenes-1.webp), then [the colony’s heart](art/arrivals/scenes-2.webp) |
+| A Promise in Iron | 11–15 | [The smiths’ gate, fallen star, engraved chains and furnace](art/arrivals/scenes-2.webp) |
+| The Mercy of Winter | 16–20 | [Frozen shelves, royal portrait and Isolde’s diary](art/arrivals/scenes-2.webp), then [the sealed decree and crown](art/arrivals/scenes-3.webp) |
+| The Last Witness | 21–25 | [Impossible stairs, the watch, a torn page, broken chains and the Last Door](art/arrivals/scenes-3.webp) |
+
+Beyond floor 25 the abandoned lift and candlelit ruins alternate. Replays use the same images. The existing door, boss and ending sequences retain their own artwork.
+
+## Asset inventory
 
 | Area | Finding | Implementation |
 | --- | --- | --- |
 | Playable classes | All four classes have distinct character art, walk and signature ability sheets. Class portraits and emblems are already defined. The signature HUD buttons used font glyphs. | Retained the classes and animation sheets. Added four signature ability badges to class selection and desktop and mobile controls. The skill tree reuses the existing class emblems. |
 | Mira, Eldrin, and service NPCs | Mira’s dialogue cropped her world strip and varied frame and color. Eldrin used a static full-body asset. Orin and Morgwen already have distinctive service art. The workshop has its own interior and machinery. | Added eight drawn dialogue expressions apiece for Mira and Eldrin. Kept their world assets, player-uploaded sprite support, forge and witch animation, and workshop art. |
-| Lysa and faction envoys | Bed Four used the same diamond as a ledger. All five delegation NPCs used a floating symbol in the dungeon and another copy in dialogue. | Added Bed Four with a visible patient, three Lysa portraits, five envoy sprites, five envoy portraits, and faction crests with different silhouettes. Each crest follows its faction through the world, minimap, dialogue, journal, and political epilogue. |
+| Lysa and faction envoys | Bed Four used the same diamond as a ledger. All five delegation NPCs used a floating symbol in the dungeon and another copy in dialogue. | Lysa now appears in person in the ward and dialogue. Her existing portrait art remains in the epilogue. Each envoy displays a full-body sprite with a crest at their side. A crest never stands in for an envoy while their sprite loads. Each crest follows its faction through the world, minimap, dialogue, journal, and political epilogue. |
 | Guardians, elites, and the Unwritten Echo | The five guardians have bespoke combat art and intro presentation. Elite affixes already have colored outlines, silhouettes, and overhead labels. The Echo looked like a regular Void Knight. | Retained the guardian sheets, intro images, and elite affix effects. Added guardian scene plates, an Echo sprite and health bar, and a return emblem for the New Game Plus sentinel. |
 | Biomes and scenery | The five biomes already have specific floors, props, lighting, chests, and combat hazards. Secret entrances were small colored squares. The Lift and the Last Door used the same simple geometry. | Retained biome assets and dungeon generation. Added a proximity hint and carved doorway for secret rooms, dormant and charged Lift art, and sealed and opened versions of the Last Door. |
 | Records and interactables | Early investigation props shared an outline. Late chapter records were purple diamonds, and faction pickup types appeared identical. | Added distinct books, letters, ledger and stone silhouettes, three active anchor models and a quieted version, ward vial, reliquaries, supply caches, and ending-specific caches. Corresponding art appears in inspection panels and the late journal. |
@@ -21,8 +40,6 @@ The game ships as a self-contained HTML file. The audit reviewed the embedded sp
 
 The HTML contains 139 transparent PNGs in `ABYSSAL_ART`, with approximately 246 KiB of inline data. Screens use decorative images alongside visible labels. Canvas art uses cached decodes and the existing redraw loop, and it is scaled without smoothing. World markers obey the existing visibility rules. Game rules, map seeds, and save formats are unaffected by the art pass.
 
-## Verification and remaining polish
+## Verification
 
-Chromium passed 51 checks. The three new art checks decode and validate the atlas, exercise all five faction portrait and sprite mappings, and verify world, loot, and cinematic art through the existing game flows. The mobile reduced-motion test checks the portrait and cinematic panel bounds and verifies that gameplay notifications sit behind dialogue. The existing combat, campaign, endings, and save regressions also passed.
-
-The new envoy and Echo sprites use single poses with in-engine rendering. Dedicated animation sheets for these characters would be a future polish pass. Real-device graphics profiling remains untested.
+The Chromium suite checks all 27 scene selections and the five envoy sprites, samples Lysa’s animation cells and both walk directions, and follows her rescue, escort and farewell choices. The reduced-motion check covers both her world and dialogue poses. The layout sweep checks slides from 320×640 to 1920×1080. Physical devices and other rendering engines were not tested.

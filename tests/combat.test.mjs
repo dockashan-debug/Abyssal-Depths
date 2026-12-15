@@ -184,6 +184,20 @@ window.combatTest = {
     }
     return notes;
   },
+  async wardFrame(seconds){
+    await LYSA_SHEET.decode();
+    const proto=CanvasRenderingContext2D.prototype,old=proto.drawImage,time=lysaTime;
+    let result=null;
+    try{
+      lysaTime=seconds;
+      proto.drawImage=function(image,x,y,...rest){
+        if(image===LYSA_SHEET)result=[x/32,y/44,this.getTransform().a<0];
+        return old.apply(this,arguments);
+      };
+      updateFov();draw();
+      return result;
+    }finally{proto.drawImage=old;lysaTime=time}
+  },
   async drawArtFrame(){
     updateFov();draw();
     await Promise.all([...ART_DECODED.values()].map(img=>img.decode()));
@@ -1491,7 +1505,9 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     enterFloor();goto(2);read("witnessStone");
     talk("merchant");choose("return the ferry dispatch");choose("Leave");
     goto(3);read("dispatch");talk("merchant");choose("File it with Eldrin");choose("Leave");
-    goto(7);readDepth("lysa");choose("Carry her testimony");choose("Continue");
+    goto(7);readDepth("lysa");choose("Carry her testimony");
+    check(document.querySelector(".lysa-pose img").dataset.pose==="sad","farewell expression");
+    choose("Continue");
     goto(23);readDepth("returnMark");choose("Leave");
     goto(25);defeatBoss("void-warden");goto(26);openVerdict();choose("Divide the seals");
     check(remember("mira","dispatchBetrayed")&&c.scene?.spec.effect==="embers"&&depth().resolution.world==="fractured","betrayal and the lost witness lead to the Fractured World");
@@ -1605,7 +1621,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       check(img.naturalWidth>0&&img.getBoundingClientRect().width>0,"visible decoded art "+key);
       return img.src;
     };
-    check(document.querySelector(".arrival-mark").getTotalLength()>0,"illustrated chapter seal");enterFloor();
+    check(document.querySelector(".arrival-scene").dataset.scene==="1","burial illustration");enterFloor();
     const modal=document.querySelector("#modal");
     talk("merchant");const neutral=await visibleArt("portrait_mira_neutral",modal);
     choose("preserve the missing names");choose("Leave");
@@ -1626,11 +1642,45 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     }
     c.factionJournal();
     for(const [,id] of locations)await visibleArt("crest_"+id,modal);
-    choose("Leave");goto(7);
-    near(depthItem("lysa"));
-    check((await c.drawArtFrame()).includes("lysa"),"the ward renders a patient bed");
-    readDepth("lysa");await visibleArt("portrait_lysa_worried",modal);
-    choose("Give her a healing draught");await visibleArt("portrait_lysa_happy",modal);choose("Continue");
+    choose("Leave");
+  `);
+
+  await storyScenario("Lysa animates at Bed Four and keeps the same rescue interaction", `
+    enterFloor();goto(7);
+    const item=depthItem("lysa"),before=JSON.stringify(item);
+    near(item);
+    const idle=await c.wardFrame(0),blink=await c.wardFrame(1.55);
+    check(idle[1]===0&&blink[1]===0&&blink[0]!==idle[0],"idle cycle blinks");
+    for(let i=0;i<8;i++){
+      const right=await c.wardFrame(3+i/8),left=await c.wardFrame(7+i/8);
+      check(right[0]===i&&left[0]===i&&right[1]===1&&left[1]===1&&!right[2]&&left[2],"walk cell "+i);
+    }
+    check(JSON.stringify(item)===before,"animation keeps the same interaction point");
+    readDepth("lysa");
+    const sprite=document.querySelector(".lysa-pose img");
+    await sprite.decode();
+    check(sprite.dataset.pose==="worried"&&sprite.getAnimations().length===1,"speaking pose");
+    check(sprite.naturalWidth===256&&sprite.naturalHeight===220,"five complete rows of eight poses");
+    const sample=document.createElement("canvas"),g=sample.getContext("2d",{willReadFrequently:true});
+    sample.width=32;sample.height=44;
+    for(let row=0;row<5;row++){
+      const poses=new Set();
+      for(let i=0;i<8;i++){
+        g.clearRect(0,0,32,44);
+        g.drawImage(sprite,i*32,row*44,32,44,0,0,32,44);
+        const pixels=g.getImageData(0,0,32,44).data;
+        const ink=y=>pixels.slice(y*128,(y+1)*128).some(v=>v);
+        check(ink(5)&&ink(24)&&ink(40)&&!ink(0)&&!ink(43),"head, body and feet fit in each frame");
+        poses.add(sample.toDataURL());
+      }
+      check(poses.size>=4,"distinct drawings on row "+row);
+    }
+    const potions=c.game.player.potions;
+    choose("Give her a healing draught");
+    check(document.querySelector(".lysa-pose img").dataset.pose==="happy","rescue expression");
+    choose("Continue");
+    check(c.game.player.potions===potions-1&&!depthItem("lysa")&&depth().survivor==="safe","rescued once");
+    check(!await c.wardFrame(0),"no duplicate actor after departure");
   `);
 
   await storyScenario("renders boss, relic, ending and New Game Plus assets at their production entry points", `
@@ -1640,7 +1690,11 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     goto(24);
     const chamber=depthItem("ledger").depthChamber;
     if(chamber){near({x:chamber.doorX,y:chamber.doorY});c.interactTarget()}
-    if(chamber)check((await c.drawArtFrame()).includes("secret_open"),"the opened recess renders its carved doorway");
+    if(chamber){
+      check(chamber.opened,"the ledger room opens at its entrance, seed "+c.game.runSeed+" "+text().slice(0,60));
+      const keys=await c.drawArtFrame();
+      check(keys.includes("secret_open"),"the opened recess renders its carved doorway: "+keys.join());
+    }
     readDepth("ledger");
     check(art("ledger"),"the ledger appears as art in the discovery cinematic");choose("Leave");
     const echo=c.game.dungeon.enemies.find(e=>e.depthsEcho);
@@ -1671,18 +1725,29 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
 
   await storyScenario("shows the correct slides on every campaign floor and continues into postgame", `
     const milestones=new Set([1,2,5,6,10,11,15,16,20,21,25]);
-    const names=new Set(),seals=new Set(),lines=new Set();
+    const names=new Set(),paintings=new Set(),lines=new Set();
+    const sample=document.createElement("canvas");sample.width=sample.height=32;
+    const g=sample.getContext("2d");
     for(let floor=1;floor<=27;floor++){
       if(floor!==1)c.loadFloor(floor);
       const scene=c.scene;
       check(scene?.id==="floor."+floor&&document.querySelector(".reveal-kicker").textContent==="Floor "+floor,"arrival title opens for floor "+floor);
       check(scene.spec.shots.length===(milestones.has(floor)?3:2),"objectives get a third slide only where appropriate");
       const art=document.querySelectorAll(".floor-reveal-art :is(svg,img)");
-      check(art.length===1&&art[0].classList.contains("arrival-seal")&&art[0].getBoundingClientRect().width>0,"one visible seal per floor");
+      check(art.length===1&&art[0].matches(".arrival-scene img"),"one illustration per floor");
+      const img=art[0],frame=img.parentElement;
+      await img.decode();
+      const bounds=frame.getBoundingClientRect();
+      check(+frame.dataset.scene===floor&&bounds.width>0&&bounds.height>0,"visible scene "+floor);
+      check(img.naturalWidth===1254&&img.naturalHeight===1254,"full resolution atlas");
+      const x=-parseFloat(img.style.left)/306*img.naturalWidth,y=-parseFloat(img.style.top)/306*img.naturalHeight;
+      check(Math.floor(x/418)===(floor-1)%3&&Math.floor(y/418)===Math.floor((floor-1)%9/3),"correct cell");
+      g.drawImage(img,x,y,409,409,0,0,32,32);
+      paintings.add(sample.toDataURL());
       const opening=document.querySelector(".cine-caption").textContent;
       check(opening.length>25&&document.querySelector(".arrival-pages span").textContent.startsWith("1 /"),"opening and progress");
       if(floor<=25){
-        names.add(title());lines.add(opening);seals.add(document.querySelector(".arrival-mark").getAttribute("d"));
+        names.add(title());lines.add(opening);
       }
       document.querySelector('[data-cine="next"]').click();
       check(text().trim().length>90&&c.scene===scene,"the environmental passage is readable and holds play");
@@ -1690,7 +1755,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       enterFloor();
       check(!document.querySelector("#modal.show")&&c.game.story.cinematics.includes("floor."+floor),"Enter Floor records the visit and unblocks gameplay");
     }
-    check(names.size===25&&lines.size===25&&seals.size===25,"each campaign floor keeps its own title");
+    check(names.size===25&&lines.size===25&&paintings.size===27,"distinct campaign scenes and two postgame illustrations");
     c.loadFloor(12);check(!c.scene,"returning to a previously viewed earlier floor does not interrupt gameplay");
   `);
 
@@ -1796,8 +1861,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     const skip=document.querySelector('[data-cine="skip"]');
     c.cinematicStep(.5);
     check(skip.getBoundingClientRect().height>=44&&c.camera.zoom===1,"touch target and static framing under reduced motion");
-    const seal=document.querySelector(".arrival-seal").getBoundingClientRect();
-    check(seal.left>=0&&seal.right<=innerWidth&&seal.height>0,"chapter seal fits the mobile cinematic");
+    const panel=document.querySelector(".arrival-scene").getBoundingClientRect();
+    check(panel.left>=0&&panel.right<=innerWidth&&panel.height>0,"chapter illustration fits the mobile cinematic");
     skip.click();check(c.scene?.beat===2,"skip jumps to the last slide and leaves the game paused");enterFloor();
     near(context("merchant"));
     const action=document.querySelector('.mobile-controls [data-action="interact"]');
@@ -1820,6 +1885,10 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     c.factionJournal();
     const dossier=document.querySelector(".faction-card").getBoundingClientRect();
     check(dossier.right<=innerWidth&&!!document.querySelector(".faction-card meter"),"mobile faction journal fits with its reputation meter");
+    choose("Leave");goto(7);near(depthItem("lysa"));
+    check((await c.wardFrame(3.5)).join()==="0,0,false","reduced motion holds Lysa at rest");
+    readDepth("lysa");
+    check(document.querySelector(".lysa-pose img").getAnimations().length===0,"static speaking pose");
     choose("Leave");goto(10);
     const boss=c.game.dungeon.enemies.find(e=>e.boss);
     boss.hp*=.99;c.step();c.cinematicStep(20);

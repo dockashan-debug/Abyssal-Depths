@@ -120,7 +120,7 @@ On floor 24, the Deepwardens can deny their protected compartment while an indep
 
 ## Cinematic presentation
 
-New floors open with a single illustrated seal alongside the title and opening line. **Continue** opens the environmental passage and, on milestone floors, a chapter objective or a warning about the guardian. **Back** returns to the previous slide. **Skip** moves to the last slide, and **Enter Floor** starts gameplay. You can use **Enter** or **Space** on the focused button. Resuming a save or returning to a floor you have already entered takes you straight to gameplay.
+New floors open with one illustration of the location alongside the title and opening line. **Continue** opens the environmental passage and, on milestone floors, a chapter objective or a warning about the guardian. **Back** returns to the previous slide. **Skip** moves to the last slide, and **Enter Floor** starts gameplay. You can use **Enter** or **Space** on the focused button. Resuming a save or returning to a floor you have already entered takes you straight to gameplay.
 
 Each guardian has its own introduction with a name, epithet, illustration, and narration. The display holds until you select **Continue**. The camera and effects settle independently of the narration. The fight, live phase warnings, rewards, and Lift seals use the existing encounter systems.
 

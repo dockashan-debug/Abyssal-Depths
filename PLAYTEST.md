@@ -21,7 +21,7 @@ Open `ABYSSAL_DEPTHS_v18_Ultimates (1).html` in a modern browser. The game still
 
 ### Floor arrivals, menus and equipment
 
-Each of the 25 campaign floors opens with its own seal and a short scene. Later floors cycle through seals from the final region. The new effects respect reduced motion. Continue and Skip remain available throughout the introduction.
+Each campaign floor opens with its own illustrated scene. Later floors alternate between an abandoned lift and candlelit ruins. The new effects respect reduced motion. Continue and Skip remain available throughout the introduction.
 
 On desktop, expedition details open alongside the event grid so the event controls stay in place. The inventory compares selected items with equipped gear. Swapping equipment keeps its unique identity, enchantments and upgrades. Mira shows the current gold balance and disables purchases of weapons already owned. Equipment changes and purchases save immediately.
 
@@ -49,7 +49,7 @@ Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The is
 
 ### Floor and menu checks
 
-- All 81 tests passed in Chromium. The suite checks unique campaign seals and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
+- All 82 tests passed in Chromium. The suite checks distinct floor illustrations and opening text, equipment swaps across reloads, salvage, shop prices, insufficient funds and duplicate charges.
 - Checked every introduction slide on floors 1–27 at ten viewport sizes from 320×640 to 1920×1080. The cards fit without scrolling. At 1280×720, the class selector and expedition setup fit on one screen. Long stock and achievement lists scroll inside their panels.
 - With browser mouse and keyboard input, verified that hovering and dragging spend no points, a double-click spends one point and holding Enter does not buy additional ranks.
 
@@ -57,7 +57,7 @@ Run `node --test tests/combat.test.mjs` with Node and Chromium installed. The is
 
 - Drew all 16 walking frames for each class at three preview heights. Verified that all 192 sprite draws fit inside their canvases.
 - Checked the sword, dagger and great axe while moving. A single trail follows the player during each basic attack and disappears when the swing ends. Multi-hit abilities retain their own effects.
-- Checked that first meetings with Mira and Eldrin have full dialogue, static camera framing and archive entries. Each floor shows a single seal. Level gains appear near the top and stay in the log without a second lower toast.
+- Checked that first meetings with Mira and Eldrin have full dialogue, static camera framing and archive entries. Each floor shows one illustration. Lysa paces at Bed Four and gestures during dialogue. Reduced motion holds her still. Level gains appear near the top and stay in the log without a second lower toast.
 
 ### Skill tree playtest
 
