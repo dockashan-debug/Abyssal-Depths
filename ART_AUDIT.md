@@ -2,6 +2,64 @@
 
 The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The world sprites use the same outline treatment. The arrival panels give each location a full scene beside its existing narration.
 
+## The four guardians
+
+The [guardian art compiler](art/guardians/paint.cjs) builds 728 character frames in 64 clips. Each boss uses a separate transparent sheet and a wall painting. Every frame has an explicit source rectangle and foot anchor, measured in pixels from the top left. The bounding box can grow for a raised weapon or falling crown without moving the actor's origin.
+
+| Floor | Combat art | Wall | Animation details |
+| --- | --- | --- | --- |
+| 5 | [Bone Regent](art/guardians/bone-regent.png) | [Catacombs](art/guardians/bone-regent.webp) | 170 frames. Separate cloak, legs, skull, crown, pauldrons and polearm. The second form adds floating jewels and torn standards. |
+| 10 | [Mycelium Matriarch](art/guardians/mycelium-matriarch.png) | [Grotto](art/guardians/mycelium-matriarch.webp) | 194 frames plus the original spore, root and cloud effects. The crown, faces, heart and tendrils move independently. [New portrait](art/guardians/colony.webp) |
+| 15 | [Cinder Colossus](art/guardians/cinder-colossus.png) | [Forge](art/guardians/cinder-colossus.webp) | 194 frames. The pistons follow each fist. Armour separates around the core, with a double slam after the second punch. |
+| 20 | [Glacial Sovereign](art/guardians/glacial-sovereign.png) | [Frost Vault](art/guardians/glacial-sovereign.webp) | 170 frames. The crown, staff, forearms, mantle, skirt, ice and orbiting records have separate paths. |
+
+The first three guardians use original generated component paintings in `regent.png`, `colony.png` and `furnace.png`. The compiler articulates them and packs the results. Isolde and the Frost Vault are drawn directly in the compiler, including the throne, books, royal portraits and pointed windows. The earlier full-size illustrations remain in the introductions for Aldric, the Colossus and Isolde. The four combat actors use their own sheets.
+
+### Rebuilding
+
+The standalone HTML includes the compiled images and JSON. Playing needs no asset server or package installation. To regenerate from source, use Node 24 with `@napi-rs/canvas` 0.1.100 and `sharp` 0.35.5 available to Node. From the repository root, run `node art/guardians/paint.cjs bone-regent` for a single export, or `node art/guardians/paint.cjs --embed` to rebuild all four and update their embedded entries in place.
+
+### Combat integration
+
+The existing AI still selects targets, applies hits and handles rewards. Windup progress selects frames 0–5. The existing release event starts frames 6–11. Where several attacks can overlap, live attack cues take priority over cosmetic poses. In particular, Aldric can still swing while his skeletons answer. The warning outlines include the contact allowance used in the original damage tests. The fog mask clips the wall paintings around discovered tiles. Only the background distorts in the hot forge. Near the lift on these four floors, framing eases toward the player so that corner rooms stay clear of the controls.
+
+The sound layer uses the game's Web Audio mixer. The Matriarch's voices are synthesized from detuned harmonics. The Colossus has a paired entrance beat. Aldric combines metallic partials with a low impact, and Isolde pairs sustained chimes with a short cracking sound. The cinematic clock controls the entrance and defeat accents.
+
+## Legendary weapon evolution
+
+The ten legendary weapons share a single pose atlas and a combat clock. Each icon is a separate 128 × 128 rendering of the same design used for the held weapon. The inventory, equipment card, selector, reward panel, pickups and forge use the existing `WSPR` keys. The original Ultimate seals remain on the forge and R control.
+
+### Art and animation
+
+[Editable art](art/legends/paint.cjs) · [Frame metadata](art/legends/frames.json) · [Held atlas](art/legends/held.png) · [Projectile atlas](art/legends/shots.png)
+
+| Row and icon | Weapon | Attack and passive feedback | Ultimate and release times in seconds |
+| --- | --- | --- | --- |
+| 0 · [emberbrand](art/legends/emberbrand.png) | Emberbrand | Flame tongues along the edge, fire crescent and lingering burn | Inferno Crescent · 0.20, 0.50, 0.80 |
+| 1 · [glacial](art/legends/glacial.png) | Glacial Cleaver | Deliberate overhead lift, fractured ice fan, frost at the feet | Permafrost Rupture · 0.40 |
+| 2 · [stormcaller](art/legends/stormcaller.png) | Stormcaller | Orb charge, forked bolt and links to actual chain targets | Chainstorm · 0.50, followed by scheduled jumps |
+| 3 · [voidreaper](art/legends/voidreaper.png) | Voidreaper | Dark sickle arc and returning motes on healing | Rift Harvest · 0.62 |
+| 4 · [bloodfang](art/legends/bloodfang.png) | Bloodfang Pair | Two independently posed blades, alternating lead hand, bleed cuts | Crimson Requiem · 0.12, 0.23, 0.34, 0.45, 0.56 |
+| 5 · [sunhammer](art/legends/sunhammer.png) | Sunhammer | Overhead windup, impact cracks, debris and stun stars | Solar Cataclysm · 0.60 |
+| 6 · [soulreaper](art/legends/soulreaper.png) | Soulreaper | Spectral skull with twin wisps and piercing fragments | Soul Severance · 0.45 |
+| 7 · [viperspear](art/legends/viperspear.png) | Viperbone Spear | Withdrawn grip, straight thrust and venom droplets | Serpent’s Wake · 0.32 |
+| 8 · [runicSword](art/legends/runicSword.png) | Runic Sword | Sequential inscriptions, rune arc and curse mark | Eclipse Brand · 0.20, 0.50, marked detonation at 0.82 |
+| 9 · [arcusCaeli](art/legends/arcusCaeli.png) | Arcus Caeli | Bending limbs, drawn string, nocked arrow, star trail and curse | Heavenfall · 0.55 launch, then flight and falling stars |
+
+- `held.png` is 2880 × 1800. Each row has 16 transparent 180 × 180 cells. The player pivot is (90, 90) with aim along positive X. Columns 0–3 are idle, 4–9 prepare, 10 releases and 11–15 follow through and recover. All indices start at zero. The generator draws every pose separately. `ARSENAL` stores row offsets, rotations, lengths, accents and audio pitches.
+- `shots.png` is 160 × 120. Stormcaller, Soulreaper and Arcus Caeli each use four 40 × 40 frames, selected by distance travelled. The magic anchor is (20, 20) and the celestial arrow tip is (35, 20). The projectile keeps its firing weapon ID and the equipped arrow accent through weapon changes.
+- `armPose` uses the pending attack and its release fraction. Normal attacks release halfway through the animation, or at 56% for Sunhammer. The active weapon and angle stay locked to the attack. `ARM_BEATS` supplies the original Ultimate offsets to both the pose selector and `V18_CAST`. Projectile travel, damage ticks, proc rolls and recovery stay in the existing game simulation.
+- `drawUltimateField` paints large effects under combatants. Impact feedback draws before floating damage text. The Warden warning layer draws last among combat effects. `armFx` has a 56-entry limit separate from the damage scheduler. The game clock advances the effects. Reduced motion holds the idle and projectile frames, retains preparation and release poses, reduces particles, and suppresses shake and the decorative forge animation.
+- The inventory shows rank, passive, power, base interval, reach, awakening and Ultimate details. The R control distinguishes locked, dormant, busy, ready and remaining cooldown. Awakening still costs 15 Ember Cores and 5 Amethyst Runes at +3. The existing save version, equipment rules and drop tables are unchanged.
+
+### Rebuilding and verification
+
+The standalone `ABYSSAL_DEPTHS_v18_Ultimates (1).html` contains the PNGs and metadata. Gameplay requires no asset server or package install. To edit the sprites, run `node art/legends/paint.cjs --embed` from the project root with Node 24 and `@napi-rs/canvas` 0.1.100 available. Omitting `--embed` regenerates the art directory only.
+
+`node --test tests/combat.test.mjs` exercises all ten legends on their native classes and switches all ten on every class. The new tests check balance constants, atlas transparency, frame uniqueness, inventory sources, release direction and timing, proc feedback, direct hit counts, Ultimate impacts, expiry, forge costs, save round trips, reduced motion and a crowded Warden cast. Additional Chromium captures cover idle, windup, normal attacks, Ultimates, inventory, forge, pickup and controls at desktop and emulated mobile sizes. The release run passed all 139 tests, including 16 new scenarios. A separate Chromium run with networking disabled loaded the packaged HTML from a test response, entered The First Burial and registered a basic attack. The scripted preview arena uses stationary targets. Physical mobile devices and subjective audio mixing still need a human playtest.
+
+Heavenfall retains its original targeting. It assigns one star per surviving hit target, up to three. With no surviving targets it schedules three ground strikes. Eclipse Brand retains two sweeps followed by a detonation on marked survivors. The animation follows these rules, including cases where fewer enemies are hit.
+
 ## The Void Warden · The Last Knight of Vael
 
 The Warden previously had a dedicated introduction portrait and shared the generic boss renderer in combat. The new [combat atlas](art/bosses/void-warden.png) is a transparent 2048 × 4031 indexed PNG with 605 frames across 67 clips. It uses the portrait as a reference for the faceless helm, dark plate, gold trim and crystal blade. The original portrait still closes the entrance.

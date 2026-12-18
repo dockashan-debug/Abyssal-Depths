@@ -1,5 +1,24 @@
 # The Last Door • interface and gameplay pass
 
+## Guardian presentation and combat checks
+
+Run `node --test tests/combat.test.mjs` with Chromium available. The guardian cases inspect the decoded atlases, exercise the renderers and compare windups and releases with the existing AI. They cover repeated hits, delayed attacks, summons, pillar spacing and expiry, audio gates, reduced motion, the five difficulties, New Game Plus scaling and saving before and after claiming each chest on all four classes.
+
+For visual review, use the following encounters. On each floor, approach the guardian, hold the introduction open, continue, cross half health and finish the encounter. Check the combat phase label, the reward reveal and the journal replay. During a transformation, keep moving and watch any outstanding attack warning.
+
+| Floor | What to watch |
+| --- | --- |
+| 5 | Move behind the cleave, leave the marked graves and check that the summons happen once. Aldric's existing verdict remains available after the crown drops. |
+| 10 | Dodge between volley lanes, leave the roots, wait for a bloom to disperse and back away from Thorn Pulse. Look for the extra caps and delayed spores. |
+| 15 | Sidestep the straight punch. Watch for the delayed stomp wave, gaps in fissures and the two punches followed by the double slam. |
+| 20 | Watch the second volley and wave. Leave the first prison marker, move between the pillars, then check that the ice clears. Watch the crown fall and snow turn to rain. |
+
+### Scripted inspection
+
+A Chromium capture on seed 2823 used 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. The capture advanced the simulation in fixed steps, selected attacks explicitly and set health to reach both phases and defeat. It used the original AI handlers, damage and chest paths. The browser went offline after loading the HTML.
+
+For the class check, each starting weapon attacked for 168 updates in each phase, with extra player health for observation. The melee classes followed retreating bosses with movement keys. All sixteen pairings dealt damage in both phases. Across 5,376 update and draw calls, the per-pair median was 0.5–1.0 ms and the highest per-pair 95th percentile was 3.0 ms. These measurements cover JavaScript and drawing commands in headless Chromium. They exclude display compositing, physical device performance and input latency. The checks sample one generated layout for each guardian and do not establish balance across every seed.
+
 ## Playing this build
 
 Open `ABYSSAL_DEPTHS_v18_Ultimates (1).html` in a modern browser. The game still ships as one HTML file. For a consistent save origin, serve the repository with `python3 -m http.server 3000 --bind 127.0.0.1` and select the HTML file. Saves belong to the browser and origin used to play.

@@ -95,6 +95,43 @@ const fixture = `
 showTitle();
 window.combatTest = {
   worldEventStart, get activeEvent(){return worldEventActive}, canOccupy,
+  ARSENAL, WEAPONS, V18_ULTS, SPR, WSPR, giveWeapon, invBuild, switchWeapon, v18Awaken, v18Active,
+  legendsReady(){return !!(SPR.legendHeld&&SPR.legendShots&&LEGEND_WEAPONS.every(id=>SPR[WSPR[id]]))},
+  legendFrame(){
+    const out={},original=ctx.drawImage;
+    ctx.drawImage=function(img,x,y,...args){
+      if(img===SPR.legendHeld)out.held=[x/ARSENAL.w,y];
+      if(img===SPR.legendShots)out.shot=[x/40,y];
+      return original.call(this,img,x,y,...args)
+    };
+    try{updateFov();draw();drawHUD(true);return out}finally{ctx.drawImage=original}
+  },
+  GUARDIANS,guardianPose,guardianView,guardianTick,BOSS_AI_HANDLERS,ANIM,
+  beginBoneCleave,beginGraveBurst,mmBegin,cinderBegin,sovBegin,depthsPlusDifficulty,getBossProgress,
+  guardianRendered(e){
+    const original=ctx.drawImage;let seen=false;
+    ctx.drawImage=function(img,...args){seen ||= img===ANIM[e.bossId].img;return original.call(this,img,...args)};
+    try{drawEnemy(e,0,0);return seen}finally{delete ctx.drawImage}
+  },
+  guardianAudio(){
+    const original=playTone,unlock=audioUnlocked,muted=sfxMuted,old={...preferences},notes=[];
+    try{
+      playTone=(freq)=>notes.push(freq);audioUnlocked=true;
+      for(const id in GUARDIANS){
+        preferences.cues=preferences.ambience=true;sfxMuted=true;guardianSound(id,"entry");sfxMuted=false;
+        preferences.cues=preferences.ambience=false;guardianSound(id,"idle");guardianSound(id,"cast")
+      }
+      if(notes.length)return false;
+      preferences.cues=preferences.ambience=true;
+      const pitches=new Set();
+      for(const id in GUARDIANS){
+        const offset=notes.length;guardianSound(id,"entry");
+        if(notes.length<=offset)return false;
+        pitches.add(notes.at(-1))
+      }
+      return pitches.size===4
+    }finally{playTone=original;audioUnlocked=unlock;sfxMuted=muted;Object.assign(preferences,old)}
+  },
   makeBoss, wardenAttack, wardenPose, cinematicReplay, cinematicPause,
   probeWardenAudio(){
     const original=playTone,unlock=audioUnlocked,muted=sfxMuted,old={...preferences};
@@ -387,6 +424,305 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
   }
 
   await waitFor(page, "combatTest.sheetsReady() && !!combatTest.wardenSheet()");
+  await waitFor(page, "combatTest.legendsReady()");
+  const legends = [
+    ["emberbrand","vanguard",60,.46,56,14,3,"burn"],
+    ["glacial","vanguard",72,.62,54,16,1],
+    ["stormcaller","arcanist",44,.40,360,15,1],
+    ["voidreaper","vanguard",64,.55,60,17,1],
+    ["bloodfang","rogue",26,.20,40,13,5,"bleed"],
+    ["sunhammer","vanguard",110,.95,50,18,1],
+    ["soulreaper","arcanist",48,.52,330,16,1],
+    ["viperspear","rogue",50,.42,80,15,1,"poison"],
+    ["runicSword","vanguard",66,.42,56,16,3,"curse"],
+    ["arcusCaeli","ranger",65,.34,360,16,2,"curse"]
+  ];
+  for(const [i,entry] of legends.entries()){
+    await scenario(`${entry[0]} art, release, passive, awakening, Ultimate and reload`, `
+      const [id,cls,dmg,interval,reach,cd,hits,dot]=${JSON.stringify(entry)};
+      const w=c.WEAPONS[id],u=c.V18_ULTS[id],meta=c.ARSENAL.rows[id],icon=c.SPR[c.WSPR[id]];
+      check(w.damage===dmg&&w.cooldown===interval&&w.reach===reach&&u.cd===cd,"original balance");
+      check(icon.naturalWidth===128&&icon.naturalHeight===128&&meta.y===${i}*180,"correct art");
+      c.giveWeapon(id,false);c.switchWeapon(2);
+      const item=c.invBuild().find(x=>x.name===w.name);
+      check(item.img===icon.src&&item.desc.includes(u.name)&&item.desc.includes(w.desc),"inventory");
+      check(!c.v18ActivateUltimate()&&!c.v18Awaken(id),"locked");
+      const idle=c.legendFrame();check(idle.held[0]<4&&idle.held[1]===meta.y,"held idle");
+      check(document.querySelector("#armR").textContent.includes("Locked"),"locked control");
+      const angle=${i}*Math.PI/4,dx=Math.cos(angle),dy=Math.sin(angle);
+      Object.assign(p,{faceX:dx,faceY:dy,aimX:dx,aimY:dy,hp:p.maxHp-45});
+      const foe=r=>{const e=c.target(r*dx,r*dy);e.hp=e.maxHp=5000;return e};
+      const e=foe(w.projectile?44:32),other=foe(70),start=p.hp;
+      if(id==="viperspear")d.enemies.pop();
+      if(dot==="curse")Math.random=()=>.01;
+      c.attack();
+      check(near(p.attackAimAngle,Math.atan2(dy,dx)),"aim");
+      const ticks=Math.ceil(p.pendingWeaponAttack.t*60-1e-7);
+      c.step(ticks-1);
+      const windup=c.legendFrame().held;
+      check(windup[0]>=4&&windup[0]<10&&e.hp===5000&&!d.projectiles.length,"windup before damage");
+      c.step();
+      const release=c.legendFrame();
+      check(release.held[0]>=10&&!p.pendingWeaponAttack&&p.attackAnim>0,"release at hit");
+      if(w.projectile){
+        check(d.projectiles.length===1&&release.shot[1]===meta.missile,"one weapon projectile");
+        const pr=d.projectiles[0];
+        check(near(pr.vx*dy,pr.vy*dx)&&pr.vx*dx+pr.vy*dy>0,"launch angle");
+        if(id==="arcusCaeli")check(pr.pierceShot,"pierce proc");
+        c.step(10)
+      }
+      const fx=d.armFx.filter(x=>x.id===id);
+      check(e.hp<5000&&fx.filter(x=>x.kind==="impact"&&Math.hypot(x.x-p.x,x.y-p.y)<50).length===1,"one direct impact");
+      if(dot)check(e.dots?.some(x=>x.id===dot&&x.t>0),"status "+dot);
+      if(id==="glacial")check(e.slowT>0&&e.armFrost>0,"frost");
+      if(id==="sunhammer")check(e.stunT>0&&Math.hypot(e.x-p.x,e.y-p.y)>32,"stun and knockback");
+      if(id==="voidreaper")check(p.hp===start+Math.round((5000-e.hp)*.08)&&fx.some(x=>x.kind==="heal"),"life return");
+      if(id==="stormcaller")check(other.hp<5000&&fx.some(x=>x.kind==="bolt"),"chain");
+      if(id==="soulreaper"||id==="arcusCaeli")check(other.hp<5000,"piercing hit");
+      Math.random=()=>.99;
+      c.switchWeapon(1);check(p.weapon!==id&&!c.legendFrame().held,"no stale frame");
+      c.switchWeapon(2);check(p.weapon===id&&c.legendFrame().held[1]===meta.y,"switch back");
+      p.weaponUpgrades[id]=3;p.emberCores=14;p.amethystRunes=5;
+      check(!c.v18Awaken(id)&&p.amethystRunes===5,"insufficient materials");
+      p.emberCores++;
+      check(c.v18Awaken(id)&&!p.emberCores&&!p.amethystRunes&&c.v18Active(p,id),"forge");
+      check(document.querySelector(".ignition")?.textContent.includes(u.name),"awakened art");c.closeModal();
+      d.enemies=[];d.projectiles=[];d.armFx=[];p.attackCd=0;p.faceX=1;p.faceY=0;
+      const dummy=c.target(50);dummy.hp=dummy.maxHp=5000;
+      c.legendFrame();
+      check(document.querySelector("#armR").textContent.includes("Ready"),"ready");
+      document.querySelector("#armR").click();
+      check(near(p.ultCd,cd*Math.max(.55,1-p.mods.abilityCooldown))&&!c.v18ActivateUltimate(),"one cast and cooldown");
+      check(c.legendFrame().held[0]===4,"cast pose");
+      const impacts=new Set();
+      for(let tick=1;tick<=205;tick++){
+        c.step();
+        for(const event of d.armFx)if(event.kind==="impact")impacts.add(event);
+        if(tick%12===0&&tick<96)c.legendFrame()
+      }
+      check(impacts.size===hits&&dummy.hp<5000,"Ultimate impacts "+impacts.size);
+      check(!d.armFx.length&&!d.v18fx.length,"effect cleanup");
+      const remaining=p.ultCd;
+      c.saveRun();check(c.loadRun(),"load");
+      const q=c.game.player;
+      check(q.weapon===id&&c.v18Active(q,id)&&near(q.ultCd,remaining),"persisted awakening and cooldown");
+      c.closeModal()
+    `,entry[1]);
+  }
+
+  for(const cls of ["vanguard","rogue","ranger","arcanist"]){
+    await scenario(cls+" can switch every legend mid-windup without releasing a stale strike", `
+      const base=p.weapon;
+      for(const id of Object.keys(c.ARSENAL.rows)){
+        p.weapons=[base,id];c.switchWeapon(2);p.attackCd=0;
+        check(c.attack()&&p.attackWeaponId===id&&p.pendingWeaponAttack,"prepared "+id);
+        check(c.legendFrame().held[1]===c.ARSENAL.rows[id].y,"art "+id);
+        c.switchWeapon(1);
+        check(!p.pendingWeaponAttack&&!p.attackAnim&&p.weapon===base,"cancel "+id)
+      }
+      c.step(60);check(!d.projectiles.length,"no stale shot")
+    `,cls)
+  }
+  await scenario("legendary cels are transparent, bounded and unique", `
+    const canvas=document.createElement("canvas"),g=canvas.getContext("2d",{willReadFrequently:true});
+    const inspect=(img,y,w,h,n,label)=>{
+      canvas.width=w*n;canvas.height=h;g.drawImage(img,0,-y);
+      const seen=new Set();
+      for(let f=0;f<n;f++){
+        const pixels=new Uint32Array(g.getImageData(f*w,0,w,h).data.buffer);
+        let hash=2166136261,count=0;
+        for(let i=0;i<pixels.length;i++){
+          const px=pixels[i];
+          if(px>>>24){
+            count++;
+            check(i%w>0&&i%w<w-1&&i>=w&&i<w*(h-1),label+" clipped "+f)
+          }
+          hash=Math.imul(hash^px,16777619)
+        }
+        check(count>20&&!seen.has(hash),label+" empty or repeated "+f);seen.add(hash)
+      }
+    };
+    const a=c.ARSENAL;
+    for(const [id,row] of Object.entries(a.rows)){
+      inspect(c.SPR[c.WSPR[id]],0,128,128,1,id+" icon");
+      inspect(c.SPR.legendHeld,row.y,a.w,a.h,a.count,id+" pose");
+      if(row.missile!=null)inspect(c.SPR.legendShots,row.missile,40,40,4,id+" shot")
+    }
+  `);
+  await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  try {
+    await scenario("reduced motion retains projectiles, R and crowded Warden warnings", `
+      c.game.floor=25;
+      const boss=c.makeBoss(6,10,25);boss.alert=true;d.enemies.push(boss);
+      for(let n=0;n<28;n++)c.target(70+n%6*17,60-Math.floor(n/6)*27);
+      c.giveWeapon("stormcaller",false);c.switchWeapon(2);
+      p.weaponUpgrades.stormcaller=3;p.ultAwakened={stormcaller:true};
+      c.attack();c.step(Math.ceil(p.pendingWeaponAttack.t*60-1e-7));
+      check(c.legendFrame().shot?.[0]===0,"visible bolt");
+      c.step(24);p.attackCd=0;
+      window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyR"}));
+      window.dispatchEvent(new KeyboardEvent("keyup",{code:"KeyR"}));
+      check(p.ultCd>0,"keyboard");
+      c.step(33);
+      boss.wardCast=null;boss.wardTurn=1;c.wardenAttack(boss,p,d,2,96);
+      check(boss.wardCast&&d.v18fx.length,"overlapping effects");
+      check(c.legendFrame().held[0]===10,"reduced release");
+      check(d.armFx.length<=56,"bounded feedback")
+    `,"arcanist");
+  } finally {
+    await page("Emulation.setEmulatedMedia",{features:[]});
+  }
+
+  await waitFor(page,"Object.keys(combatTest.GUARDIANS).every(k=>combatTest.ANIM[k]&&combatTest.SPR['hall-'+k])");
+  await scenario("guardian atlases have bounded, independently animated poses and dedicated renderers", `
+    for(const floor of [5,10,15,20]){
+      c.game.floor=floor;
+      const e=c.makeBoss(14,10,floor),id=e.bossId,{img,m}=c.ANIM[id];
+      check(c.guardianRendered(e),id+" renderer");
+      const atlas=document.createElement("canvas");atlas.width=img.width;atlas.height=img.height;
+      const g=atlas.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);
+      const pixels=new Uint32Array(g.getImageData(0,0,img.width,img.height).data.buffer);
+      const actions=["idle","walk","hurt",...c.GUARDIANS[id].attacks];
+      for(const key of ["entry","shift","death",...actions.flatMap(k=>[k+1,k+2])]){
+        const hashes=new Set();
+        check(m[key]?.length>=5,id+" "+key);
+        for(const [x,y,w,h,ax,ay] of m[key]){
+          check(x>=1&&y>=1&&x+w<img.width&&y+h<img.height&&ax>0&&ax<w&&ay>0,id+" "+key+" bounds");
+          let hash=0,count=0;
+          for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){
+            const pixel=pixels[(y+j)*img.width+x+i];
+            if(pixel>>>24){
+              check(i>=0&&j>=0&&i<w&&j<h,key+" gutter");
+              count++;hash=Math.imul(hash^pixel,16777619);
+            }
+          }
+          check(count>800,key+" silhouette");hashes.add(hash);
+        }
+        check(hashes.size>=m[key].length*.85,id+" "+key+" repeated frames");
+      }
+      c.guardianTick(e,.1);check(c.guardianPose(e).clip==="idle1",id+" idle");
+      e.x+=7;c.guardianTick(e,.1);check(c.guardianPose(e).clip==="walk1",id+" movement");
+      e.hit=.13;check(c.guardianPose(e).clip==="hurt1",id+" recoil");
+    }
+    check(c.guardianAudio(),"mute, ambience, cues and guardian pitches");
+  `);
+
+  const guardianFight=`
+    function boss(n,second=false){
+      c.game.floor=n;const e=c.makeBoss(14,10,n);
+      Object.assign(e,{alert:true,gap:20,phase2:second,mode:"",phase:second?2:1});
+      d.enemies=[e];d.pillars=[];
+      Object.assign(p,{x:e.x-90,y:e.y,hp:900,maxHp:900,invuln:0,slow:0});
+      return e
+    }
+    function advance(e,n){
+      for(let j=0;j<n;j++){
+        c.BOSS_AI_HANDLERS[e.bossId](e,p,d,1/60,false,Math.hypot(p.x-e.x,p.y-e.y));
+        c.guardianTick(e,1/60)
+      }
+    }
+    function release(e,k,n){
+      advance(e,n-2);
+      const pre=c.guardianPose(e);
+      check(pre.clip===k&&pre.frame===5&&p.hp===900,k+" safe windup "+JSON.stringify(pre));
+      for(let j=0;j<3&&!c.guardianView(e).impact;j++)advance(e,1);
+      const hit=c.guardianPose(e);
+      check(hit.clip===k&&hit.frame===6,k+" release "+JSON.stringify(hit))
+    }
+  `;
+  await scenario("Regent cleave, evade, grave eruption and single summon",guardianFight+`
+    let e=boss(5);c.beginBoneCleave(e,p);release(e,"cleave1",39);
+    check(p.hp<900,"cleave connects");let hp=p.hp;p.invuln=0;advance(e,12);check(p.hp===hp,"no repeat");
+    e=boss(5);c.beginBoneCleave(e,p);p.x=e.x+70;release(e,"cleave1",39);check(p.hp===900,"escaped arc");
+    c.beginGraveBurst(e,p,d);release(e,"grave1",54);
+    check(e.graveZones.every(z=>z.erupted),"grave eruption");
+    e.hp=e.maxHp*.4;advance(e,3);const count=d.enemies.length;
+    advance(e,55);check(count>1&&d.enemies.length===count&&e.phase2,"one summon");
+  `);
+  await scenario("Matriarch volley, delayed spores, root, bloom and contact pulse",guardianFight+`
+    for(const z of [1,2]){
+      let e=boss(10,z===2);c.mmBegin(e,p,d,"volley");release(e,"volley"+z,z===1?48:41);
+      check(e.shots.length+e.pending.length===(z===1?5:7)&&e.pending.length===(z===1?0:3),"spore count");
+      e=boss(10,z===2);check(c.mmBegin(e,p,d,"snare"),"snare");release(e,"snare"+z,54);
+      advance(e,2);check(e.zones[0].erupted&&p.slow>0,"root applies slow");
+      e=boss(10,z===2);check(c.mmBegin(e,p,d,"bloom"),"bloom");release(e,"bloom"+z,72);
+      check(e.clouds.length===2,"two clouds");
+      e=boss(10,z===2);p.x=e.x-16;release(e,"pulse"+z,24);check(e.contactCd>1&&p.hp<900,"pulse");
+    }
+  `);
+  await scenario("Colossus punch boundaries, double slam, shockwaves and cracks",guardianFight+`
+    let e=boss(15);p.x=e.x-65;c.cinderBegin(e,p,d,"fist");release(e,"punch1",44);
+    check(p.hp<900,"punch");const hp=p.hp;p.invuln=0;advance(e,17);check(p.hp===hp,"single strike");
+    e=boss(15);c.cinderBegin(e,p,d,"fist");p.y+=65;release(e,"punch1",44);check(p.hp===900,"sidestep");
+    e=boss(15,true);c.cinderBegin(e,p,d,"fist");
+    const chain=[];
+    for(let i=0;i<190;i++){
+      advance(e,1);
+      const pose=c.guardianPose(e);
+      if(pose.frame===6&&chain.at(-1)?.[0]!==e.stage)chain.push([e.stage,pose.clip])
+    }
+    check(chain.map(row=>row[1]).join()==="punch2,punch2,slam2","combo "+JSON.stringify(chain));
+    for(const z of [1,2]){
+      e=boss(15,z===2);c.cinderBegin(e,p,d,"stomp");release(e,"stomp"+z,z===1?48:47);
+      check(e.waves.length===z&&(z===1||e.waves[1].delay>0),"stomp waves");
+      e=boss(15,z===2);check(c.cinderBegin(e,p,d,"fissure"),"fissure layout");release(e,"fissure"+z,26);
+      check(e.cracks.length===1&&e.cracks[0].age<e.cracks[0].warn,"crack warning");advance(e,210);
+      check(!e.cracks.length,"cracks expire");
+    }
+  `);
+  await scenario("Sovereign staggered volleys, permafrost slow, prison spacing, ejection and thaw",guardianFight+`
+    for(const z of [1,2]){
+      let e=boss(20,z===2);c.sovBegin(e,p,d,"volley");release(e,"volley"+z,z===1?57:60);
+      check(e.pending.length+e.shots.length===(z===1?6:4),"first volley");
+      if(z===2){advance(e,32);check(!e.fired2,"no early volley");advance(e,2);check(e.fired2&&e.pending.length>0,"delayed volley")}
+      e=boss(20,z===2);c.sovBegin(e,p,d,"wave");release(e,"wave"+z,54);
+      check(e.waves.length===z&&(z===1||e.waves[1].delay>0),"delayed wave");advance(e,42);
+      check(p.slow>0&&p.hp<900,"chill");
+      e=boss(20,z===2);p.x=e.x-146;check(c.sovBegin(e,p,d,"prison"),"prison layout");
+      const marks=e.markers.slice();
+      check(marks.every((m,i)=>marks.slice(i+1).every(q=>Math.hypot(q.x-m.x,q.y-m.y)>=112)),"space to evade");
+      release(e,"prison"+z,66);
+      check(d.pillars.length===(z===1?marks.length:1)&&c.canOccupy(p.x,p.y,7),"solid pillar and ejection");
+      advance(e,60);check(d.pillars.length===marks.length,"all pillars");advance(e,280);check(!d.pillars.length,"thaw");
+    }
+  `);
+  for(const id of ["vanguard","ranger","arcanist","rogue"]){
+    await scenario("guardian rewards survive reload once for "+id,`
+      for(const n of [5,10,15,20]){
+        c.loadFloor(n);c.closeModal();
+        const e=c.game.dungeon.enemies.find(e=>e.boss),key=e.bossId;
+        c.damageEnemy(e,1e6);c.closeModal();
+        const box=()=>c.game.dungeon.chests.filter(q=>q.bossId===key&&!q.opened);
+        check(box().length===1&&c.loadRun(),"save "+key);c.closeModal();
+        check(box().length===1&&!c.game.dungeon.enemies.some(q=>q.boss),"restore chest "+key);
+        c.openChest(box()[0]);c.closeModal();c.saveRun();check(c.loadRun(),"reopen "+key);c.closeModal();
+        check(c.getBossProgress(key,n).chestOpened&&!box().length,"no duplicate "+key)
+      }
+    `,id)
+  }
+  await scenario("all four guardians retain difficulty scaling and New Game Plus",`
+    const floors=[5,10,15,20],base=floors.map(n=>c.makeBoss(14,10,n));
+    for(const [difficulty,hp,damage] of [["story",.85,.75],["adventurer",1,1],["veteran",1.4,1.35],["nightmare",1.9,1.7],["abyssal",2.5,2]]){
+      c.newRun(c.buildRunConfig({difficulty},123));c.closeModal();
+      floors.forEach((n,i)=>{
+        c.game.floor=n;const e=c.makeBoss(14,10,n);
+        check(e.hp===Math.round(base[i].hp*hp)&&e.damage===Math.round(base[i].damage*damage),difficulty+" "+n);
+        const old={...e};c.depthsPlusDifficulty({enemies:[e],seed:1});
+        check(e.hp===Math.round(old.hp*1.13)&&e.damage===Math.round(old.damage*1.07),"Plus "+n)
+      })
+    }
+  `);
+  await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  try{
+    await scenario("reduced motion holds guardian frames and keeps windup and impact distinct",guardianFight+`
+      for(const n of [5,10,15,20]){
+        const e=boss(n);c.guardianTick(e,.7);check(c.guardianPose(e).frame===0,"idle");
+        c.guardianView(e).change=.9;check(c.guardianPose(e).frame===14,"shift")
+      }
+      const e=boss(5);c.beginBoneCleave(e,p);release(e,"cleave1",39)
+    `)
+  }finally{await page("Emulation.setEmulatedMedia",{features:[]})}
+
   await scenario("the dedicated Warden atlas has a full set of bounded, distinct poses", `
     const e=c.makeBoss(12,12,25);
     check(c.wardenRendered(e),"drawEnemy must use the dedicated atlas");
