@@ -1,0 +1,8 @@
+[
+ {"take":"vanguard","at":"start","offset":1,"seconds":3.5,"view":"title","card":"open","mute":true,"fade":0.38},
+ {"take":"vanguard","at":"classes","offset":1.1,"seconds":2.6,"view":"cards","mute":true,"fade":0.15},
+ {"take":"vanguard","at":"walk","seconds":2.6,"tag":"ANCIENT CATACOMBS","text":"The First Burial","fade":0.15},
+ {"take":"vanguard","at":"cast","offset":-1.8,"seconds":3.3,"view":"north","tag":"VANGUARD","text":"Earthshatter"},
+ {"take":"arcanist","at":"cast","offset":-1.7,"seconds":3.6,"view":"west","tag":"ARCANIST","text":"Arcane Lance","fade":0.18},
+ {"take":"vanguard","at":"start","offset":1,"seconds":3.4,"view":"title","card":"credits","mute":true,"fade":0.4}
+]
