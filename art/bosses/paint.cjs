@@ -10,26 +10,34 @@ const pieces={
 };
 const TAU=Math.PI*2,rad=Math.PI/180;
 const width=240,height=200,ax=120,ay=160;
-const clips={idle:8,walk:8,melee:11,charge:11,fan:10,pulse:10,ring:10,hurt:4};
+const {sample,ease,attackKey}=require('../poses.cjs');
+const wind=12,recovery=8,rush=6;
+const clips={idle:16,walk:16,melee:wind+recovery,charge:wind+rush+recovery,fan:wind+recovery,pulse:wind+recovery,ring:wind+recovery,hurt:6};
 const frames={},cels=[];
 let parts;
 function pose(type,f,n,dir,form){
  const canvas=createCanvas(width*2,height*2),g=canvas.getContext('2d');
  g.scale(2,2);g.translate(ax,ay);
  const side=dir==='right',back=dir==='up',walk=type==='walk',death=type==='death',turn=type.startsWith('phase');
- const t=f/(n-1),s=f*TAU/n,b=Math.sin(s),beat=Math.sin(s-.9),step=walk?b:0;
- const fall=death?Math.min(1,t*1.65):0;
+ const t=f/(n-1),cycle=walk||type==='idle'?f/n:type==='hurt'?0:t*.94;
+ const s=cycle*TAU,b=Math.sin(s),beat=Math.sin(s-.9),step=walk?b:0;
+ // The moving part of the charge occupies its own span between windup and recovery.
+ const charge=type==='charge',rushT=charge?Math.max(0,Math.min(1,(f-wind)/rush)):0;
+ const key=turn?t*10:type==='hurt'?t*5:charge&&f>=wind?
+   (f<wind+rush?6+2*rushT:8+2*(f-wind-rush)/(recovery-1)):
+   attackKey(f,type==='melee'||charge?10:9,wind,recovery);
+ const fall=death?ease(t*1.65):0;
  const level=turn?(t<.42?form-1:form):death?Math.max(1,3-Math.floor(t*4)):form;
- const choose=a=>a[f];
+ const choose=a=>sample(a,key);
  // Signed angles in screen space, zero is a heavy, hanging blade.
- let dx=side?2:step*1.8,dy=walk?-Math.abs(step)*3:1.6*b,tilt=side?6:0;
+ let dx=side?2:step*1.8,dy=walk?-step*step*3:1.6*b,tilt=side?6:0;
  let arm=side?-16:14,off=-12,angle=side?-38:24,lunge=0,lift=0,fold=1;
  arm+=step*23+beat*3;off-=step*27+beat*3;angle+=beat*4+step*9;
  if(type==='melee'){
   lift=choose([0,.3,.68,1,1,1,.86,.6,.45,.23,0]);
   lunge=choose([0,-2,-5,-7,-7,-4,9,12,7,3,0]);
-  arm=choose([4,50,111,172,191,202,250,281,304,333,364]);
-  angle=choose([10,52,103,141,152,180,250,303,324,350,370]);
+  arm=choose([-16,39,103,156,188,202,250,281,304,332,344]);
+  angle=choose([-41,23,86,130,152,180,250,285,304,316,319]);
   if(!side){arm=choose([23,45,85,124,146,151,90,8,-31,-18,14]);angle=choose([22,55,93,139,160,164,86,-13,-53,-15,22])}
   off-=lift*44;
  }
@@ -40,6 +48,8 @@ function pose(type,f,n,dir,form){
   angle=side?choose([-37,-48,-62,-80,-87,-90,-94,-91,-79,-59,-38]):24-22*lift;
   off=side?-12-lift*68:-12-lift*25;
   if(!side)fold=1-lift*.48;
+  const drive=Math.sin(Math.PI*rushT);
+  tilt+=drive*4;dy-=drive*3;angle-=drive*10;off-=drive*12;
  }
  if(['fan','pulse','ring','intro'].includes(type)){
   lift=type==='intro'?t:choose([0,.22,.54,.81,.96,1,.89,.59,.27,0]);
@@ -50,13 +60,13 @@ function pose(type,f,n,dir,form){
   dy-=lift*5;tilt-=lift*6;
   if(type==='ring'){
    // Lift the hilt inward, then plant the point at the knight's feet.
-   arm=choose([14,38,70,91,106,95,14,-9,6,14]);
-   angle=choose([24,11,4,0,-9,-13,-18,-9,7,24]);
+   arm=choose([side?-16:14,38,70,91,106,95,14,-9,2,side?-16:14]);
+   angle=choose([side?-41:24,11,4,0,-9,-13,-18,-9,7,side?-41:24]);
    dy=choose([0,-3,-6,-8,-10,-7,8,6,3,0]);
   }
  }
  if(type==='hurt'){
-  const recoil=choose([.7,1,.5,.15]);
+  const recoil=choose([.11,1,.77,.38,.12,0]);
   dy+=recoil*6;dx-=recoil*6;tilt-=recoil*14;arm+=recoil*42;off-=recoil*36;angle+=recoil*12;
  }
  if(turn){
@@ -102,7 +112,7 @@ function pose(type,f,n,dir,form){
  }
  if(!back)cloak();
  function leg(sign){
-  const advance=step*sign,raised=walk?Math.max(0,sign*Math.cos(s))*8:0;
+  const advance=step*sign,raised=walk?Math.max(0,sign*Math.sin(s))*7:0;
   let foot=sign*(side?8:13)+advance*(side?13:2),y=-raised+(side?0:advance*3);
   if(type==='charge'||type==='melee')foot+=sign*lift*5;
   const x=dx+sign*(side?3:9);
@@ -166,7 +176,7 @@ function pose(type,f,n,dir,form){
  if(!back)limb(-1,true);
  if(!death){
   for(let j=0;j<level+2;j++){
-   const q=(f/n+j*.618)%1;
+   const q=(cycle+j*.618)%1;
    g.fillStyle=j%2?'#ff9dff':'#c97bff';g.fillRect(dx+(j%2?-1:1)*(29+5*Math.sin(q*TAU)),-18-q*64,1.5,2);
   }
  }
@@ -205,10 +215,10 @@ async function bake(){
    add(type+'_'+dir+level,type,dir,level,n);
   }
  }
- add('phase2','phase2','down',2,11);add('phase3','phase3','down',3,11);
- add('intro','intro','down',1,9);add('death','death','down',3,16);
+ add('phase2','phase2','down',2,20);add('phase3','phase3','down',3,20);
+ add('intro','intro','down',1,26);add('death','death','down',3,46);
  let x=2,y=2,h=0;
- const W=2048;
+ const W=4096;
  for(const {rect} of cels.sort((a,b)=>b.rect[3]-a.rect[3])){
   if(x+rect[2]+2>W){x=2;y+=h+3;h=0}
   rect[0]=x;rect[1]=y;x+=rect[2]+3;h=Math.max(h,rect[3]);
@@ -217,7 +227,7 @@ async function bake(){
  for(const {cel,rect} of cels)g.drawImage(cel,rect[0],rect[1]);
  const png=await sharp(atlas.toBuffer('image/png')).png({palette:true,colours:256,dither:0,effort:7}).toBuffer();
  fs.writeFileSync(out('void-warden.png'),png);
- const metadata={bh:100,t:82,dfd:160,life:3400,frames};
+ const metadata={bh:100,t:82,wind,rush,dfd:56,life:3400,frames};
  if(process.argv.includes('--embed')){
   const file=out('../../ABYSSAL_DEPTHS_v18_Ultimates (1).html');
   const line=' BOSS_SPRITE_SHEETS["void-warden"]='+JSON.stringify({...metadata,src:'data:image/png;base64,'+png.toString('base64')})+';';

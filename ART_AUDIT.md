@@ -2,26 +2,34 @@
 
 The game ships as a self-contained HTML file. The audit reviewed the embedded sprite tables, encounter renderers, canvas HUD, menus, loot screens, dialogue, and cutscenes. The baseline artwork includes shaded pixel sprites with dark outlines, warm brass highlights, and distinct biome palettes. The world sprites use the same outline treatment. The arrival panels give each location a full scene beside its existing narration.
 
+## Boss animation
+
+The [joint sampler](art/poses.cjs) generates intermediate poses from the existing character parts. It eases into a change of direction without stopping at every key. The arm, weapon and shoulder paths are sampled before rasterization. The game draws one sharp frame at a time with a fixed foot pivot. It reads the windup and charge lengths from the embedded sheet metadata.
+
+Movement advances by distance and settles at a foot plant over 115 ms. Idle breathing uses elapsed simulation time. An attack retains its aim during follow-through. Hit reactions play between actions, with a brief brightness change during committed attacks if flashes are enabled. The scene and dungeon use the same death clock.
+
+The camera stays at normal scale during introductions, combat, phase changes and defeat. The arena walls use a visibility mask made of adjacent runs of discovered tiles. The Warden's animated chains draw alternating groups of links together, including the anchor highlights.
+
 ## The four guardians
 
-The [guardian art compiler](art/guardians/paint.cjs) builds 728 character frames in 64 clips. Each boss uses a separate transparent sheet and a wall painting. Every frame has an explicit source rectangle and foot anchor, measured in pixels from the top left. The bounding box can grow for a raised weapon or falling crown without moving the actor's origin.
+The [guardian art compiler](art/guardians/paint.cjs) builds 1,560 character frames in 64 clips. Each boss uses a separate transparent sheet and a wall painting. Every frame has an explicit source rectangle and foot anchor, measured in pixels from the top left. The bounding box can grow for a raised weapon or falling crown without moving the actor's origin.
 
 | Floor | Combat art | Wall | Animation details |
 | --- | --- | --- | --- |
-| 5 | [Bone Regent](art/guardians/bone-regent.png) | [Catacombs](art/guardians/bone-regent.webp) | 170 frames. Separate cloak, legs, skull, crown, pauldrons and polearm. The second form adds floating jewels and torn standards. |
-| 10 | [Mycelium Matriarch](art/guardians/mycelium-matriarch.png) | [Grotto](art/guardians/mycelium-matriarch.webp) | 194 frames plus the original spore, root and cloud effects. The crown, faces, heart and tendrils move independently. [New portrait](art/guardians/colony.webp) |
-| 15 | [Cinder Colossus](art/guardians/cinder-colossus.png) | [Forge](art/guardians/cinder-colossus.webp) | 194 frames. The pistons follow each fist. Armour separates around the core, with a double slam after the second punch. |
-| 20 | [Glacial Sovereign](art/guardians/glacial-sovereign.png) | [Frost Vault](art/guardians/glacial-sovereign.webp) | 170 frames. The crown, staff, forearms, mantle, skirt, ice and orbiting records have separate paths. |
+| 5 | [Bone Regent](art/guardians/bone-regent.png) | [Catacombs](art/guardians/bone-regent.webp) | 364 frames. Separate cloak, legs, skull, crown, pauldrons and polearm. The second form adds floating jewels and torn standards. |
+| 10 | [Mycelium Matriarch](art/guardians/mycelium-matriarch.png) | [Grotto](art/guardians/mycelium-matriarch.webp) | 416 frames plus the original spore, root and cloud effects. The crown, faces, heart and tendrils move independently. [New portrait](art/guardians/colony.webp) |
+| 15 | [Cinder Colossus](art/guardians/cinder-colossus.png) | [Forge](art/guardians/cinder-colossus.webp) | 416 frames. The pistons follow each fist. Armour separates around the core, with a double slam after the second punch. |
+| 20 | [Glacial Sovereign](art/guardians/glacial-sovereign.png) | [Frost Vault](art/guardians/glacial-sovereign.webp) | 364 frames. The crown, staff, forearms, mantle, skirt, ice and orbiting records have separate paths. |
 
 The first three guardians use original generated component paintings in `regent.png`, `colony.png` and `furnace.png`. The compiler articulates them and packs the results. Isolde and the Frost Vault are drawn directly in the compiler, including the throne, books, royal portraits and pointed windows. The earlier full-size illustrations remain in the introductions for Aldric, the Colossus and Isolde. The four combat actors use their own sheets.
 
 ### Rebuilding
 
-The standalone HTML includes the compiled images and JSON. Playing needs no asset server or package installation. To regenerate from source, use Node 24 with `@napi-rs/canvas` 0.1.100 and `sharp` 0.35.5 available to Node. From the repository root, run `node art/guardians/paint.cjs bone-regent` for a single export, or `node art/guardians/paint.cjs --embed` to rebuild all four and update their embedded entries in place.
+The standalone HTML includes the compiled images and JSON. Playing needs no asset server or package installation. To regenerate from source, use Node 24 with `@napi-rs/canvas` 0.1.100 and `sharp` 0.35.5 available to Node. From the repository root, run `node art/guardians/paint.cjs bone-regent` for a single export, or `node art/guardians/paint.cjs --embed` to rebuild all four and update their embedded entries in place. Run `node art/bosses/paint.cjs --embed` separately to regenerate the Warden. Both compilers write to the same file, so run them in sequence.
 
 ### Combat integration
 
-The existing AI still selects targets, applies hits and handles rewards. Windup progress selects frames 0–5. The existing release event starts frames 6–11. Where several attacks can overlap, live attack cues take priority over cosmetic poses. In particular, Aldric can still swing while his skeletons answer. The warning outlines include the contact allowance used in the original damage tests. The fog mask clips the wall paintings around discovered tiles. Only the background distorts in the hot forge. Near the lift on these four floors, framing eases toward the player so that corner rooms stay clear of the controls.
+The existing AI still selects targets, applies hits and handles rewards. Windup progress selects frames 0–15. The release event starts frames 16–25. The Colossus and Isolde now finish the entrance on the cinematic stage and breathe during the remaining awakening time. Where several attacks can overlap, live attack cues take priority over cosmetic poses. In particular, Aldric can still swing while his skeletons answer. The warning outlines include the contact allowance used in the original damage tests. The fog mask clips the wall paintings around discovered tiles. Only the background distorts in the hot forge. Near the lift on these four floors, framing eases toward the player so that corner rooms stay clear of the controls.
 
 The sound layer uses the game's Web Audio mixer. The Matriarch's voices are synthesized from detuned harmonics. The Colossus has a paired entrance beat. Aldric combines metallic partials with a low impact, and Isolde pairs sustained chimes with a short cracking sound. The cinematic clock controls the entrance and defeat accents.
 
@@ -62,16 +70,16 @@ Heavenfall retains its original targeting. It assigns one star per surviving hit
 
 ## The Void Warden · The Last Knight of Vael
 
-The Warden previously had a dedicated introduction portrait and shared the generic boss renderer in combat. The new [combat atlas](art/bosses/void-warden.png) is a transparent 2048 × 4031 indexed PNG with 605 frames across 67 clips. It uses the portrait as a reference for the faceless helm, dark plate, gold trim and crystal blade. The original portrait still closes the entrance.
+The Warden previously had a dedicated introduction portrait and shared the generic boss renderer in combat. The new [combat atlas](art/bosses/void-warden.png) is a transparent 4096 × 4028 indexed PNG with 1,228 frames across 67 clips. It uses the portrait as a reference for the faceless helm, dark plate, gold trim and crystal blade. The original portrait still closes the entrance.
 
 | Animation | Frames per clip | Use |
 | --- | ---: | --- |
-| Idle / walk | 8 each | Three forms. The idle clock moves the cloak, helm, runes and hanging links. Distance travelled advances the stride. |
-| Melee / charge | 11 each | Three forms. Six preparation frames lead into contact, follow-through and recovery. The rush holds two dedicated travel poses. |
+| Idle / walk | 16 each | Three forms. The idle clock moves the cloak, helm, runes and hanging links. Distance travelled advances the stride. |
+| Melee / charge | 20 / 26 | Three forms. Twelve preparation frames lead into contact, follow-through and recovery. The moving part of the rush has six travel poses. |
 | Fan / hurt | 10 / 4 | Three forms. The raised blade signals the volley. A short recoil plays between committed actions. |
-| Pulse / ring | 10 each | The knight points at the selected anchor in forms II and III. He plants the blade for the marked band in form III. |
-| Phase II / III | 11 each | A recoil opens cracks in the pauldrons, then the fragments lift away from the helmet. |
-| Entrance / death | 9 / 16 | The sword rises before the Door. On release the knight kneels, drops the sword and loses the violet light. |
+| Pulse / ring | 20 each | The knight points at the selected anchor in forms II and III. He plants the blade for the marked band in form III. |
+| Phase II / III | 20 each | A recoil opens cracks in the pauldrons, then the fragments lift away from the helmet. |
+| Entrance / death | 26 / 46 | The sword rises before the Door. On release the knight kneels, drops the sword and loses the violet light. |
 
 Directional clips use down, up and right views. Left mirrors the right view. The two transformations and the cinematic clips face the viewer. Every trimmed cell stores its source rectangle and the offset to the same ground contact point, with transparent space between cells. The builder checks for overflow before trimming.
 

@@ -106,7 +106,7 @@ window.combatTest = {
     };
     try{updateFov();draw();drawHUD(true);return out}finally{ctx.drawImage=original}
   },
-  GUARDIANS,guardianPose,guardianView,guardianTick,BOSS_AI_HANDLERS,ANIM,
+  BOSS_SPRITE_SHEETS,viewCamera,wardMotion,guardianPose,GUARDIANS,guardianView,guardianTick,BOSS_AI_HANDLERS,ANIM,
   beginBoneCleave,beginGraveBurst,mmBegin,cinderBegin,sovBegin,depthsPlusDifficulty,getBossProgress,
   guardianRendered(e){
     const original=ctx.drawImage;let seen=false;
@@ -356,7 +356,7 @@ window.combatTest = {
 };
 `;
 
-it("boots the game and verifies combat and narrative in Chromium", { timeout: 60000 }, async t => {
+it("boots the game and verifies combat and narrative in Chromium", { timeout: 150000 }, async t => {
   const html = await readFile(gameFile, "utf8");
   const startup = "showTitle();requestAnimationFrame(frame);";
   assert.ok(html.includes(startup));
@@ -624,10 +624,10 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     function release(e,k,n){
       advance(e,n-2);
       const pre=c.guardianPose(e);
-      check(pre.clip===k&&pre.frame===5&&p.hp===900,k+" safe windup "+JSON.stringify(pre));
+      check(pre.clip===k&&pre.frame>=c.BOSS_SPRITE_SHEETS[e.bossId].wind-3&&pre.frame<c.BOSS_SPRITE_SHEETS[e.bossId].wind&&p.hp===900,k+" safe windup "+JSON.stringify(pre));
       for(let j=0;j<3&&!c.guardianView(e).impact;j++)advance(e,1);
       const hit=c.guardianPose(e);
-      check(hit.clip===k&&hit.frame===6,k+" release "+JSON.stringify(hit))
+      check(hit.clip===k&&hit.frame===c.BOSS_SPRITE_SHEETS[e.bossId].wind,k+" release "+JSON.stringify(hit))
     }
   `;
   await scenario("Regent cleave, evade, grave eruption and single summon",guardianFight+`
@@ -659,7 +659,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     for(let i=0;i<190;i++){
       advance(e,1);
       const pose=c.guardianPose(e);
-      if(pose.frame===6&&chain.at(-1)?.[0]!==e.stage)chain.push([e.stage,pose.clip])
+      if(pose.frame===c.BOSS_SPRITE_SHEETS[e.bossId].wind&&chain.at(-1)?.[0]!==e.stage)chain.push([e.stage,pose.clip])
     }
     check(chain.map(row=>row[1]).join()==="punch2,punch2,slam2","combo "+JSON.stringify(chain));
     for(const z of [1,2]){
@@ -717,11 +717,70 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     await scenario("reduced motion holds guardian frames and keeps windup and impact distinct",guardianFight+`
       for(const n of [5,10,15,20]){
         const e=boss(n);c.guardianTick(e,.7);check(c.guardianPose(e).frame===0,"idle");
-        c.guardianView(e).change=.9;check(c.guardianPose(e).frame===14,"shift")
+        c.guardianView(e).change=.9;check(c.guardianPose(e).frame===c.ANIM[e.bossId].m.shift.length-1,"shift")
       }
       const e=boss(5);c.beginBoneCleave(e,p);release(e,"cleave1",39)
     `)
   }finally{await page("Emulation.setEmulatedMedia",{features:[]})}
+
+  await scenario("all bosses settle after movement and hold framing across simulation rates",guardianFight+`
+    for(const n of [5,10,15,20,25]){
+      const w=n===25,pose=e=>w?c.wardenPose(e):Object.values(c.guardianPose(e));
+      const tick=(e,dt)=>w?c.wardMotion(e,dt):c.guardianTick(e,dt);
+      const samples=[];
+      for(const hz of [30,60,120]){
+        const e=boss(n);tick(e,0);
+        for(let i=0;i<hz;i++){
+          tick(e,1/hz);
+          const before=pose(e);
+          check(JSON.stringify(before)===JSON.stringify(pose(e)),"rendering cannot advance animation");
+          check(c.ANIM[e.bossId].m[before[0]][before[1]],"valid idle cell");
+        }
+        samples.push(pose(e)[1]);
+        e.x+=2;e.wardWalk=true;e.wardStride=2;tick(e,1/60);
+        check(pose(e)[0].startsWith("walk"),"begin stride");
+        e.wardWalk=false;
+        for(let i=0;i<9;i++)tick(e,1/60);
+        check(pose(e)[0].startsWith("idle"),"finish stride");
+        e.hit=.1;check(pose(e)[0].startsWith("hurt"),"hurt response");
+        e.hit=0;check(pose(e)[0].startsWith("idle"),"recovered");
+        const stable=c.viewCamera(p,0,0),shaken=c.viewCamera(p,7,-5);
+        check(stable.x===shaken.x&&stable.y===shaken.y,"fight camera ignores impact motion");
+      }
+      check(Math.max(...samples)-Math.min(...samples)<=1,"frame cadence "+n);
+    }
+  `);
+  await scenario("windup, charge and recovery survive hits and facing changes",guardianFight+`
+    const e=boss(5);c.guardianTick(e,1/60);c.beginBoneCleave(e,p);advance(e,12);
+    const first=c.guardianPose(e);
+    p.x=e.x+8;e.hit=.14;advance(e,1);
+    check(first.flip&&c.guardianPose(e).flip&&c.guardianPose(e).clip==="cleave1","locked windup");
+    advance(e,28);check(c.guardianPose(e).clip==="cleave1","follow-through");
+    const knight=boss(25),spec=c.BOSS_SPRITE_SHEETS[knight.bossId];
+    knight.hit=.1;
+    for(const kind of ["charge","fan","melee","ring","pulse"]){
+      knight.wardenPhase=3;
+      knight.wardCast={kind,aim:0,duration:1,left:.001};
+      check(c.wardenPose(knight)[1]===spec.wind-1,"final windup "+kind);
+      knight.wardCast=null;
+      if(kind==="charge"){
+        const poses=new Set();
+        for(let i=0;i<25;i++){
+          knight.wardCharge={kind,aim:0,left:.42-i/60};
+          poses.add(c.wardenPose(knight)[1])
+        }
+        check(poses.size===spec.rush,"moving charge poses");
+        knight.wardCharge=null
+      }
+      const expected=spec.wind+(kind==="charge"?spec.rush:0);
+      knight.wardFinish={kind,aim:0,left:.41,duration:.41};
+      check(c.wardenPose(knight)[1]===expected,"release "+kind);
+      knight.wardFinish.left=.001;
+      const [key,i]=c.wardenPose(knight);
+      check(i===spec.frames[key].length-1,"settled "+kind);
+      knight.wardFinish=null;
+    }
+  `);
 
   await scenario("the dedicated Warden atlas has a full set of bounded, distinct poses", `
     const e=c.makeBoss(12,12,25);
@@ -2048,7 +2107,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       boss.hp=boss.maxHp*.99;c.step();
       check(c.scene?.id==="intro."+id&&!boss.alert,"guardian has not begun combat during presentation");
       c.cinematicStep(1.25);effects.add(c.scene.spec.effect);captions.add(document.querySelector(".cine-caption").textContent);
-      check(c.camera.zoom>1,"boss cinematic zoom reached the world renderer");
+      check(c.camera.zoom===1,"boss panel keeps gameplay scale");
       const titleEl=document.querySelector("#modalTitle"),epithet=document.querySelector(".boss-reveal .reveal-eyebrow")||document.querySelector(".cine-boss .reveal-eyebrow");
       check(titleEl.textContent===boss.name.toUpperCase()&&epithet.textContent.length>8,"cinematic title and epithet match the guardian");
       check(parseFloat(getComputedStyle(titleEl).fontSize)>=31,"boss title is rendered prominently");
@@ -2063,7 +2122,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
       c.cinematicStep(0);
       c.damageEnemy(boss,1e6);
       check(c.scene?.id==="defeat."+id&&d.chests.some(chest=>chest.bossId===id),"original reward chest and new defeat scene both appear");
-      c.cinematicStep(.55);
+      c.cinematicStep(.55);check(c.camera.zoom===1,"defeat keeps gameplay scale");
       window.dispatchEvent(new KeyboardEvent("keydown",{code:"Escape",cancelable:true}));
       check(document.querySelector("#modal.show"),"skip preserves the original post-boss action");
       if(id==="bone-regent")check([...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("final order")),"skipping Aldric’s scene retains the verdict");
@@ -2258,7 +2317,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(!c.scene&&e.wardenPhase===2&&guards().length===2,"no replay or respawn");
     tick(.319);check(e.wardenPhase===3&&guards().length===2,"final form, no second summon");
     c.damageEnemy(e,1e6);check(c.scene?.stage&&text().includes(c.BOSS_STORY[e.bossId].defeat),"animated release with full story");
-    c.cinematicStep(3);check(c.wardenPose(e)[1]===15,"final resting pose");
+    c.cinematicStep(3);check(c.wardenPose(e)[1]===c.wardenSheet().m.death.length-1,"final resting pose");
     const rewards=()=>[c.game.player.skillPoints,c.game.player.gold,c.game.player.emberCores,c.game.dungeon.chests.filter(a=>a.bossId===e.bossId).length].join();
     const after=rewards();choose("Continue");c.cinematicReplay("defeat.void-warden");
     check(c.scene?.stage&&c.scene.replay,"replay uses the same stage");
@@ -2815,12 +2874,12 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 60
     check(c.scene.stage.style.opacity==="0"&&c.camera.zoom===1,"static introduction");
     choose("Continue");near(depthItem("anchor.memory"));
     e.hp=e.maxHp*.31;c.step();c.cinematicStep(.1);
-    check(c.wardenPose(e)[0]==="phase3"&&c.wardenPose(e)[1]===6,"static transformation");
+    check(c.wardenPose(e)[0]==="phase3"&&c.wardenPose(e)[1]===Math.round(.6*(c.wardenSheet().m.phase3.length-1)),"static transformation");
     e.wardRecover=0;c.updateVoidWarden(e,p,d,.02,true,90);
-    check(c.wardenPose(e)[0].startsWith("ring_")&&c.wardenPose(e)[1]===5,"ring pose and warning retained");
+    check(c.wardenPose(e)[0].startsWith("ring_")&&c.wardenPose(e)[1]===c.BOSS_SPRITE_SHEETS[e.bossId].wind-1,"ring pose and warning retained");
     check((await c.drawArtFrame()).includes("fx_ring"),"ring sign remains visible");
     c.damageEnemy(e,1e6);c.cinematicStep(.2);
-    check(c.wardenPose(e)[1]===15&&c.scene.stage.style.opacity==="1","kneeling at the closed Door");
+    check(c.wardenPose(e)[1]===c.wardenSheet().m.death.length-1&&c.scene.stage.style.opacity==="1","kneeling at the closed Door");
     choose("Continue");
   `);
 

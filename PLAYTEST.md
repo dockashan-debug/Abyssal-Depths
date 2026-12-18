@@ -12,8 +12,17 @@ For visual review, use the following encounters. On each floor, approach the gua
 | 10 | Dodge between volley lanes, leave the roots, wait for a bloom to disperse and back away from Thorn Pulse. Look for the extra caps and delayed spores. |
 | 15 | Sidestep the straight punch. Watch for the delayed stomp wave, gaps in fissures and the two punches followed by the double slam. |
 | 20 | Watch the second volley and wave. Leave the first prison marker, move between the pillars, then check that the ice clears. Watch the crown fall and snow turn to rain. |
+| 25 | Watch the Warden turn, charge past the player and recover. Check the chain highlights, the gaps in the ring, both transformations and the final kneel. |
 
-### Scripted inspection
+### Animation verification
+
+All 152 checks passed in Chromium. The tests compare idle cadence at 30, 60 and 120 simulation steps per second, repeat draws without advancing time, check movement settling and exercise hits during attacks. They also check that impact shake cannot displace the fight camera and that introductions and defeats keep normal scale.
+
+A scripted pass on seed 2823 captured each boss at 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. Each size shows the arrival, a windup, a later attack and defeat. Additional 1366 × 768 captures show hit response, recovery, phase change, impact and the end of the defeat animation. The harness selected attacks, raised player health and advanced each fight in fixed steps. It checked camera scale and position against the unshaken player view at each capture. These are browser viewport checks. Actual display frame rates and physical devices were not measured.
+
+### Earlier four-guardian baseline
+
+The following timings predate the five-boss animation update.
 
 A Chromium capture on seed 2823 used 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. The capture advanced the simulation in fixed steps, selected attacks explicitly and set health to reach both phases and defeat. It used the original AI handlers, damage and chest paths. The browser went offline after loading the HTML.
 

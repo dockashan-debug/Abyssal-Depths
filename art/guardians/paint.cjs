@@ -1,6 +1,8 @@
 // Articulated guardians. Run with Node and @napi-rs/canvas + sharp. The game only reads the packed PNGs.
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),sharp=require('sharp'),path=require('node:path'),fs=require('node:fs');
 const out=n=>path.join(__dirname,n),tau=Math.PI*2,D=tau/360;
+const {sample,ease,attackKey}=require('../poses.cjs');
+const wind=16,recovery=10;
 const size=320,ax=160,ay=202;
 const bosses={
  'glacial-sovereign':{name:'queen',paint:queen,h:102,stage:300,attacks:['volley','wave','prison'],parts:[]},
@@ -33,11 +35,17 @@ function jewel(x,y,r,c){
 const clamp=x=>Math.max(0,Math.min(1,x));
 function pose(type,i,n,form,paint){
  const canvas=createCanvas(size*2,size*2);g=canvas.getContext('2d');g.scale(2,2);g.translate(ax,ay);
- const t=i/(n-1),a=i/n*tau,b=Math.sin(a),step=type==='walk'?b:0,hit=type==='hurt'?Math.sin((i+1)*Math.PI/(n+1)):0;
- const death=type==='death'?t:0,entry=type==='entry'?1-t:0,shift=type==='shift'?Math.sin(Math.PI*t):0;
- const power=type==='shift'?t:death?1-clamp(death*1.7):form-1;
- const prep=[0,.21,.56,.86,1,1,0,0,0,0,0,0][i]||0,blow=[0,0,0,0,0,0,1,.94,.78,.48,.19,.04][i]||0;
- paint({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow});
+ const loop=type==='walk'||type==='idle',attack=n===wind+recovery;
+ const t=loop?i/n:i/(n-1),beat=type==='hurt'?0:t;
+ const a=tau*beat,b=Math.sin(a),step=type==='walk'?b:0;
+ const hit=type==='hurt'?sample([.12,1,.75,.34,.09,0],t*5):0;
+ const death=type==='death'?t:0,entry=type==='entry'?1-ease(t):0;
+ const shift=type==='shift'?Math.sin(Math.PI*t):0;
+ const power=type==='shift'?ease(t):death?1-ease(death*1.7):form-1;
+ const key=attack?attackKey(i,11,wind,recovery):0;
+ const prep=attack?sample([0,.21,.56,.86,.97,1,0],key):0;
+ const blow=attack?sample([0,0,0,0,0,0,1,.96,.73,.39,.13,0],key):0;
+ paint({type,i:beat*10,key,t,a,b,step,hit,death,entry,shift,power,prep,blow});
  const small=createCanvas(size,size),ctx=small.getContext('2d');
  ctx.imageSmoothingQuality='high';ctx.drawImage(canvas,0,0,size,size);
  const buf=ctx.getImageData(0,0,size,size),data=buf.data;
@@ -53,10 +61,10 @@ function pose(type,i,n,form,paint){
  ctx.putImageData(buf,0,0);
  return {small,l,u,w:r-l+1,h:v-u+1}
 }
-function regent({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
+function regent({type,key,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
  const cut=type==='cleave',cast=type==='grave'||type==='summon';
  const rise=type==='grave'?prep*.45:cast?prep:shift,fall=clamp(death*1.45),scatter=clamp((death-.33)*1.5);
- const x=step*2-hit*5+(cut?blow*9-prep*4:0),y=b*1.3-Math.abs(step)*2+fall*31+entry*17-3*rise;
+ const x=step*2-hit*5+(cut?blow*9-prep*4:0),y=b*1.3-step*step*2+fall*31+entry*17-3*rise;
  const tilt=hit*-13+step*3+(cut?blow*17-prep*8:0)-fall*28;
  // Cape and greaves
  img(6,x-5,y-64,78+power*17+6*b+18*rise,65-fall*35-entry*14,step*6-b*4, .5,0);
@@ -72,7 +80,10 @@ function regent({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
   img(2,0,6,34,52-fall*12);
   const head=-18+hit*4+fall*17;
   img(0,2,head,19,23,-tilt*.52+fall*72);
-  if(!death||death<.56)img(1,2,head-12-b-6*power+death*12,26+power*7,20+power*8,-tilt*.4+b*3+death*28);
+  // Keep the crown in one coordinate system throughout the fall.
+  const drop=clamp((death-.32)/.53);
+  const bounce=death>.85?Math.sin((death-.85)*Math.PI/.15)*4:0;
+  img(1,2+26*drop,head-12-b-6*power+20*drop*drop-bounce,26+power*7,20+power*8,-tilt*.4+b*3+drop*122);
   glow(5,head+1,6,'#ff3610',.3+.4*power);
   if(power>0){
    stroke('#ffaf36',1,0,-10,-6,-3,0,2,-5,9);glow(0,-4,12,'#ff4b0c',.65*power);
@@ -80,11 +91,11 @@ function regent({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
   }
   for(const s of [-1,1]){
    const right=s===1;
-   const arm=right?(cut?[16,6,-22,-56,-92,-114,-8,23,39,34,26,19][i]:16-rise*67+blow*14):type==='grave'?34+prep*61-blow*32:42-85*rise+blow*23;
+   const arm=right?(cut?sample([16,42,79,118,151,166,84,51,21,5,9,16],key):16-rise*67+blow*14):type==='grave'?42+prep*53-blow*32:42-85*rise+blow*23;
    const handX=right?(cut?blow*15:0):0;
    at(s*(17+15*scatter),-6+scatter*17,arm*-s+step*15+s*b*3,()=>{
     if(right){
-     const angle=cut?[-5,-23,-54,-83,-119,-139,63,99,115,81,36,0][i]:-5+5*b-24*rise+blow*22+80*fall;
+     const angle=cut?sample([-5,-15,-25,-48,-63,-67,60,98,109,76,25,-5],key):-5+5*b-24*rise+blow*22+80*fall;
      img(7,8+handX,20,36,85,angle+arm-tilt-step*15-b*3,.5,.53);
      if(power||prep)glow(8+handX,20,14,'#ff6015',.41*(power+prep))
     }
@@ -93,7 +104,7 @@ function regent({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
    img(3,(21+scatter*23)*s,-9+scatter*25-3*rise,29,26,s*(10+power*22+scatter*67+step*4),.5,.5,-s)
   }
  });
- if(death>=.56)img(1,13+24*scatter,-34+scatter*28-Math.abs(Math.sin(scatter*7))*7,25,20,death*242);
+
  if(!death)for(let j=0;j<5;j++){
   let q=a+j*tau/5;
   at(Math.cos(q)*(40+power*9),-32+25*Math.sin(q),q*57,()=>stroke('#f6dbac',1.6,-2,0,2,0))
@@ -121,9 +132,9 @@ async function pack(id,spec){
   }
  }
  for(let z of [1,2]){
-  for(let [clip,count] of [['idle',10],['walk',10],['hurt',5],...spec.attacks.map(k=>[k,12])])anim(clip,count,z,clip+z)
+  for(let [clip,count] of [['idle',24],['walk',20],['hurt',7],...spec.attacks.map(k=>[k,wind+recovery])])anim(clip,count,z,clip+z)
  }
- anim('shift',15);anim('entry',14);anim('death',19,2);
+ anim('shift',30);anim('entry',32);anim('death',44,2);
  if(spec.name==='colony'){
   const fx=await loadImage(out('spores.png')),fxRows={"fx_shot":[[1,1,128,29,115.2,14.5]],"fx_cloud":[[131,1,66,30,32.9,29.4],[199,1,64,55,32.2,54.6],[265,1,78,70,38.5,69.3],[345,1,102,81,50.4,80.5]],"fx_root":[[449,1,69,25,33.6,24.5],[520,1,71,49,36.4,48.3],[593,1,75,70,36.4,69.3],[670,1,75,85,37.1,84.7],[747,1,91,90,46.2,88.9]]};
   y+=line+2;line=92;
@@ -134,7 +145,7 @@ async function pack(id,spec){
  for(const f of list)ctx.drawImage(f.small,f.l,f.u,f.w,f.h,f.x,f.y,f.w,f.h);
  const buf=await sharp(atlas.toBuffer('image/png')).png({palette:true,colours:256,dither:0}).toBuffer();
  fs.writeFileSync(out(id+'.png'),buf);
- const data={bh:100,t:spec.h,dfd:125,life:3600,frames};
+ const data={bh:100,t:spec.h,wind,dfd:54,life:3600,frames};
  fs.writeFileSync(out(id+'.json'),JSON.stringify(data)+'\n');
  console.log(id,list.length,atlas.height)
 }
@@ -197,14 +208,14 @@ function colony({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
  for(let j=0;j<13;j++){
   const q=(j/13+i/10)%1,r=19+(j*17%43);
   g.fillStyle=j%2?'#eaff93':'#ffbf52';
-  g.fillRect(Math.cos(j*4+a*.29)*r,-(1-death)*(25+68*q)-3,1+j%2,2)
+  g.fillRect(Math.cos(j*4+.46*b)*r,-(1-death)*(25+68*q)-3,1+j%2,2)
  }
 }
 function furnace({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
  const punch=type==='punch',slam=type==='slam',stomp=type==='stomp',vent=type==='fissure';
  const fold=clamp(death*1.55)+entry,heat=power+shift,fall=clamp((death-.26)*1.46);
  const x=(punch?blow*14-prep*6:0)+step*3-6*hit;
- const y=-60+b*1.5+fold*27+hit*6-Math.abs(step)*4+(slam||stomp?blow*10-prep*6:0);
+ const y=-60+b*1.5+fold*27+hit*6-step*step*3+(slam||stomp?blow*10-prep*6:0);
  for(const s of [-1,1]){
   const leg=stomp&&s>0?prep*23:0;
   img(5,s*(16+8*fold)+step*s*5,-Math.max(step*s,0)*8-leg,24,39-12*fold-leg*.24,s*(5+fold*27)+step*8,.5,1);
@@ -212,7 +223,9 @@ function furnace({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
  }
  at(x,y,(punch?blow*12-prep*5:0)-hit*7+step*2,()=>{
   img(1,0,12,57+6*heat,61);
-  const size=23+10*power+5*prep+2*b;
+  const {sample,ease,attackKey}=require('../poses.cjs');
+const wind=16,recovery=10;
+const size=23+10*power+5*prep+2*b;
   if(death>=.93){g.fillStyle='#181519';g.beginPath();g.arc(0,-1,9,0,tau);g.fill()}else img(6,0,-1,size,size,step*8+b*4);
   glow(0,0,25+heat*16,'#ff7404',(.3+.13*b+.26*heat+.19*prep)*(1-death));
   img(0,3,-23+8*fold+hit*3,23,28,step*4+death*17);
@@ -234,10 +247,10 @@ function furnace({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
     glow(endX,endY,21,'#ff5b0a',.35*heat)
    }
    if(!death){
-    const q=(i*.12+(s>0?.4:0))%1;
+    const q=(i*.1+(s>0?.4:0))%1;
     g.save();g.globalAlpha=(1-q)*.65;
     for(let j=0;j<3;j++){
-     glow(s*(32+Math.sin(i+j)*3),-20-q*24-j*5,4+j,'#ded7ca',.94)
+     glow(s*(32+Math.sin(a+j)*3),-20-q*24-j*5,4+j,'#ded7ca',.94)
     }
     g.restore()
    }
@@ -261,8 +274,8 @@ function ice(x,y,w,h,tilt=0,muted=false){
 }
 function queen({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
  const ink='#101029',gold='#ebb04d',silver='#deefff',navy='#243265',shade='#4f71ac',white='#fffef2',ruby='#ca0c3a';
- const wave=type==='wave',volley=type==='volley',prison=type==='prison',glide=type==='walk'?1:0;
- const kneel=clamp(death*1.7),fall=clamp((death-.35)*2),x=-hit*5+step*1.6,y=-48+b*(death?0:2)-24*entry+28*kneel-5*shift;
+ const wave=type==='wave',volley=type==='volley',prison=type==='prison',glide=type==='walk'?Math.sin(a*.5)**2:0;
+ const kneel=ease(death*1.7),fall=ease((death-.35)*2),x=-hit*5+step*1.6,y=-48+b*(death?0:2)-24*entry+28*kneel-5*shift;
  const lift=prep+shift+entry*.65,cast=blow*(prison?1.5:volley?1:-.8);
  function shape(c,...p){poly(c,...p);g.strokeStyle=ink;g.lineWidth=1.3;g.stroke()}
  // Scarlet mantle lined in ermine
@@ -306,7 +319,7 @@ function queen({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
      poly(silver,-3,0,4,1,1,12);stroke(gold,2,-4,11,4,11);
      if(side>0){
       shape(silver,-2,13,3,13,5,16,4,20,1,17,-2,21,-4,17);
-      if(prep||shift){glow(0,22,15,'#65dfff',lift*.8);for(let h=prison?-1:0;h<=(prison?1:0);h++)ice(0,20,wave?8:5,(wave?10:16)*lift+3,180+h*42)}
+      if(lift>.12&&!entry){glow(0,22,15,'#65dfff',lift*.8);for(let h=prison?-1:0;h<=(prison?1:0);h++)ice(0,20,wave?8:5,(wave?10:16)*lift+3,180+h*42)}
      }else at(0,16,-angle-rot+blow*(wave?-19:14)+step*6-60*kneel,()=>{
       stroke(ink,5,0,-31,0,37);stroke(gold,3,0,-31,0,35);stroke(white,1,-1,-30,-1,35);
       for(let s of [-1,0,1])ice(s*3,-31,5,18-6*Math.abs(s),s*29);
@@ -345,8 +358,8 @@ function queen({type,i,t,a,b,step,hit,death,entry,shift,power,prep,blow}){
   for(let j=-2;j<=2;j++)ice(j*(4+power*2),-1,4+power,16+8*power-3*Math.abs(j),j*14,!!death);
   stroke(gold,2,-11-3*power,-5,0,1,11+3*power,-5);jewel(0,-2,3.5,ruby)
  });
- if(!death)for(let j=0;j<6;j++){
-  const q=a+j*tau/6,X=x+(43+16*hit+7*power)*Math.cos(q),Y=y+Math.sin(q)*29;
+ if(death<.42)for(let j=0;j<6;j++){
+  const q=a+j*tau/6,X=x+(43+16*hit+7*power)*Math.cos(q),Y=y+Math.sin(q)*29+death*98;
   if(power>.45&&j%2){
    at(X,Y,Math.cos(q)*24,()=>{
     shape('#e5dabc',-4,-6,4,-6,4,6,-4,6);stroke(shade,1,-3,-3,3,-3,-2,0,2,0);jewel(3,4,2,ruby)
