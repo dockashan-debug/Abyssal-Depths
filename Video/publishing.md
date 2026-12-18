@@ -25,6 +25,17 @@ Explore the first five floors of the Ancient Catacombs in Abyssal Depths, a brow
 - Nightblade — Shadowstep
 - Ranger — Fan of Arrows
 
+00:00 Choosing an adventurer
+00:18 The First Burial and Earthshatter
+00:35 Mira and the evacuation lists
+00:48 Equipment and skill trees
+01:00 Arcane Lance, Shadowstep and Fan of Arrows
+01:12 Finding the Lift Sigil
+01:26 Fighting through the Catacombs
+01:52 The fourth floor
+02:07 Approaching the guardian
+02:18 The Bone Regent
+
 Edited from multiple Story Mode runs using seed BADA55. Playwright controlled the running game through keyboard and pointer inputs. Some shots are cropped for clarity. The sound mix combines live game audio with the original score.
 
 Game by M.K.

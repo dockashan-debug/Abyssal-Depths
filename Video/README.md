@@ -1,8 +1,12 @@
 # Abyssal Depths • The Last Door
 
+[**Download the full gameplay showcase**](final/Abyssal-Depths-Gameplay-Showcase.mp4) · [Quality report](final/abyssal-depths-final.qc.json) · [Scene previews](final/abyssal-depths-final.jpg)
+
+[![Abyssal Depths gameplay showcase](final/Abyssal-Depths-cover.jpg)](final/Abyssal-Depths-Gameplay-Showcase.mp4)
+
 [Watch the 19-second sample](review/abyssal-depths-sample.mp4) · [Contact sheet](review/abyssal-depths-sample.jpg) · [Quality checks](review/abyssal-depths-sample.qc.json) · [Publishing copy](publishing.md)
 
-The recordings show game revision `8639b8a`. The 32-shot edit is planned for 2 minutes 45 seconds. The long edit requires explicit approval of the sample. No script publishes or uploads media.
+The recordings show game revision `8639b8a`. The 32-shot edit runs for 2 minutes 45.1 seconds. The final MP4 was rendered from the five recordings in `sources/` after approval of the 19-second sample. It includes 4,953 frames at 1920 × 1080 and 30 fps, with stereo AAC audio. No script publishes or uploads media.
 
 ## Review workflow
 
@@ -24,6 +28,6 @@ Run commands from `Video/`. The repository includes compact 1080p H.264 copies o
 
 `python3 render.py sample` writes a new export under `takes/`. It takes precedence over the checked-in review copy for the approval check. Each JSON shot specifies a take, event marker, offset, duration, optional crop, caption and fade. The compositor builds FFmpeg filters and ASS typography. Title and closing imagery are cropped from the game's title screen. The output is Full HD with the game's original internal rendering resolution.
 
-The mix uses the game's embedded boss score and synchronized PulseAudio monitor captures with high-pass filtering, limiting and music ducking. Menu audio is muted where gameplay has paused or the title music would overlap. Attribution matches the game. Confirm public credit preferences and music rights before posting.
+The mix combines synchronized PulseAudio monitor captures with the game's embedded boss and title themes. The score crossfades to the title theme from 1:37 to 1:41 and gives way to the captured boss music during the fight. The mix uses high-pass filtering, limiting and music ducking. Menu audio is muted where gameplay has paused or the title music would overlap. Attribution matches the game. Confirm public credit preferences and music rights before posting.
 
 The validator decodes both streams, checks frame count, stream durations, sample rate, codec, black frames, silence and peak level and reports freezes and integrated loudness. Static interface shots may generate freeze notices. Inspect those in context.

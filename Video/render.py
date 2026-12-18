@@ -115,6 +115,16 @@ def render(scenes,name,edl,total):
         t+=d
     ass=root/(name+'.ass');ass.write_text(captions)
     args+=['-ss','12' if name=='sample' else '0','-i',str(score)]
+    bed=f'[{len(scenes)}:a]aresample=48000'
+    if name=='final':
+        # The boss track fades to silence at 107s. Bring in the title theme
+        # during the transition to floor III, well before either track's tail.
+        title=root/'title.mp3'
+        title.write_bytes(base64.b64decode(re.search(rb'title:"data:audio/mpeg;base64,([^"]+)',game.read_bytes())[1]))
+        args+=['-ss','60','-i',str(title)]
+        graph.extend([bed+',atrim=duration=101,asetpts=PTS-STARTPTS[first]',
+                      f'[{len(scenes)+1}:a]aresample=48000,asetpts=PTS-STARTPTS[second]'])
+        bed='[first][second]acrossfade=d=4:c1=qsin:c2=qsin'
     # The live boss encounter already contains the score. Cross to that mix.
     music=''
     for j,shot in enumerate(scenes):
@@ -124,7 +134,7 @@ def render(scenes,name,edl,total):
             music+=f",volume='if(between(t,{begin},{end}),0,if(lt(t,{begin}),min(1,({begin}-t)/0.5),min(1,(t-{end})/0.4)))':eval=frame"
     graph.extend([sources+f'concat=n={len(scenes)}:v=1:a=1[pic][live]',
         f'[pic]fps=30,ass={ass},format=yuv420p[video]',
-        f'[{len(scenes)}:a]aresample=48000,atrim=duration={total},volume=0.74{music},afade=in:d=0.5,afade=out:st={total-1.55}:d=1.55[score]',
+        f'{bed},atrim=duration={total},volume=0.74{music},afade=in:d=0.5,afade=out:st={total-1.55}:d=1.55[score]',
         '[live]asplit[fx][key]',
         '[score][key]sidechaincompress=threshold=0.09:ratio=3:attack=10:release=280[bed]',
         '[fx][bed]amix=inputs=2:normalize=0:duration=first,acompressor=threshold=0.22:ratio=2:attack=10:release=180:makeup=1.45,alimiter=limit=0.84:level=0:latency=1[mix]'])
