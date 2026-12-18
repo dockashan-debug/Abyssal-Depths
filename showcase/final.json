@@ -29,6 +29,6 @@
  {"take":"ranger","at":"floor5","offset":0.1,"seconds":5.3,"fade":0.26},
  {"take":"ranger","at":"guardian","offset":-6.1,"seconds":6.1},
  {"take":"ranger","at":"guardian","offset":0.4,"seconds":5.9,"view":"menu","fade":0.2,"mute":true},
- {"take":"ranger","at":"battle","offset":0.1,"seconds":15,"gain":0.7,"fade":0.3},
+ {"take":"ranger","at":"battle","offset":0.1,"seconds":15,"gain":1.7,"live_score":true,"fade":0.3},
  {"take":"vanguard","at":"start","offset":0.3,"seconds":5.8,"view":"title","card":"credits","mute":true,"fade":0.6}
 ]
