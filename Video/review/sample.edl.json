@@ -1,0 +1,41 @@
+[
+  {
+    "frame": 0,
+    "take": "vanguard",
+    "start": 1,
+    "frames": 105
+  },
+  {
+    "frame": 105,
+    "take": "vanguard",
+    "start": 8.864,
+    "frames": 78
+  },
+  {
+    "frame": 183,
+    "take": "vanguard",
+    "start": 31.554,
+    "frames": 78,
+    "peak": -22.0
+  },
+  {
+    "frame": 261,
+    "take": "vanguard",
+    "start": 34.236,
+    "frames": 99,
+    "peak": -17.1
+  },
+  {
+    "frame": 360,
+    "take": "arcanist",
+    "start": 7.104,
+    "frames": 108,
+    "peak": -26.8
+  },
+  {
+    "frame": 468,
+    "take": "vanguard",
+    "start": 1,
+    "frames": 102
+  }
+]

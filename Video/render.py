@@ -53,13 +53,18 @@ views={'wide':'null','cards':'crop=1600:900:160:90','intro':'crop=1280:720:320:1
        'west':'crop=1232:694:0:180','north':'crop=1248:702:336:58','action':'crop=1376:774:272:154',
        'title':'crop=1104:622:618:388','menu':'crop=1536:864:192:108'}
 
+def source_base(key):
+    # Keep each recording and its timing markers together.
+    local=root/key
+    return local if local.with_suffix('.mkv').exists() else Path('sources')/key
+
 def check(scenes,name):
     total=0
     sources={}
     edl=[]
     for s in scenes:
         key=s['take']
-        base=root/key
+        base=source_base(key)
         path=base.with_suffix('.mkv')
         if key not in sources:
             meta=probe(path)
@@ -91,7 +96,7 @@ def render(scenes,name,edl,total):
     args=['ffmpeg','-nostdin','-y','-v','error','-filter_complex_threads','3']
     graph=[]; sources=''; captions=HEADER; t=0
     for i,s in enumerate(scenes):
-        path=root/(s['take']+'.mkv')
+        path=source_base(s['take']).with_suffix('.mkv')
         pos=edl[i]['start']
         d=s['seconds'];frames=round(d*30)
         args+=['-threads','1','-ss',str(pos),'-t',str(d+.1),'-i',str(path)]
@@ -152,6 +157,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     if args.name=='final' and not args.check_only:
         sample=root/'abyssal-depths-sample.mp4'
+        if not sample.exists():sample=Path('review')/sample.name
         if not sample.exists() or args.approved_sample_sha256!=digest(sample):
             parser.error('Final render requires the SHA-256 of the sample approved by the user')
     scenes=json.loads(Path(args.name+'.json').read_text())

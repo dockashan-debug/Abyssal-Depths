@@ -1,0 +1,15 @@
+{
+  "sha256": "614f43f013adb8975ff2c7951ba2b538ab2207069fea6c0b32f3dc1998ca0881",
+  "source": "c7656821a23dec7e03e05a29ea358d62dd5b4e0f15b22e9a1c4bdba87a7be356",
+  "frames": "570",
+  "video": "19.000000",
+  "audio": "19.000000",
+  "checks": [
+    "I:         -14.7 LUFS",
+    "Threshold: -24.7 LUFS",
+    "Threshold: -34.6 LUFS",
+    "LRA low:   -15.1 LUFS",
+    "LRA high:  -14.1 LUFS",
+    "Peak:       -1.6 dBFS"
+  ]
+}

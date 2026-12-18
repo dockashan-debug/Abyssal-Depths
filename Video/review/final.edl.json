@@ -1,0 +1,215 @@
+[
+  {
+    "frame": 0,
+    "take": "vanguard",
+    "start": 0.5,
+    "frames": 165
+  },
+  {
+    "frame": 165,
+    "take": "vanguard",
+    "start": 7.764,
+    "frames": 261
+  },
+  {
+    "frame": 426,
+    "take": "vanguard",
+    "start": 18.789,
+    "frames": 117
+  },
+  {
+    "frame": 543,
+    "take": "vanguard",
+    "start": 25.041,
+    "frames": 144,
+    "peak": -39.9
+  },
+  {
+    "frame": 687,
+    "take": "vanguard",
+    "start": 31.054,
+    "frames": 96,
+    "peak": -22.0
+  },
+  {
+    "frame": 783,
+    "take": "vanguard",
+    "start": 34.136,
+    "frames": 132,
+    "peak": -17.1
+  },
+  {
+    "frame": 915,
+    "take": "vanguard",
+    "start": 40.079,
+    "frames": 123
+  },
+  {
+    "frame": 1038,
+    "take": "merchant",
+    "start": 9.543,
+    "frames": 51,
+    "peak": -20.2
+  },
+  {
+    "frame": 1089,
+    "take": "merchant",
+    "start": 11.343,
+    "frames": 216
+  },
+  {
+    "frame": 1305,
+    "take": "merchant",
+    "start": 20.824,
+    "frames": 129
+  },
+  {
+    "frame": 1434,
+    "take": "vanguard",
+    "start": 46.803,
+    "frames": 99
+  },
+  {
+    "frame": 1533,
+    "take": "vanguard",
+    "start": 60.498,
+    "frames": 111
+  },
+  {
+    "frame": 1644,
+    "take": "vanguard",
+    "start": 53.751,
+    "frames": 150
+  },
+  {
+    "frame": 1794,
+    "take": "arcanist",
+    "start": 6.304,
+    "frames": 156,
+    "peak": -26.8
+  },
+  {
+    "frame": 1950,
+    "take": "rogue",
+    "start": 10.395,
+    "frames": 123,
+    "peak": -27.7
+  },
+  {
+    "frame": 2073,
+    "take": "ranger",
+    "start": 7.682,
+    "frames": 96,
+    "peak": -23.1
+  },
+  {
+    "frame": 2169,
+    "take": "ranger",
+    "start": 10.824,
+    "frames": 135,
+    "peak": -19.0
+  },
+  {
+    "frame": 2304,
+    "take": "ranger",
+    "start": 16.219,
+    "frames": 147,
+    "peak": -23.1
+  },
+  {
+    "frame": 2451,
+    "take": "ranger",
+    "start": 25.562,
+    "frames": 141,
+    "peak": -18.7
+  },
+  {
+    "frame": 2592,
+    "take": "ranger",
+    "start": 30.506,
+    "frames": 138,
+    "peak": -30.3
+  },
+  {
+    "frame": 2730,
+    "take": "ranger",
+    "start": 45.31,
+    "frames": 153,
+    "peak": -18.6
+  },
+  {
+    "frame": 2883,
+    "take": "ranger",
+    "start": 50.982,
+    "frames": 93,
+    "peak": -8.4
+  },
+  {
+    "frame": 2976,
+    "take": "ranger",
+    "start": 59.842,
+    "frames": 168,
+    "peak": -21.9
+  },
+  {
+    "frame": 3144,
+    "take": "ranger",
+    "start": 72.263,
+    "frames": 228,
+    "peak": -8.2
+  },
+  {
+    "frame": 3372,
+    "take": "ranger",
+    "start": 87.148,
+    "frames": 111,
+    "peak": -30.4
+  },
+  {
+    "frame": 3483,
+    "take": "ranger",
+    "start": 106.114,
+    "frames": 174,
+    "peak": -20.1
+  },
+  {
+    "frame": 3657,
+    "take": "ranger",
+    "start": 134.841,
+    "frames": 153,
+    "peak": -19.9
+  },
+  {
+    "frame": 3810,
+    "take": "ranger",
+    "start": 140.678,
+    "frames": 159,
+    "peak": -29.8
+  },
+  {
+    "frame": 3969,
+    "take": "ranger",
+    "start": 164.772,
+    "frames": 183,
+    "peak": -22.4
+  },
+  {
+    "frame": 4152,
+    "take": "ranger",
+    "start": 171.272,
+    "frames": 177
+  },
+  {
+    "frame": 4329,
+    "take": "ranger",
+    "start": 178.212,
+    "frames": 450,
+    "peak": -10.3
+  },
+  {
+    "frame": 4779,
+    "take": "vanguard",
+    "start": 0.3,
+    "frames": 174
+  }
+]
