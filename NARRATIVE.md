@@ -81,6 +81,21 @@ Signal each cart with **Y** or **Signal**. Protect the brass gate for two 12-sec
 
 Each crossing starts from a preparation checkpoint. A reload returns the player to the normal floor entrance. Revisit the passage, redeploy and signal the interrupted cart again. Completed crossings, first-cart breaches, rules and recorded safety violations persist. Active enemies and deployed turrets follow normal floor regeneration. New Game Plus starts a fresh story in its own slot.
 
+## Following the campaign
+
+The Story journal puts the active chapter first. Pin a quest to follow its next step on the HUD. Open Past quests for previous decisions. Chapter, quest and commission changes appear above the playfield on the left and remain in the session log after the notices fade.
+
+Before the first descent, the Lift lists active local quests that will end. For the joint verdict on floor 5, recover the hidden receipt on floor 4, return the dispatch to Mira and ask Eldrin to sign the correction. The journal and the verdict show any missing requirements.
+
+| Chapter | Records in reading order | Decision |
+| --- | --- | --- |
+| The Borrowed Dead, floors 6–10 | Quarantine roll, voice spool, bedside testimony | Release the voices or retain one revocable copy. |
+| A Promise in Iron, floors 11–15 | Shift roll, blank link, chainwright’s account | Renew the watch by consent or break the inherited binding. |
+| The Mercy of Winter, floors 16–20 | Sealed testimony, frost ledger, final letter | Publish the charges safely or leave the pages with survivors. |
+| The Last Witness, floors 21–25 | Threshold register, original counterfoil, witness statement | Restore each witness’s right to return or sever the binding. |
+
+The first three floors of each chapter introduce one record apiece. Missed records can appear later in sequence. A decision changes standing once. The journal closes the quest when the decision and the guardian victory are both recorded, in either order. The Lift and ending requirements remain independent of those four decisions.
+
 ## Floor-by-floor structure
 
 The six chapters span floors 1–25. The original encounters, Lift Sigils, and guardians govern progression. Optional sources of testimony and faction support build up to the verdict on floor 25.
@@ -142,7 +157,7 @@ The burial compromise never produced a single successor to Vael. Each delegation
 
 Reputation ranges from Hunted through Honored. Chapter 1 and 2 decisions seed standing once, and commissions, evidence, and declarations alter it through recorded actions. The relation matrix tracks all ten pairs. Agreements can recover or worsen a working relationship. The old Ashen–Covenant feud stays fixed.
 
-The player may travel independently, swear a public oath, spend a Brass Key on a safe-conduct valid through the next floor, or arrange a private channel with a rival. Changing patrons costs former standing and may suspend official cooperation. A private channel can reopen a commission. A trusted Eldrin can privately share medicine even when the Ashen Order is hostile. Refusals and missed commissions leave the ordinary Lift and boss progression available.
+The player may travel independently, swear a public oath, spend a Brass Key on a safe-conduct valid through the next floor, or arrange a private channel with a rival. A public oath requires a resolved commission and 35 reputation. Switching requires a resolved target commission and 45 reputation with that faction. Pay 120 gold and one Brass Key, lose 25 standing with the old patron and 10 with the new one, and surrender private contact and safe-conduct. On a later floor, return to the new delegation’s terms to finish the oath. A private channel can reopen a commission. A trusted Eldrin can privately share medicine even when the Ashen Order is hostile. The listed floors show the original schedule. Envoys and eligible evidence remain available through floor 25 unless the commission was refused. Older missed commissions resume with any recovered evidence. Refusals leave Lift and boss progression available.
 
 On floor 24, the Deepwardens can deny their protected compartment while an independent traveler may take the ferrymen’s alternative cache. The two supply routes share a single claim. On floor 25, a qualified Order or Deepwarden ally can use a ward that absorbs part of one heavy blow after the Void Warden engages. These sites use deterministic positions on the existing map. Version-8 saves keep evidence, reputation, recorded deeds, claim state, and political commitments. Older saves apply eligible story history once.
 

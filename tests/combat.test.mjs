@@ -330,7 +330,7 @@ window.combatTest = {
   buildRunConfig, newRun, runHistory, runRule, runVision, runSiteAction, runTakeRemnant, runBossPressure, runUpdate, runCustom, runInteract, runEnemyStep,
   runExampleEnemy(){return makeEnemy("skeleton",0,0,1,RNG(5))},
   equipRevival(){const p=game.player;p.gear.chest={slot:"chest",tier:0,affixes:[]};enchListFor("armour","chest",p).push("unbreakableWill")},
-  openTW, lineInspect, wsToggleBay, wsRecall, wsDeal, wsState, storyBeforeDescent,
+  openTW, lineInspect, wsToggleBay, wsRecall, wsDeal, wsState, storyBeforeDescent, storyRecord, whispersVerdict,
   cinematicTick, showBossReveal, BOSS_STORY, CINE_BOSS, DEPTHS_ENDINGS, STORY_ENDINGS, ENDING_PLATES,
   get scene(){return CINEMA.current},
   get camera(){return cinematicFrame(viewCamera(game.player,0,0))},
@@ -644,6 +644,8 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     for(const z of [1,2]){
       let e=boss(10,z===2);c.mmBegin(e,p,d,"volley");release(e,"volley"+z,z===1?48:41);
       check(e.shots.length+e.pending.length===(z===1?5:7)&&e.pending.length===(z===1?0:3),"spore count");
+      // Random floor entrances exclude nearby snare targets. Keep them outside the test arena.
+      d.start=d.spawn=d.exit={x:2,y:2};
       e=boss(10,z===2);check(c.mmBegin(e,p,d,"snare"),"snare");release(e,"snare"+z,54);
       advance(e,2);check(e.zones[0].erupted&&p.slow>0,"root applies slow");
       e=boss(10,z===2);check(c.mmBegin(e,p,d,"bloom"),"bloom");release(e,"bloom"+z,72);
@@ -1190,7 +1192,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     check(start!==objective()&&objective().includes("◆"),"objective follows quest step");
     c.storyQuest("descent","completed","lift");c.updateHUD();
     check(!c.game.player.trackedQuest&&!objective().includes("◆"),"automatic unpin");
-    check(document.querySelector("#milestone").textContent.includes("Quest complete"),"completion announcement");
+    check(document.querySelector("#logToasts").textContent.includes("Quest complete"),"completion announcement");
   `);
 
   await scenario("gear swaps keep unique items, upgrades and enchantments through reload", `
@@ -1520,10 +1522,9 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
   await scenario("boss rewards are granted once and the Lift Sigil advances the run", `
     c.loadFloor(5);c.closeModal();
     const level=c.game.dungeon,boss=level.enemies.find(e=>e.boss);
-    const sigil=level.items.find(item=>item.kind==="liftSigil");
-    check(boss&&sigil,"floor five contains its guardian and Lift Sigil");
-    c.pickUpItem(sigil);c.closeModal();c.useLiftSigil();
-    check(c.game.floor===5&&p.liftSigils===1,"guardian holds the lift");
+    check(boss&&!level.items.some(item=>item.kind==="liftSigil"),"Regent carries the only sigil");
+    c.useLiftSigil();
+    check(c.game.floor===5&&p.liftSigils===0,"guardian holds the lift");
     const gold=p.gold,points=p.skillPoints;
     c.damageEnemy(boss,1e5);c.damageEnemy(boss,1e5);
     check(p.gold===gold+150&&p.skillPoints>=points+2,"boss pays its reward once");
@@ -1531,6 +1532,23 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     check(c.loadRun()&&!c.game.dungeon.enemies.some(e=>e.boss),"boss defeat persisted");
     c.closeModal();c.useLiftSigil();
     check(c.game.floor===6&&c.game.player.liftSigils===0,"lift consumed sigil and advanced to the next biome");
+  `);
+
+  await scenario("every arena awards a single sigil and restores legacy clears", `
+    for(const n of [5,10,15,20,25]){
+      c.loadFloor(n);c.closeModal();
+      const level=c.game.dungeon,boss=level.enemies.find(e=>e.boss);
+      check(level.bossCourt.id===boss.bossId&&!level.items.some(i=>i.kind==="liftSigil"),"boss room "+n);
+      const player=c.game.player;
+      if(n===10){player.liftSigils=1;player.sigilFloor=n}
+      c.damageEnemy(boss,1e6);c.closeModal();
+      check(player.liftSigils===1&&player.sigilFloor===n,"single award "+n);
+      if(n===15){player.liftSigils=0;delete player.sigilFloor;c.saveRun()}
+      check(c.loadRun()&&c.game.player.liftSigils===1,"restore sigil "+n);
+      c.closeModal();c.useLiftSigil();c.closeModal();
+      check(c.game.floor===n+1&&!c.game.player.liftSigils,"consume "+n);
+      check(!c.game.dungeon.bossCourt&&c.game.dungeon.items.filter(i=>i.kind==="liftSigil").length===1,"normal pickup "+n)
+    }
   `);
 
   await scenario("Earthshatter respects walls and its cooldown survives a saved run", `
@@ -1615,7 +1633,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
             if(!unopened.some(chest=>chest.opened))break;
             c.closeModal();
           }
-          choose("Use sigil");
+          choose("Use sigil");if(title()==="Unfinished quests")choose("Descend anyway");
         };
         const remember=(person,id)=>c.game.story.people[person].memories.find(event=>event.id===id);
         const enterFloor=()=>{while(c.scene?.kind==="floor")document.querySelector('[data-cine="next"]').click()};
@@ -1650,6 +1668,32 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     });
   }
 
+  for(const [missing,hint] of [["riverCopy","hidden receipt"],["marginTestified","signed correction"],["dispatchKept","dispatch returned"]]){
+    await storyScenario("explains the missing witness requirement after reload · "+missing, `
+      enterFloor();goto(4);
+      for(const id of ["riverCopy","marginTestified","dispatchKept"])if(id!=="${missing}")c.storyRecord(id,false);
+      goto(5);c.saveRun(c.game.pity);check(c.loadRun(),"reload");
+      c.whispersVerdict();
+      check(text().includes("${hint}"),"missing requirement explained");
+      check(!document.querySelector("#modalActions").textContent.includes("two witnesses’ care"),"joint verdict locked");
+      choose("Leave the decision");
+    `);
+  }
+  await page("Emulation.setDeviceMetricsOverride",{width:1366,height:768,deviceScaleFactor:1,mobile:false});
+  await storyScenario("stacks chapter, quest and faction notices and restores the journal silently", `
+    enterFloor();goto(6);envoy("free");choose("Accept");choose("Leave");
+    const box=document.querySelector("#logToasts");
+    check(box.children.length===3&&box.querySelectorAll(".notice-icon").length===3,"three illustrated rows");
+    check(box.querySelector(".notice-rep").textContent.includes("The Last Berth"),"commission title");
+    check(box.getBoundingClientRect().left<32,"upper left stack");
+    c.saveRun(c.game.pity);check(c.loadRun()&&!box.children.length,"no replay on load");
+    c.storyJournal();
+    check(text().includes("The Last Berth")&&text().includes("Campaign chapters"),"combined journal");
+    check(document.querySelector(".story-journal article").textContent.includes("The Borrowed Dead"),"current objective first");
+    choose("Leave");
+  `);
+
+  await page("Emulation.clearDeviceMetricsOverride");
   await storyScenario("plays Chapter 1 through world interaction, trade, decisions and the lift", `
     check(title()==="The First Burial"&&c.scene?.kind==="floor","opening at the burial slab");
     enterFloor();
@@ -1711,6 +1755,9 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     near(context("archivist"));c.interactTarget();choose("stone knew your name");choose("Leave");
     near(findItem("liftSigil"));c.interactTarget();
     near(c.game.dungeon.exit);c.interactTarget();choose("Use sigil");
+    check(title()==="Unfinished quests"&&text().includes("The First Sigil"),"warning lists only active quests");
+    choose("Stay on this floor");check(c.game.floor===1&&c.game.player.liftSigils===1,"cancel preserves the sigil");
+    c.interactTarget();choose("Use sigil");choose("Descend anyway");
     check(c.game.floor===2&&c.game.story.quests.firstSigil.status==="failed","unreported optional quest cannot block the descent");
     check(!c.game.story.quests.unfiled&&!text().includes("Mira’s copy"),"unstarted quest creates no obligation");
   `);
@@ -1952,6 +1999,52 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     choose("Leave");check(c.loadRun()&&c.game.story.factions.reputation.free===12,"historical reputation applies once");
   `);
 
+  for(const [id,start,boss,answers] of [
+    ["borrowed",6,"mycelium-matriarch",["Release the borrowed","Keep one copy"]],
+    ["iron",11,"cinder-colossus",["Renew the oath","Break the inherited"]],
+    ["winter",16,"glacial-sovereign",["Publish the testimony","Seal the testimony"]],
+    ["witness",21,"void-warden",["Restore the right","Sever the final"]]
+  ])for(const [route,label] of answers.entries()){
+    await storyScenario(id+" records, choice and save route "+route,`
+      enterFloor();
+      const id="${id}",start=${start},early=${route},boss="${boss}",quest=()=>c.game.story.quests[id];
+      const reload=()=>{check(c.loadRun(),"restore");c.closeModal()};
+      if(early){goto(start+4);defeatBoss(boss);check(quest().status==="active","verdict still available")}
+      for(let i=0;i<3;i++){
+        if(!early)goto(start+i);
+        check(quest().step===id+i&&clue(id+i),"next record "+i);
+        near(clue(id+i));c.interactTarget();
+        if(i<2){choose("Continue");reload()}
+      }
+      choose("Decide later");reload();near(clue(id+2));c.interactTarget();choose("${label}");choose("Continue");
+      const rep=JSON.stringify(c.game.story.factions.reputation);
+      reload();
+      if(!early){
+        check(quest().choice&&quest().step==="boss","choice persisted");
+        goto(start+4);defeatBoss(boss);reload()
+      }
+      check(quest().status==="completed"&&!clue(id+2)&&JSON.stringify(c.game.story.factions.reputation)===rep,"verdict and standing persist");
+      check(c.game.story.factions.events["chapter."+id],"single event")
+    `)
+  }
+
+  await storyScenario("recover missed commissions and carry a paid defection through reload",`
+    enterFloor();goto(19);
+    const f=c.game.story.factions;
+    f.affairs.free.status="missed";f.affairs.free.evidence=[0];
+    f.affairs.ashen.status="missed";f.allegiance="wardens";f.reputation.hollow=45;
+    Object.assign(f.affairs.hollow,{known:true,status:"resolved",verdict:0,evidence:[0,1]});
+    c.game.player.gold=150;c.game.player.brassKeys=1;c.saveRun();check(c.loadRun(),"restore");c.closeModal();
+    check(site("free",1)&&!site("free",0)&&c.game.story.factions.affairs.ashen.status==="unmet","late evidence");
+    envoy("hollow");talkTerms();choose("Leave your patron");choose("Leave");
+    check(c.loadRun(),"restore pending");c.closeModal();
+    const state=c.game.story.factions;
+    check(state.defection.floor===19&&!state.allegiance&&c.game.player.gold===30,"one charge");
+    envoy("hollow");talkTerms();check(!document.querySelector("#modalActions").textContent.includes("Complete your oath"),"cannot switch immediately");c.closeModal();
+    goto(20);envoy("hollow");talkTerms();choose("Complete your oath");choose("Leave");
+    check(state.allegiance==="hollow"&&c.game.player.gold===30&&!c.game.player.brassKeys,"no second fee")
+  `);
+
   await storyScenario("all five faction commissions can be completed on one independent descent", `
     enterFloor();
     const factions=()=>c.game.story.factions;
@@ -2003,8 +2096,13 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     goto(20);readSite("hollow",0);
     goto(22);readSite("hollow",1);envoy("hollow");choose("Hear the dispute");choose("Entrust the record");
     const former=f.reputation.wardens;
+    c.game.player.gold=200;c.game.player.brassKeys=2;
+    f.reputation.hollow=45;
     talkTerms();choose("Leave your patron");choose("Leave");
-    check(f.allegiance==="hollow"&&f.reputation.wardens<former&&f.covert===null,"changing patron costs the former relationship");
+    check(!f.allegiance&&f.defection.to==="hollow"&&f.reputation.wardens===former-25&&f.reputation.hollow===35&&!f.covert,"defection pending");
+    check(c.game.player.gold===80&&c.game.player.brassKeys===1,"switch fee");
+    goto(23);envoy("hollow");talkTerms();choose("Complete your oath");choose("Leave");
+    check(f.allegiance==="hollow"&&!f.defection&&f.reputation.wardens<former-25,"later ceremony");
     goto(24);
     const recess=supply("recess"),chamber=c.game.dungeon.secretRooms[0];
     if(chamber){near({x:chamber.doorX,y:chamber.doorY});c.interactTarget()}

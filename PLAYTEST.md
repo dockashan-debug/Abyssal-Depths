@@ -14,6 +14,12 @@ For visual review, use the following encounters. On each floor, approach the gua
 | 20 | Watch the second volley and wave. Leave the first prison marker, move between the pillars, then check that the ice clears. Watch the crown fall and snow turn to rain. |
 | 25 | Watch the Warden turn, charge past the player and recover. Check the chain highlights, the gaps in the ring, both transformations and the final kneel. |
 
+### Arena and Lift checks
+
+On floors 5, 10, 15, 20 and 25, check the terrain at the room edges. The patterned tiles should disappear into the normal fog. The paintings appear in the introductions and defeat scenes. Check the weapon bar for unobstructed sprites and numbered shortcuts.
+
+Each guardian carries the floor’s Lift Sigil. Defeat the guardian and check the inventory before opening the reward chest. Reload and use the elevator. The next ordinary floor has a loose Sigil again. The automated checks also cover old saves with a Sigil collected before the fight or a guardian defeated before the pickup.
+
 ### Attack effect checks
 
 With the player in range, wait for a contact attack from the Matriarch, Colossus or Sovereign. The contact circle should disappear during cooldown and return as the attack becomes available. Check these cases with reduced motion on and off.
@@ -27,7 +33,7 @@ With the player in range, wait for a contact attack from the Matriarch, Colossus
 
 ### Animation verification
 
-All 154 checks passed in Chromium. The tests compare idle cadence at 30, 60 and 120 simulation steps per second, repeat draws without advancing time, check movement settling and exercise hits during attacks. They also check that impact shake cannot displace the fight camera and that introductions and defeats keep normal scale.
+All 155 checks passed in Chromium. The tests compare idle cadence at 30, 60 and 120 simulation steps per second, repeat draws without advancing time, check movement settling and exercise hits during attacks. They also check that impact shake cannot displace the fight camera and that introductions and defeats keep normal scale.
 
 A scripted pass on seed 2823 captured each boss at 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. Each size shows the arrival, a windup, a later attack and defeat. Additional 1366 × 768 captures show hit response, recovery, phase change, impact and the end of the defeat animation. The harness selected attacks, raised player health and advanced each fight in fixed steps. It checked camera scale and position against the unshaken player view at each capture. These are browser viewport checks. Actual display frame rates and physical devices were not measured.
 
@@ -189,3 +195,11 @@ No new mana, stamina, player stun or parry mechanics were introduced. Existing e
 ### Timing sample
 
 In headless Chromium at 1280×800 on floor 11, with enemies removed and three conditions active, 90 animation callbacks took 1.505 and 1.489 seconds with atmosphere and edges on, versus 1.502 and 1.475 seconds with them off. This short check measures browser frame pacing in a controlled scene. It does not establish minimum frame rates in combat. The default audio path produced no browser errors during that run.
+
+## Story progression and notifications
+
+- Leave floor 1 with a local quest in progress. Check that canceling the warning preserves the sigil and the quest.
+- Open the floor 5 verdict with each witness requirement absent in turn. Verify the missing item is named and the joint choice is unavailable.
+- On floor 6 accept The Last Berth. Check the three icon rows under the HUD, then open the journal. Pin the quarantine roll and check that it updates after reading.
+- For each later chapter, try the decision before the guardian and again in a separate run after victory. Reload between steps and verify standing changes only once.
+- Revisit an unfinished commission late. Begin a defection, save and load, descend, then complete the oath. Check that the fee is paid once.

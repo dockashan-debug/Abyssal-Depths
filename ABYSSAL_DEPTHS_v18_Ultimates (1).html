@@ -609,6 +609,10 @@ body.ts-open .hud-fab,body.ts-open #objChip,body.ts-open #logToasts,body.ts-open
 .story-journal article{border-top:1px solid #5c4738;padding:10px 0}
 .story-journal h3,.story-journal p{margin:4px 0}
 .story-journal ul{padding-inline-start:22px}
+.story-journal summary{cursor:pointer;color:#eed4a3;padding:5px 0}
+.story-journal details>article{margin-block:7px}
+.story-journal article>small{display:block}
+.story-journal li[aria-current]{color:#ffda94;font-weight:bold}
 @keyframes story-arrive{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media(max-width:560px){.story-dialogue{gap:10px}.story-portrait{width:51px;height:63px}}
 @media(prefers-reduced-motion:reduce){.story-dialogue,.story-scene{animation:none}}
@@ -1242,7 +1246,7 @@ body:has(#runHud.boss-active) #milestone{top:13%}
 #modal .skill-tree-modal #modalBody{flex:1;min-height:0;max-height:none;overflow:auto;padding:0 5px;scrollbar-width:thin}
 #modal .skill-tree-modal .modal-actions{display:flex;align-items:center;gap:16px;margin:0;padding:8px 18px 10px;border-top:1px solid var(--rim);font-size:13px;color:#d3bf9f}
 .skill-tree-modal .modal-actions button{font-size:12px;min-height:34px}
-body:has(.skill-tree-modal) #milestone{visibility:hidden}
+body:has(.skill-tree-modal) #milestone,body:has(#modal.show .story-journal) #milestone{visibility:hidden}
 #skBuild{margin-right:auto;position:relative}
 #skSummary{cursor:pointer;padding:4px 0}
 #skBreakdown{position:absolute;bottom:calc(100% + 12px);left:0;width:min(340px,80vw);max-height:55dvh;overflow:auto;background:#1b1521;border:1px solid #9b7749;box-shadow:0 8px 32px black;padding:8px 16px 16px;font:13px/1.55 system-ui;z-index:2}
@@ -1861,6 +1865,30 @@ body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:st
  body:has(#lineBar:not([hidden])) #objChip.tracking{display:none}
  .tw-foot p{display:none}
  .tw-foot button{width:100%}
+}
+</style>
+<style>
+body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hidden])) #logToasts{
+ left:14px;right:auto;top:clamp(152px,16vh,168px);bottom:auto;width:min(310px,33vw);max-width:none;max-height:none;gap:3px;align-items:stretch;overflow:visible
+}
+#logToasts .notice{--accent:#e7d8b7;display:flex;align-items:center;gap:10px;padding:6px 20px 6px 8px;
+ background:linear-gradient(90deg,#101722eb,#1d2935cf 76%,transparent);
+ color:#fff5df;font:600 15px/1.13 Georgia,serif;text-shadow:0 1px 3px #000;
+ border-image:linear-gradient(90deg,#d5c49f8c,transparent) 1;border-block:1px solid;transition:opacity .33s}
+#logToasts .notice-rep{--accent:#a4e3d6}
+#logToasts .notice-chapter{--accent:#ffcd79}
+#logToasts .notice-icon{width:29px;height:29px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
+.notice small,.notice strong,.notice span{display:block}
+.notice small{color:var(--accent);font:700 10px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase}
+.notice span{font:500 12px/1.3 system-ui;color:#efe8d9;margin-top:2px}
+.notice div :empty{display:none}
+.notice.out{opacity:0}
+@media(max-width:650px){#logToasts .notice:nth-last-child(n+3){display:none}}
+@media(max-height:490px){#logToasts .notice:not(:last-child){display:none}}
+@media(prefers-reduced-motion:no-preference){.notice{animation:notice-in .25s ease-out}@keyframes notice-in{from{opacity:0;transform:translateX(-10px)}}}
+@media(max-width:650px),(max-height:520px){
+ body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hidden])) #logToasts{width:min(255px,70vw);left:5px;top:min(150px,21vh)}
+ #logToasts .notice{font-size:13px;gap:6px;padding:4px 12px 4px 4px}.notice span{font-size:11px}
 }
 </style>
 </head>
@@ -2569,6 +2597,14 @@ function getBossProgress(bossId,floor=game&&game.floor){
  if(!game.bossProgress[key])game.bossProgress[key]={bossId,floor:Math.floor(Number(floor)||0),defeated:false,rewardClaimed:false,chestSpawned:false,chestOpened:false};
  return game.bossProgress[key];
 }
+function grantBossSigil(floor){
+ const p=game.player;
+ // Old saves may already contain the loose sigil or have cleared the boss without it.
+ if(p.liftSigils>0){p.sigilFloor=floor;return}
+ p.liftSigils=1;p.sigilFloor=floor;
+ storyPickup({kind:"liftSigil"});
+ addLog("Lift Sigil acquired. Return to the elevator to descend.")
+}
 function restoreBossProgress(d,floor){
  const def=bossDefinitionForFloor(floor);if(!def||!game)return;
  const key=bossProgressStorageKey(game.runSeed,floor,def.id);
@@ -2582,6 +2618,7 @@ function restoreBossProgress(d,floor){
   }
  }
  if(!progress||!progress.defeated){if(def.id===WARDEN)restoreWarden(d,progress);return}
+ grantBossSigil(floor);
  d.enemies=d.enemies.filter(e=>!(e.boss&&e.bossId===def.id));
  d.chests=d.chests.filter(c=>c.bossId!==def.id);
  if(progress.chestSpawned&&!progress.chestOpened){
@@ -3251,6 +3288,7 @@ function migrateSaveData(g){
 }
 function saveRun(pityBefore){try{if(!game||gameOver||!game.player)return;runSaveExpeditionProgress();mmSyncBossProgress();ensureEquipmentUpgradeState(game.player);ensureRelicSlots(game.player);localStorage.setItem(SAVE_KEY,JSON.stringify({v:SAVE_SCHEMA_VERSION,schemaVersion:SAVE_SCHEMA_VERSION,classTreeVersion:1,runSeed:game.runSeed,runConfig:game.runConfig,runProgress:game.runProgress,floor:game.floor,lore:game.lore,questDone:game.questDone,questRewarded:game.questRewarded,pity:(game.floorPityBefore||pityBefore),bossProgress:game.bossProgress||{},campaignComplete:!!game.campaignComplete,plusRun:!!game.plusRun,story:game.story,player:game.player,classId:game.player.classId,t:Date.now()}))}catch(e){}}
 function loadRun(){
+ $("logToasts").replaceChildren();
  armClearReveal();
  let g=null;try{g=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e){}
  if(!g||!g.player||!g.runSeed)return false;g=migrateSaveData(g);resumePaused=false;
@@ -4112,7 +4150,7 @@ function RNG(seed){let s=seed>>>0;return{next(){s=(s+0x6D2B79F5)>>>0;let t=s;t=M
 function hashSeed(seed,floor){return(seed^Math.imul(floor,0x9E3779B1))>>>0}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function cellKey(x,y){return x+","+y}
-function addLog(s){const log=$("log"),p=document.createElement("p");p.textContent=s;log.prepend(p);while(log.children.length>80)log.removeChild(log.lastChild);try{pushLogToast(s)}catch(err){}}
+function addLog(s,quiet=false){const log=$("log"),p=document.createElement("p");p.textContent=s;log.prepend(p);while(log.children.length>80)log.removeChild(log.lastChild);try{if(!quiet)pushLogToast(s)}catch(err){}}
 let resumePaused=false;
 function openModal(title,body,actions=[]){
  skillView=null;
@@ -4921,12 +4959,15 @@ function generateFloor(floor){
  for(let i=0;i<extraCount;i++){const a=rng.pick(rooms),b=rng.pick(rooms);if(a!==b){const path=carveCorridor(grid,{x:a.cx,y:a.cy},{x:b.cx,y:b.cy},rng);if(path.length>4)extraPaths.push(path)}}
  const start={x:rooms[0].cx,y:rooms[0].cy},dmap=floodDistances(grid,start);let exit={...start},far=-1;
  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)if(dmap[y][x]>far){far=dmap[y][x];exit={x,y}}
- if(bossDefinitionForFloor(floor)){
+ let bossCourt=null;
+ const bossDef=bossDefinitionForFloor(floor);
+ if(bossDef){
   // boss floors: carve a large arena centred on the elevator where the guardian spawns
   const AW=Math.min(21,MW-6),AH=Math.min(15,MH-6);
   const ax=Math.max(3,Math.min(MW-3-AW,exit.x-Math.floor(AW/2))),ay=Math.max(3,Math.min(MH-3-AH,exit.y-Math.floor(AH/2)));
   const arena={x:ax,y:ay,w:AW,h:AH,cx:Math.floor(ax+AW/2),cy:Math.floor(ay+AH/2)};
   carveRoom(grid,arena);
+  bossCourt={...arena,id:bossDef.id};
   const home=rooms.find(r=>exit.x>=r.x&&exit.x<r.x+r.w&&exit.y>=r.y&&exit.y<r.y+r.h);
   // drop rooms swallowed by the arena (keep the start room) so set pieces never overlap it
   for(let i=rooms.length-1;i>=0;i--){const r=rooms[i];if(i===0||r===home)continue;if(r.cx>=ax&&r.cx<ax+AW&&r.cy>=ay&&r.cy<ay+AH)rooms.splice(i,1)}
@@ -4970,7 +5011,7 @@ function generateFloor(floor){
  const secretRooms=[];
  if(secretCandidates.length){const sr=rng.pick(secretCandidates);for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++)grid[sr.cy+oy][sr.cx+ox]=1;secretRooms.push({...sr,opened:false,discovered:false,rewardX:sr.cx,rewardY:sr.cy})}
  runExtraSecrets(grid,secretCandidates,secretRooms,seed);
- const bossDef=bossDefinitionForFloor(floor),bossFloor=!!bossDef,enemies=[],enemyCount=bossFloor?7:Math.min(6+Math.floor(floor*1.25),22);
+ const bossFloor=!!bossDef,enemies=[],enemyCount=bossFloor?7:Math.min(6+Math.floor(floor*1.25),22);
  const typePool=["skeleton","skeleton","slime","goblin"];if(floor>=3)typePool.push("cultist","wraith");if(floor>=5)typePool.push("brute");typePool.push(...biomeMobPool(floor));
  for(let i=0;i<enemyCount;i++){const p=free(8),kind=rng.pick(typePool);enemies.push(makeEnemy(kind,p.x,p.y,floor,rng));if(kind==="magmahound"&&rng.chance(.55)){const cand=walk.filter(q=>{const dd=Math.hypot(q.x-p.x,q.y-p.y);return dd>=1&&dd<=2.6&&!used.has(cellKey(q.x,q.y))});if(cand.length){const q=rng.pick(cand);used.add(cellKey(q.x,q.y));enemies.push(makeEnemy("magmahound",q.x,q.y,floor,rng))}}if(kind==="iceman"&&rng.chance(.45)){const cand=walk.filter(q=>{const dd=Math.hypot(q.x-p.x,q.y-p.y);return dd>=1&&dd<=2.6&&!used.has(cellKey(q.x,q.y))});if(cand.length){const q=rng.pick(cand);used.add(cellKey(q.x,q.y));enemies.push(makeEnemy("iceman",q.x,q.y,floor,rng))}}if(kind==="voidarcher"&&rng.chance(.4)){const cand=walk.filter(q=>{const dd=Math.hypot(q.x-p.x,q.y-p.y);return dd>=1.5&&dd<=3.2&&!used.has(cellKey(q.x,q.y))});if(cand.length){const q=rng.pick(cand);used.add(cellKey(q.x,q.y));enemies.push(makeEnemy("voidarcher",q.x,q.y,floor,rng))}}if(kind==="sporeling"){const n=rng.int(1,2);for(let j=0;j<n;j++){const cand=walk.filter(q=>{const dd=Math.hypot(q.x-p.x,q.y-p.y);return dd>=1&&dd<=2.6&&!used.has(cellKey(q.x,q.y))});if(!cand.length)break;const q=rng.pick(cand);used.add(cellKey(q.x,q.y));enemies.push(makeEnemy("sporeling",q.x,q.y,floor,rng))}}}
  if(floor>=2){const turretCount=Math.min(1+Math.floor(floor/5),3);for(let i=0;i<turretCount;i++){const p=free(9);enemies.push(makeEnemy("turret",p.x,p.y,floor,rng))}}
@@ -5041,7 +5082,7 @@ function generateFloor(floor){
  const veins=placeOreVeins(floor,seed,grid,walk,rooms,used,{start,exit,chests,npcs,items,traps});
   const decor=placeDecor(floor,seed,grid,walk,rooms,used,{start,exit,chests,npcs,items,traps,gates,secretRooms:library?[...secretRooms,{doorX:library.doorX,doorY:library.doorY,rewardX:library.fx,rewardY:library.fy}]:secretRooms,veins,torches,enemies,workshop});
  if(library)for(const k of library.solid)decor.solid.add(k);
- return{seed,rng,grid,rooms,start,exit,torches,chests,npcs,items,gates,secretRooms,library,enemies,traps,veins,decor:decor.list,decorSolid:decor.solid,projectiles:[],particles:[],floaters:[],
+ return{seed,rng,grid,rooms,bossCourt,start,exit,torches,chests,npcs,items,gates,secretRooms,library,enemies,traps,veins,decor:decor.list,decorSolid:decor.solid,projectiles:[],particles:[],floaters:[],
   seen:Array.from({length:MH},()=>Array(MW).fill(false)),visible:Array.from({length:MH},()=>Array(MW).fill(false)),rings:[],slashes:[],theme:themes[biomeIndexForFloor(floor)]};
 }
 function createBoneRegent(x,y,floor,def){
@@ -6019,60 +6060,6 @@ function drawWardProjectile(p,x,y){
  }
  wardFragment(x,y,a,1);ctx.restore();
 }
-// The edge of the map opens onto the vault. Only paint the dark space outside
-// discovered cells. No changes to terrain, exploration flags or collision.
-let wardenVault;
-// Clip only the rows the backdrop can reach. Adjacent floor cells share a
-// single cutout, avoiding fractional seams when the camera moves.
-function bossWallMask(d,x,y,left,top,width,height){
- const mask=new Path2D();
- mask.rect(left,top,width,height);
- const lo=Math.max(0,Math.floor(x+left/TILE)),hi=Math.min(MW,Math.ceil(x+(left+width)/TILE));
- const end=Math.min(MH,Math.ceil(y+(top+height)/TILE));
- for(let j=Math.max(0,Math.floor(y+top/TILE));j<end;j++){
-  let i=lo;
-  while(i<hi){
-   if(!d.seen[j][i]){i++;continue}
-   const start=i++;
-   while(i<hi&&d.seen[j][i])i++;
-   mask.rect((start-x)*TILE,(j-y)*TILE,(i-start)*TILE,TILE)
-  }
- }
- return mask
-}
-function drawWardenVault(d,cx,cy){
- const x=(d.exit.x+.5)*TILE-cx,y=(d.exit.y+.5)*TILE-cy;
- if(!WARD_DOOR.naturalWidth||!d.seen[d.exit.y]?.[d.exit.x]||x< -420||x>CW+420||y< -300||y>CH+460)return;
- if(!wardenVault){
-  wardenVault=document.createElement("canvas");wardenVault.width=wardenVault.height=640;
-  const g=wardenVault.getContext("2d");
-  g.drawImage(WARD_DOOR,0,0,640,640);
-  g.globalCompositeOperation="destination-in";
-  const fade=g.createRadialGradient(320,320,92,320,320,315);
-  fade.addColorStop(0,"#fff");fade.addColorStop(1,"#fff0");g.fillStyle=fade;g.fillRect(0,0,640,640);
- }
- const e=d.enemies.find(m=>m.bossId===WARDEN),phase=e?.wardenPhase||1,t=e&&motionOK()?e.wardClock:0;
- ctx.save();ctx.translate(x,y);
- let holes=d.wardMask;
- if(!holes||d.wardMaskVersion!==d._fovVersion){
-  holes=d.wardMask=bossWallMask(d,d.exit.x+.5,d.exit.y+.5,-510,-480,1020,850);
-  d.wardMaskVersion=d._fovVersion
- }
- ctx.clip(holes,"evenodd");ctx.globalAlpha=e?.alert?.56:.28;
- ctx.drawImage(wardenVault,-320,-460);
- if(e){
-  wardLight(ctx,0,-90,290,phase===3?"#ca37ef55":"#8038e052");
-  for(const side of [-1,1]){
-   wardChain(ctx,side*34,-62,side*417,-286,94+Math.sin(t)*phase*3,"#bb945e",0,phase===3?.05:0);
-   wardChain(ctx,side*33,-62,side*391,218,60,"#967692",0,phase===3?.09:0);
-  }
-  for(let i=0;i<36;i++){
-   const x=Math.sin(43*i)*440,y=(i*79-t*phase*4%620+620)%620-310;
-   ctx.fillStyle=i%2?"#b778ff":"#ffcb8b";ctx.fillRect(x,y,2,2);
-  }
- }
- ctx.restore();
-}
 function drawSanctum(d,cx,cy,visible){
  const e=d.enemies.find(m=>m.bossId===WARDEN);
  if(!e)return;
@@ -6788,6 +6775,7 @@ function resolveEliteAttack(e,p,d){
  }
 }
 function newRun(config,cosmetic=""){
+ $("logToasts").replaceChildren();
  armClearReveal();
  resumePaused=false;
  const requested=buildRunConfig(config,config?.seed);
@@ -6840,10 +6828,10 @@ function loadFloor(n){
  const floorBoss=bossDefinitionForFloor(n);
  $("floorLabel").textContent=`${game.plusRun?"New Game Plus · ":""}Floor ${n} · ${t.name}${floorBoss?" · BOSS":""}`;
  $("seedLabel").textContent=`RUN ${game.runSeed.toString(16).toUpperCase()} · FLOOR ${game.dungeon.seed.toString(16).toUpperCase()}`;
- addLog(`Floor ${n} generated: ${t.name}. Find the Lift Sigil and the elevator.`);
+ addLog(`Floor ${n} generated: ${t.name}. ${p.liftSigils?"Return to the elevator.":floorBoss?"Defeat "+floorBoss.name+" for the Lift Sigil.":"Find the Lift Sigil and the elevator."}`);
  addLog(game.dungeon.npcs.some(n=>n.role==="archivist")?"Mira sells equipment. Eldrin can explain the old lift mechanism.":"Mira sells equipment.");{const vs=game.dungeon.veins||[];if(vs.length)addLog(`Ore veins glint on this floor (${vs.filter(v=>v.type==="blue").length} Forge, ${vs.filter(v=>v.type==="red").length} Ember). Stand close and press E to mine.`)}if(game.dungeon.npcs.some(n=>n.role==="blacksmith"))addLog("Orin the Blacksmith is working in the starting chamber. Approach and press E to upgrade your gear.");if(game.dungeon.npcs.some(n=>n.role==="witch"))addLog(WITCH_NAME+" has set up her cauldron in the starting chamber. Approach and press E to browse staffs and potions.");if(game.dungeon.npcs.some(n=>n.role==="workshop"))addLog("Rikket Geargrin's Turret Workshop stands somewhere on this floor. Find the glowing forge-house and press E at its door.");if(Object.keys((game.player.turretWorkshop||{turrets:{}}).turrets||{}).length)addLog("Turret Bay: press T to deploy your turrets.");
  storyFloorArrival(n);runFloor(game.dungeon,n);runRestoreFloorLoot(game.dungeon);if(n===1)runAnnounce();
- sideClue(game.dungeon,n);
+ sideClue(game.dungeon,n);caseArrival(game.dungeon,n);
  if(game.story.quests.line?.status==="active")linePrepare(game.dungeon);
  const arrival="floor."+n,seen=game.story.cinematics;
  if(restoring){
@@ -7114,7 +7102,7 @@ function drawMiningOverlay(d,p,cx,cy,visible){
  }
  if(!encounter)for(const v of d.veins||[]){if(v.stage>=2||!visible(v.x,v.y)||(m&&m.v===v))continue;if(Math.hypot(v.x+.5-p.x/TILE,v.y+.5-p.y/TILE)<MINE.reach+.5)drawPrompt((v.x+.5)*TILE-cx,(v.y+.5)*TILE-cy-30,`E · Mine ${VEIN_INFO[v.type].label}`,VEIN_INFO[v.type].col)}
  if(!encounter)for(const n of d.npcs){const pr=n.role==="factionEnvoy"?{text:"E · "+FACTIONS[n.faction].name,color:FACTIONS[n.faction].color,lift:35}:NPC_PROMPT[n.role];if(pr&&visible(n.x,n.y)&&Math.hypot((n.x+.5)*TILE-p.x,(n.y+.5)*TILE-p.y)<TILE*1.8)drawPrompt((n.x+.5)*TILE-cx,(n.y+.5)*TILE-cy-pr.lift,pr.text,pr.color)}
-  for(const it of d.items){if(!manualDungeonItem(it)||encounter&&(!isBossCombatPickup(it)||it.depthId?.startsWith("anchor.")))continue;if(!visible(Math.floor(it.x),Math.floor(it.y)))continue;if(Math.hypot(it.x+.5-p.x/TILE,it.y+.5-p.y/TILE)<1.3)drawPrompt((it.x+.5)*TILE-cx,(it.y+.5)*TILE-cy-(it.depthId==="lysa"?43:26),it.depthId==="lysa"?"E · Lysa":factionItem(it)?"E · "+factionMarkDef(it).name:it.kind==="depthsClue"?"E · "+depthsFindDef(it.depthId).name:it.kind==="storyClue"?"E · "+(DOSE_CLUES[it.storyId]||WHISPERS_CLUES[it.storyId]).name:it.kind==="scroll"?"E \u00b7 Pick up Scroll":"E \u00b7 Pick up Lift Sigil",it.kind==="scroll"?"#efe3bd":"#e8d68c")}
+  for(const it of d.items){if(!manualDungeonItem(it)||encounter&&(!isBossCombatPickup(it)||it.depthId?.startsWith("anchor.")))continue;if(!visible(Math.floor(it.x),Math.floor(it.y)))continue;if(Math.hypot(it.x+.5-p.x/TILE,it.y+.5-p.y/TILE)<1.3)drawPrompt((it.x+.5)*TILE-cx,(it.y+.5)*TILE-cy-(it.depthId==="lysa"?43:26),it.depthId==="lysa"?"E · Lysa":factionItem(it)?"E · "+factionMarkDef(it).name:it.kind==="depthsClue"?"E · "+depthsFindDef(it.depthId).name:it.kind==="storyClue"?"E · "+(CHAPTER_CLUES[it.storyId]||DOSE_CLUES[it.storyId]||WHISPERS_CLUES[it.storyId]).name:it.kind==="scroll"?"E \u00b7 Pick up Scroll":"E \u00b7 Pick up Lift Sigil",it.kind==="scroll"?"#efe3bd":"#e8d68c")}
   {const ex=d.exit;if(!encounter&&ex&&visible(ex.x,ex.y)&&!modalOpen&&Math.hypot(ex.x+.5-p.x/TILE,ex.y+.5-p.y/TILE)<1.8){const boss=d.enemies.some(e=>e.boss);drawPrompt((ex.x+.5)*TILE-cx,(ex.y+.5)*TILE-cy-34,boss?"E \u00b7 Sealed":p.liftSigils>0?"E \u00b7 Use Sigil":"E \u00b7 Lift (needs Sigil)",boss?"#c98a8a":p.liftSigils>0?"#7bd68a":"#7bc5d0")}}
 }
 /* ===== v12.7: Mira idle animation, blacksmith-window furnace, class skill animations, NPC interact prompts ===== */
@@ -7897,6 +7885,7 @@ function handleBossDefeat(e){
  const progress=getBossProgress(e.bossId,game.floor);if(!progress)return;
  if(progress.rewardClaimed){progress.defeated=true;saveRun(game.floorPityBefore||game.pity);return}
  const cx=Math.floor(e.x/TILE),cy=Math.floor(e.y/TILE);
+ grantBossSigil(game.floor);
  storyBossCleared(e.bossId);
  progress.defeated=true;progress.rewardClaimed=true;progress.chestSpawned=true;progress.chestOpened=false;progress.chestX=cx;progress.chestY=cy;progress.defeatedAt=Date.now();
  p.skillPoints+=2;const gold=runCreditGold(runGold(def.gold||150));p.hp=p.maxHp;runBossCleared(e);
@@ -7911,23 +7900,23 @@ function handleBossDefeat(e){
   unlockAchievement("warden");addLog(`THE VOID WARDEN FALLS! +2 skill points, +${gold} gold, ${coreGranted?"2 Ember Cores":"Ember Core reward already claimed"} and full healing.`);
   updateHUD();saveRun(game.floorPityBefore||game.pity);
   cinematicBossDefeat(e,"The Void Warden falls",`<i>“I remember the King. The Queen. The Smiths.”</i><br><br>${BOSS_STORY[e.bossId].defeat}<br><br><i>“Tell Eldrin what I guarded. Let him hear your answer.”</i>
-   <p data-warden-reward>+2 skill points · +${gold} gold · ${coreGranted?"2 Ember Cores":"Ember Core reward already claimed"} · full heal · legendary Tier 3 chest<br>The main campaign is complete. Speak to Eldrin or open the Endgame record to decide the Last Door’s fate. The elevator remains open.</p>`);
+   <p data-warden-reward>Lift Sigil · +2 skill points · +${gold} gold · ${coreGranted?"2 Ember Cores":"Ember Core reward already claimed"} · full heal · legendary Tier 3 chest<br>The main campaign is complete. Speak to Eldrin or open the Endgame record to decide the Last Door’s fate. The elevator remains open.</p>`);
  }else if(e.bossId==="glacial-sovereign"){
   game.dungeon.pillars=[];unlockAchievement("sovereigns_fall");addLog(`THE GLACIAL SOVEREIGN FALLS! +2 skill points, +${gold} gold, full healing and a guaranteed Tier 3 chest.`);
   updateHUD();saveRun(game.floorPityBefore||game.pity);
-  cinematicBossDefeat(e,"The Glacial Sovereign falls",`${BOSS_STORY["glacial-sovereign"].defeat}<br><br>The royal archive begins to thaw. The elevator seal breaks, revealing a stairway into the Sanctum.<br><br><b>+2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: SOVEREIGN'S FALL.</b>`);
+  cinematicBossDefeat(e,"The Glacial Sovereign falls",`${BOSS_STORY["glacial-sovereign"].defeat}<br><br>The royal archive begins to thaw. The elevator seal breaks, revealing a stairway into the Sanctum.<br><br><b>Lift Sigil · +2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: SOVEREIGN'S FALL.</b>`);
  }else if(e.bossId==="cinder-colossus"){
   unlockAchievement("colossus_crumbled");addLog(`THE CINDER COLOSSUS CRUMBLES! +2 skill points, +${gold} gold, full healing and a guaranteed Tier 3 chest.`);
   updateHUD();saveRun(game.floorPityBefore||game.pity);
-  cinematicBossDefeat(e,"The Cinder Colossus crumbles",`${BOSS_STORY["cinder-colossus"].defeat}<br><br>The molten seal cools and the star-forged chains slacken. Somewhere below, something has noticed the silence.<br><br><b>+2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: COLOSSUS CRUMBLED.</b>`);
+  cinematicBossDefeat(e,"The Cinder Colossus crumbles",`${BOSS_STORY["cinder-colossus"].defeat}<br><br>The molten seal cools and the star-forged chains slacken. Somewhere below, something has noticed the silence.<br><br><b>Lift Sigil · +2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: COLOSSUS CRUMBLED.</b>`);
  }else if(e.bossId==="mycelium-matriarch"){
    unlockAchievement("matriarch_end");addLog(`THE MYCELIUM MATRIARCH FALLS! +2 skill points, +${gold} gold, full healing and a guaranteed Tier 3 chest.`);
    updateHUD();saveRun(game.floorPityBefore||game.pity);
-   cinematicBossDefeat(e,"The Mycelium Matriarch falls",`${BOSS_STORY["mycelium-matriarch"].defeat}<br><br>The roots withdraw from the Lift. For the first time, the Grotto contains no voices but your own.<br><br><b>+2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: Matriarch's End.</b>`);
+   cinematicBossDefeat(e,"The Mycelium Matriarch falls",`${BOSS_STORY["mycelium-matriarch"].defeat}<br><br>The roots withdraw from the Lift. For the first time, the Grotto contains no voices but your own.<br><br><b>Lift Sigil · +2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><br><b>Achievement unlocked: Matriarch's End.</b>`);
   }else if(e.bossId==="bone-regent"){
   unlockAchievement("bone_regent_fall");addLog(`THE BONE REGENT FALLS! +2 skill points, +${gold} gold, full healing and a guaranteed Tier 3 chest.`);
   updateHUD();saveRun(game.floorPityBefore||game.pity);
-  whispersAfterRegent(e,`<b>+2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><b>Achievement unlocked: Bone Regent’s Fall.</b>`);
+  whispersAfterRegent(e,`<b>Lift Sigil · +2 skill points · +${gold} gold · full health restoration · guaranteed Tier 3 chest</b><br><b>Achievement unlocked: Bone Regent’s Fall.</b>`);
  }
 }
 function damageEnemy(e,amount,opts){
@@ -8545,7 +8534,7 @@ function updateHUD(){statsSync();runUpdateHUD();
  $("brassText").textContent=p.brassKeys;$("sigilText").textContent=p.liftSigils;
  $("questText").innerHTML=p.liftSigils>0?"<b>Return to the elevator.</b> The Lift Sigil is charged and ready.": "Find the glowing <b>Lift Sigil</b> on this floor and press <b>E</b> to pick it up, then use it at the elevator.";
  if(game.questDone)$("questText").innerHTML=p.liftSigils>0?"The Archivist's request is complete. <b>Activate the elevator</b> to descend.":"Explore the floor and find its Lift Sigil.";
- const activeBoss=game.dungeon&&game.dungeon.enemies.find(e=>e.boss);if(activeBoss)$("questText").innerHTML=`<b>Defeat ${activeBoss.name}.</b> The ${activeBoss.biomeName} elevator remains sealed until the guardian falls.`;else if(game.campaignComplete&&game.floor>=25)$("questText").innerHTML=p.liftSigils>0?"The main campaign is complete. <b>Return to the elevator</b> to continue exploring.":"The main campaign is complete. Find the <b>Lift Sigil</b> to continue exploring beyond the final seal.";
+ const activeBoss=game.dungeon&&game.dungeon.enemies.find(e=>e.boss);if(activeBoss)$("questText").innerHTML=`<b>Defeat ${activeBoss.name}.</b> Claim the Lift Sigil to open the ${activeBoss.biomeName} elevator.`;else if(game.campaignComplete&&game.floor>=25)$("questText").innerHTML=p.liftSigils>0?"The main campaign is complete. <b>Return to the elevator</b> to continue exploring.":"The main campaign is complete. Find the <b>Lift Sigil</b> to continue exploring beyond the final seal.";
  $("endgameMenuBtn").hidden=game.floor<6&&!game.campaignComplete;
  const narrativeObjective=storyObjective(),lateObjective=depthsObjective();
  if(narrativeObjective)$("questText").innerHTML=narrativeObjective;
@@ -8855,10 +8844,8 @@ function hudInventory(S,p,now){
    hctx.fillRect(sx+2,sy+sh-4,sw-4,2);
    if(!p.ultCd)hudText("✦",sx+sw-5,sy+5,10,s.color,"center");
   }
-  else hudText((WEAPONS[id]?.name||"?")[0],sx+sw/2,sy+sh/2,10*S,"#f0d8a0","center");
   if(i<6)hudText(String(i+1),sx+3*S,sy+4.5*S,6.5*S,active?"#ffe9a8":"#cdbb92","left","ui-monospace,monospace",800);
  });
- const w=WEAPONS[p.weapon];if(w)hudText(w.name,hudW/2,dy-1*S,9*S,"#f3dfae","center");
  return{x:dx,y:dy,w:dw,h:dh};
 }
 function hudMedallion(S,p,now,inv){
@@ -8941,6 +8928,152 @@ function drawHUD(force=false,list=[]){
 }
 
 const TERRAIN_CACHE=new WeakMap(),FOG_CACHE=new WeakMap();
+// The inlay is baked into terrain before fog. It never occupies a walkable cell.
+const COURT_ART={
+ "bone-regent":{stone:"#521b29",trim:"#ba9257",colors:["#221620","#655045","#b29a75","#e1cea4"],tile:[
+ "....111111....",
+ "...13444431...",
+ "..1344433331..",
+ ".134433333321.",
+ ".143333333321.",
+ ".131111331111.",
+ ".131111331111.",
+ ".132112332121.",
+ "..1333113331..",
+ "...12311321...",
+ "....131331....",
+ "....121221....",
+ ".....1111....."]},
+ "mycelium-matriarch":{stone:"#234533",trim:"#80a65a",colors:["#13232a","#315b57","#61b5a1","#ade6b1"],tile:[
+ "......1111.....",
+ ".....133431....",
+ "....13433331...",
+ "...1333343321..",
+ "..132333333221.",
+ "..122222222221.",
+ "...1111441111..",
+ ".......43......",
+ "..111..43......",
+ ".13431.431..13.",
+ "1333321.32.1321",
+ ".11411..32.121.",
+ "...32..13212...",
+ ".222233222221.."]},
+ "cinder-colossus":{stone:"#462c25",trim:"#ba7043",colors:["#201b21","#564448","#d3602d","#ffbd55"],tile:[
+ "122222222222221",
+ "211111111111112",
+ "212313131313212",
+ "211413141314112",
+ "211414141414112",
+ "211414141414112",
+ "211111111111112",
+ "211313141313112",
+ "211414141414112",
+ "211414141414112",
+ "211413141314112",
+ "212313131313212",
+ "211111111111112",
+ "122222222222221"]},
+ "glacial-sovereign":{stone:"#25436c",trim:"#8cc4da",colors:["#152747","#39659c","#80b9df","#e4faff"],tile:[
+ ".......4.......",
+ "......443......",
+ "......432......",
+ ".....44322.....",
+ "..4..43322..4..",
+ "..43.43322.43..",
+ "..43243322432..",
+ "...4324324322..",
+ ".4.432432432.4.",
+ ".4324323243232.",
+ "..43232323232..",
+ "...232333232...",
+ "..11222222211.."]},
+ "void-warden":{stone:"#392058",trim:"#997bbb",colors:["#140f26","#4e366e","#ad87cf","#f1cc92"],tile:[
+ "..........1111.",
+ ".........144331",
+ "........1431121",
+ ".......1431.131",
+ ".......131.1321",
+ ".....114321321.",
+ "....143113321..",
+ "...131.12111...",
+ "..13214321.....",
+ ".13211111......",
+ "1431.131.......",
+ "131.1321.......",
+ "1211321........",
+ "133321.........",
+ ".1111.........."]}
+};
+function paintBossCourt(g,d){
+ const room=d.bossCourt;if(!room)return;
+ const {x,y,w,h,id}=room,art=COURT_ART[id];if(!art)return;
+ const busy=new Set([d.exit,...d.chests,...d.items,...d.traps,...d.npcs,...d.veins].map(o=>cellKey(o.x,o.y)));
+ g.save();g.translate(x*TILE,y*TILE);
+ const rect=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(a,b,w,h)};
+ const drawSeal=(a,b)=>{
+  const rows=art.tile;
+  rect(a+3,b+3,18,18,"#0d0c1888");
+  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+   const ink=art.colors[Number(rows[j][i])-1];
+   if(ink)rect(a+5+i,b+5+j,1,1,ink)
+  }
+ };
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  if(d.grid[y+j][x+i]!==1)continue;
+  const u=Math.min(i,w-1-i),v=Math.min(j,h-1-j),edge=Math.min(u,v);
+  const a=i*TILE,b=j*TILE,dx=i-(w-1)/2,dy=j-(h-1)/2;
+  const trim=art.trim,stone=art.stone;
+  const border=edge===0,aisle=Math.abs(dx)<=1,step=Math.abs(dx)+Math.abs(dy);
+  rect(a,b,TILE,TILE,stone+(border?"bb":aisle?"80":(i+j)%2?"33":"18"));
+  // Chiselled corner stones and paired brass seams follow the room perimeter.
+  for(const side of [-1,1]){
+   const px=a+(side<0?0:23),py=b+(side<0?0:23);
+   if(i===(side<0?0:w-1)||dx===side){
+    rect(px-side*2,b,1,24,trim+"b0");rect(px-side*5,b,1,24,trim+"60");
+    rect(px-side*4-1,b+10,3,4,trim+"b0")
+   }
+   if(j===(side<0?0:h-1)){
+    rect(a,py-side*2,24,1,trim+"b0");rect(a,py-side*5,24,1,trim+"60")
+   }
+  }
+  if(step===4){
+   rect(a+1,b+1,22,22,trim+"28");
+   for(const ix of [2,19])for(const iy of [2,19])rect(a+ix,b+iy,3,3,trim+"80")
+  }
+  if(busy.has(cellKey(x+i,y+j)))continue;
+  if((u===1&&v%3===1)||(v===1&&u%4===1)||(Math.abs(dx)===4&&dy===0)){
+   drawSeal(a,b);continue
+  }
+  if(border||step<3)continue;
+  const seed=hashSeed(d.seed,j*w+i);
+  if(id==="bone-regent"&&u===3&&j%3===1){
+   // Recessed memorial tablets with worn, unreadable inscriptions.
+   rect(a+3,b+1,18,22,"#150f19a8");rect(a+4,b+2,16,19,"#87654b70");
+   for(let k=0;k<4;k++)rect(a+7,b+6+k*3,10-(seed>>k&3),1,"#d8b58388")
+  }else if(id==="mycelium-matriarch"&&seed%4===0){
+   for(let k=0;k<21;k++){
+    const l=a+2+k,m=b+11+Math.round(4*Math.sin(k*.32+i));
+    rect(l,m,1,2,"#65974eb0");if(k%6===1)rect(l,m-2,3,2,"#89ceb798")
+   }
+  }else if(id==="cinder-colossus"&&(u===3||v===3)){
+   rect(a+1,b+1,22,22,"#17182460");
+   for(const ix of [3,18])for(const iy of [3,18])rect(a+ix,b+iy,2,2,"#ce925f92");
+   rect(a+5,b+11,14,2,"#100f19");rect(a+6,b+11,12,1,"#e8712a94")
+  }else if(id==="glacial-sovereign"&&seed%3===0){
+   for(let k=0;k<22;k++){
+    const l=a+1+k,m=b+Math.floor(k*.64)+4;
+    rect(l,m,1,1,"#caedff9c");if(k<8)rect(l+6,b+13-k,1,1,"#b8faff80")
+   }
+  }else if(id==="void-warden"&&(u===2||v===2)){
+   for(let k=0;k<4;k++){
+    const l=a+(u===2?9:k*6),m=b+(u===2?k*6:9);
+    rect(l,m,6,6,"#120e24");rect(l+1,m+1,4,4,trim+"aa");rect(l+2,m+2,2,2,"#20152c")
+   }
+  }
+ }
+ g.restore()
+}
 function buildTerrainCache(d,theme){
  const layer=document.createElement("canvas");layer.width=MW*TILE;layer.height=MH*TILE;
  const g=layer.getContext("2d");g.imageSmoothingEnabled=ctx.imageSmoothingEnabled;g.imageSmoothingQuality=ctx.imageSmoothingQuality;g.fillStyle=theme.dark;g.fillRect(0,0,layer.width,layer.height);
@@ -8952,6 +9085,7 @@ function buildTerrainCache(d,theme){
   else if(tex){g.drawImage(tex,(x%10)*TILE,(y%10)*TILE,TILE,TILE,sx,sy,TILE,TILE);g.fillStyle="#04060b";g.globalAlpha=.34;g.fillRect(sx,sy,TILE,TILE);g.globalAlpha=1}
   else{const v=(x*13+y*29)%5;g.fillStyle=v===0?theme.floor:"#ffffff08";g.fillRect(sx,sy,TILE,TILE);g.strokeStyle="#ffffff09";g.strokeRect(sx+.5,sy+.5,TILE-1,TILE-1);if(v===2){g.strokeStyle="#090c12";g.beginPath();g.moveTo(sx+5,sy+8);g.lineTo(sx+10,sy+13);g.lineTo(sx+8,sy+19);g.stroke()}}
  }
+ paintBossCourt(g,d);
  const entry={canvas:layer,theme,libFloor:SPR.lib_floor};TERRAIN_CACHE.set(d,entry);return layer;
 }
 function terrainCanvasFor(d,theme){const entry=TERRAIN_CACHE.get(d);return entry&&entry.theme===theme&&entry.libFloor===SPR.lib_floor?entry.canvas:buildTerrainCache(d,theme)}
@@ -8981,8 +9115,6 @@ function draw(){
  const terrain=terrainCanvasFor(d,theme),fog=fogCanvasFor(d,theme);
  blitWorld(terrain,camX,camY,zoom);
  drawCinematicFog(fog,cinema);
- if(game.floor===25)drawWardenVault(d,camX,camY);
- if(game.floor<=20&&game.floor%5===0)guardianArena(d,camX,camY);
  const visible=(x,y)=>!!d.visible[y]?.[x];
  drawDecor(d,camX,camY);drawEnchantTable(d,camX,camY);
  lineDraw(d,camX,camY,visible);
@@ -9167,10 +9299,10 @@ function drawTrap(t,cx,cy){const x=t.x*TILE-cx,y=t.y*TILE-cy;ctx.save();ctx.line
 function drawBoss(e){const t=performance.now()/300;ctx.save();ctx.shadowColor="#b68cff";ctx.shadowBlur=18;ctx.beginPath();ctx.moveTo(0,-26);ctx.quadraticCurveTo(26,-8,20,22);ctx.lineTo(8,14);ctx.lineTo(0,24);ctx.lineTo(-8,14);ctx.lineTo(-20,22);ctx.quadraticCurveTo(-26,-8,0,-26);ctx.fill();ctx.fillStyle="#1a0f2b";ctx.beginPath();ctx.arc(0,-8,9,0,7);ctx.fill();ctx.fillStyle=e.hp<e.maxHp*.5?"#ff5a6e":"#e6d4ff";ctx.fillRect(-5,-10,3,3);ctx.fillRect(3,-10,3,3);ctx.strokeStyle="#d9c2ff";ctx.lineWidth=2;ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(0,0,30+Math.sin(t)*2,0,7);ctx.stroke();if(e.wind>0){ctx.globalAlpha=.7;ctx.strokeStyle="#ff4f5f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(e.cvx/5,e.cvy/5);ctx.stroke()}ctx.restore()}
 // A presentation clock for each living guardian. AI owns all targeting, damage and recovery.
 const GUARDIANS={
- "glacial-sovereign":{forms:["Winter Crown","Absolute Zero"],tone:523,chord:[1,1.5,2.002,3.003],voice:"sine",attacks:["volley","wave","prison"],pose:icePose,marks:iceMarks,decor:archiveDecor,film:queenFilm,after:(g,x,y,t)=>archiveWeather(g,x,y,t,1,true)},
- "cinder-colossus":{forms:["Unquenched Furnace","Core Overload"],tone:91,chord:[1,2.013,3.51,6.108],voice:"triangle",attacks:["punch","stomp","fissure","slam"],pose:forgePose,marks:forgeMarks,decor:forgeDecor,film:furnaceFilm},
- "mycelium-matriarch":{forms:["The Garden","Living Colony"],tone:185,chord:[1,1.016,1.199,1.498],voice:"sine",attacks:["volley","snare","bloom","pulse"],pose:colonyPose,marks:colonyMarks,decor:grottoDecor,film:colonyFilm},
- "bone-regent":{forms:["Buried King","Undead King"],tone:123,chord:[1,1.5,3.01,5.23],voice:"triangle",attacks:["cleave","grave","summon"],pose:regentPose,marks:regentMarks,decor:burialDecor,film:royalFilm}
+ "glacial-sovereign":{forms:["Winter Crown","Absolute Zero"],tone:523,chord:[1,1.5,2.002,3.003],voice:"sine",attacks:["volley","wave","prison"],pose:icePose,marks:iceMarks,film:queenFilm},
+ "cinder-colossus":{forms:["Unquenched Furnace","Core Overload"],tone:91,chord:[1,2.013,3.51,6.108],voice:"triangle",attacks:["punch","stomp","fissure","slam"],pose:forgePose,marks:forgeMarks,film:furnaceFilm},
+ "mycelium-matriarch":{forms:["The Garden","Living Colony"],tone:185,chord:[1,1.016,1.199,1.498],voice:"sine",attacks:["volley","snare","bloom","pulse"],pose:colonyPose,marks:colonyMarks,film:colonyFilm},
+ "bone-regent":{forms:["Buried King","Undead King"],tone:123,chord:[1,1.5,3.01,5.23],voice:"triangle",attacks:["cleave","grave","summon"],pose:regentPose,marks:regentMarks,film:royalFilm}
 };
 const guardianState=new WeakMap();
 function guardianView(e){
@@ -9332,48 +9464,6 @@ function guardianWarnings(d,cx,cy){
  if(!e)return;
  ctx.save();ctx.translate(e.x-cx,e.y-cy);GUARDIANS[e.bossId].marks(e,guardianView(e));ctx.restore()
 }
-// Draw the neighbouring wall only outside mapped tiles. Nothing here writes to the map.
-function guardianArena(d,cx,cy){
- const id=bossDefinitionForFloor(game.floor)?.id,b=GUARDIANS[id];
- if(!b||!d.exit)return;
- const e=d.enemies.find(m=>m.bossId===id),exit=d.exit;
- if(!e?.alert&&!d.seen[exit.y]?.[exit.x])return;
- const room=d.rooms.find(r=>exit.x>=r.x&&exit.x<r.x+r.w&&exit.y>=r.y&&exit.y<r.y+r.h);
- const north=Math.max(room?.y??exit.y-5,exit.y-6),center=exit.x+.5;
- const x=center*TILE-cx,y=north*TILE-cy;
- if(x< -450||x>CW+450||y< -470||y>CH+280)return;
- const v=e&&guardianView(e),t=motionOK()&&v?v.time:0,art=SPR["hall-"+id];
- ctx.save();ctx.translate(x,y);
- ctx.save();
- if(!d.guardianMask||d.guardianRevision!==d._fovVersion){
-  d.guardianMask=bossWallMask(d,center,north,-350,-192,700,225);
-  d.guardianRevision=d._fovVersion
- }
- ctx.clip(d.guardianMask,"evenodd");ctx.globalAlpha=e?.alert?.84:e?.54:.32;
- if(art){
-  if(!b.mural){
-   const m=b.mural=document.createElement("canvas");m.width=678;m.height=213;
-   const pen=m.getContext("2d");pen.drawImage(art,0,0,678,213);
-   pen.globalCompositeOperation="destination-in";
-   const fade=pen.createLinearGradient(0,0,0,213);
-   for(const [stop,color] of [[0,"#0000"],[.17,"#000"],[.8,"#000"],[1,"#0000"]])fade.addColorStop(stop,color);
-   pen.fillStyle=fade;pen.fillRect(0,0,678,213)
-  }
-  if(id==="cinder-colossus"&&e?.phase2&&motionOK()){
-   // Distort only the furnace behind the walkable floor.
-   for(let row=0;row<213;row+=8){
-    const h=Math.min(8,213-row),dx=Math.round(Math.sin(row*.14+t*5)*2);
-    ctx.drawImage(b.mural,0,row,678,h,-339+dx,row-187,678,h)
-   }
-  }else ctx.drawImage(b.mural,-339,-187)
- }
- ctx.restore();
- if(e){
-  guardianLight(ctx,0,12,240,BOSS_STORY[id].color,e.phase2?.16:.07);
-  b.decor(ctx,e,v,t,Math.min(room?.h||10,11)*TILE)
- }else if(b.after)b.after(ctx,0,0,motionOK()?performance.now()/1000:0);
- ctx.restore()
-}
 function guardianHud(e,S){
  const b=GUARDIANS[e.bossId],lore=BOSS_STORY[e.bossId],v=guardianView(e),g=hctx;
  const free=hudW-480*S,stack=free<330,w=Math.round(Math.min(498,stack?hudW-20:free)),bar=w-22;
@@ -9468,17 +9558,6 @@ function regentMarks(e,v){
   ctx.beginPath();ctx.ellipse(m.x-e.x,m.y-e.y,14,6,0,0,7);ctx.stroke()
  }
 }
-function burialDecor(g,e,v,t,h){
- for(let i=0;i<24;i++){
-  const x=Math.sin(3.84*i)*223,y=(13*i+t*7)%h;
-  g.fillStyle="#ffd18280";g.fillRect(x,y,1,2)
- }
- if(e.phase2)for(let j=0;j<6;j++){
-  const x=Math.cos(j*1.04+t*.32)*108,y=72+Math.sin(j*1.04+t*.32)*61;
-  g.save();g.translate(x,y);g.rotate(Math.sin(t+j)*.22);g.fillStyle="#fff4bd40";g.fillRect(-15,-6,30,13);
-  g.font="italic 10px Georgia";g.fillStyle="#ffeab8ae";g.textAlign="center";g.fillText(["Aldric","Isolde","Vael","Aldric","Isolde","Vael"][j],0,3);g.restore()
- }
-}
 function royalFilm(g,art,actor,intro,k,t){
  const shake=intro?Math.round(Math.sin(14*t)*(1-k)):0;
  g.drawImage(art,-224+shake,0,928,319);
@@ -9518,18 +9597,6 @@ function colonyMarks(e,v){
  }
  if(v.impact&&v.last==="pulse")for(let j=0;j<12;j++){
   ctx.rotate(Math.PI/6);ctx.fillStyle="#f9ed96";ctx.beginPath();ctx.moveTo(16,-3);ctx.lineTo(30,0);ctx.lineTo(16,3);ctx.fill()
- }
-}
-function grottoDecor(g,e,v,t,h){
- const wave=.5+.5*Math.sin(t*2.5);
- for(let j=0;j<15;j++){
-  const x=Math.cos(j*.67)*230;
-  g.strokeStyle=e.phase2?"#b5dd6540":"#87b06736";g.lineWidth=1+j%3;
-  g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+44*Math.sin(j),40,x-60*Math.cos(j),h*.57,x*.61,h);g.stroke();
-  if(e.phase2)guardianLight(g,x,20+wave*58,30,"#93de38",.18);
-  const y=(h+j*37-t*9%h)%h;
-  g.fillStyle="#ccfff185";g.fillRect(x,y,2,2);
-  if(j%3===0)guardianLight(g,x,y,70,"#caffd8",.055)
  }
 }
 function colonyFilm(g,art,actor,intro,k,t){
@@ -9605,21 +9672,6 @@ function forgeMarks(e,v){
   ctx.strokeStyle="#fff4aa";ctx.lineWidth=1.5;ctx.stroke(erupting)
  }
 }
-function forgeDecor(g,e,v,t,h){
- for(const s of [-1,1]){
-  const x=s*182;
-  for(let i=0;i<10;i++){
-   const y=-95+12*i;
-   g.strokeStyle=e.phase2?"#ff973c":"#b27242";g.lineWidth=2.8;
-   g.beginPath();g.ellipse(x+Math.sin(t*1.3)*i*.34,y,i%2?2:5,9,0,0,7);g.stroke()
-  }
-  g.strokeStyle="#eb491d66";g.lineWidth=3;g.beginPath();g.moveTo(x,0);g.lineTo(x,h*.46);g.lineTo(x+s*40,h*.54);g.lineTo(x+s*40,h);g.stroke();
-  for(let j=0;j<6;j++){
-   const y=(j*53+24*t)%h;
-   guardianLight(g,x+Math.sin(y)*9,y,21+Math.sin(t*7+j)*6,"#ff5a17",e.phase2?.46:.19)
-  }
- }
-}
 function furnaceFilm(g,art,actor,intro,k,t){
  const split=intro?Math.min(1,k*1.8):1-k;
  g.fillStyle="#2a100a";g.fillRect(0,0,480,330);guardianLight(g,240,139,190,"#ff681c",split);
@@ -9670,18 +9722,6 @@ function archiveWeather(g,x,y,t,speed,rain){
   const drift=rain?0:Math.sin(i+t*speed)*9;
   const X=x+Math.sin(931*i)*243+drift,Y=y+(37*i+t*speed*(rain?174:23))%330;
   g.fillStyle=rain?"#b0e7fa67":"#f2faffb0";g.fillRect(X,Y,1.5,rain?9:2)
- }
-}
-function archiveDecor(g,e,v,t,h){
- const still=e.phase2;
- archiveWeather(g,0,-88,t,still?.08:1,false);
- for(let i=-2;i<=2;i++){
-  const x=i*86;
-  guardianLight(g,x,h*.62+Math.cos(t*(still?.1:.6)+i)*16,74,"#9cdfff",still?.16:.09);
-  if(still)for(let j=0;j<4;j++){
-   g.strokeStyle="#baefff62";g.lineWidth=1;g.beginPath();g.moveTo(x,0);
-   g.lineTo(x+11*j,12);g.lineTo(x+19*j,16);g.lineTo(x+22*j,35+8*Math.sin(i*j));g.stroke()
-  }
  }
 }
 function queenFilm(g,art,actor,intro,k,t){
@@ -10125,17 +10165,45 @@ uiMenu.addEventListener("click",e=>{if(e.target.closest("button"))setTimeout(()=
 let uiLogUnread=0,uiLogOpen=false;
 $("logPanelBody").appendChild($("log"));
 function uiLogBadge(){const b=$("logBadge");if(uiLogUnread>0&&!uiLogOpen){b.style.display="block";b.textContent=uiLogUnread>9?"9+":String(uiLogUnread)}else b.style.display="none"}
+function showNotice(category,title,detail="",type="log",crest){
+ if(restoring||uiLogOpen)return;
+ const box=$("logToasts"),t=document.createElement("div");
+ const limit=innerHeight<490?1:innerWidth<650?2:3;
+ while(box.children.length>=limit){
+  const weakest=box.querySelector(".notice-log");
+  if(!weakest&&type==="log"&&game?.bossLockNotice?.message!==title)return;
+  (weakest||box.firstElementChild).remove()
+ }
+ t.className="notice notice-"+type;
+ const icon={rep:crest?"crest_"+crest:"badge_choice",chapter:"badge_main",quest:"badge_task",log:"badge_choice"}[type];
+ t.innerHTML=artTag(icon,"notice-icon")+"<div><small></small><strong></strong><span></span></div>";
+ t.querySelector("small").textContent=category;
+ t.querySelector("strong").textContent=title;
+ t.querySelector("span").textContent=detail;
+ t.life=type==="log"?4100:6800;
+ box.append(t)
+}
+function questNotice(category,title,detail,type="quest",crest){
+ if(restoring)return;
+ addLog(category+" · "+title+(detail?" · "+detail:""),true);
+ showNotice(category,title,detail,type,crest)
+}
+// Count visible time only. Dialogue and cinematics can stay open indefinitely.
+setInterval(()=>{
+ const box=$("logToasts");
+ if(!box.childElementCount||document.hidden||!box.offsetWidth||getComputedStyle(box).visibility==="hidden")return;
+ for(const t of [...box.children]){
+  t.life-=100;
+  if(t.life<=0)t.remove();else if(t.life<=350)t.classList.add("out")
+ }
+},100);
 function pushLogToast(s){
  if(uiLogOpen)return;
  uiLogUnread++;uiLogBadge();
  const btn=$("logBookBtn");btn.classList.remove("pulse");void btn.offsetWidth;btn.classList.add("pulse");
  // Level gains already have a centered notice. Keep the full entry in the log.
  if(s.startsWith("LEVEL UP!"))return;
- const box=$("logToasts"),t=document.createElement("div");
- t.className="log-toast"+(/^(RELIC|LEGENDARY|SECRET|THE |CLASS|ACHIEVEMENT|Purchased|Chest|SALVAGED|Eldrin|Mira)/i.test(s)?" hi":"");t.textContent=s;
- box.appendChild(t);const maxT=innerHeight<530?1:innerWidth<760?2:3;while(box.children.length>maxT)box.removeChild(box.firstChild);
- const life=Math.max(3000,Math.min(4500,2200+s.length*28));
- setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),450)},life);
+ showNotice("",s)
 }
 function closeLogPanel(){if(!uiLogOpen)return;uiLogOpen=false;$("logPanel").classList.remove("show");uiLogBadge()}
 function toggleLogPanel(forceOpen){
@@ -10248,7 +10316,7 @@ function drinkFromPack(id){
 function syncObjective(){
  const q=$("questText"),f=$("floorLabel");if(!q)return;
  const id=game?.player.trackedQuest,quest=game?.story?.quests[id];
- const pin=quest?.status==="active"&&STORY_QUESTS[id]?.steps[quest.step];
+ const pin=quest?.status==="active"&&questDetail(id,quest);
  const objective=pin?`<b>◆ ${STORY_QUESTS[id].name}</b><br>${pin}`:q.innerHTML;
  const floor=f?f.textContent:"";
  const chip=$("objChip");chip.classList.toggle("tracking",!!pin);chip.innerHTML=`<small>${floor||"Objective"}</small>${objective}`;
@@ -10375,7 +10443,7 @@ function pickUpItem(it){
  if(!isBossCombatPickup(it)&&bossInteractionLocked("Exploration interactions are locked during a boss fight."))return;
  if(factionItem(it)){factionRead(it);return}
  if(it.kind==="depthsClue"){depthsRead(it);return}
- if(it.kind==="storyClue"){if(DOSE_CLUES[it.storyId])doseRead(it);else whispersRead(it);return}
+ if(it.kind==="storyClue"){if(CHAPTER_CLUES[it.storyId])caseRead(it);else if(DOSE_CLUES[it.storyId])doseRead(it);else whispersRead(it);return}
  if(it.kind==="liftSigil"){
   p.liftSigils++;p.sigilFloor=game.floor;playSfx("loot",.82,1);d.items.splice(d.items.indexOf(it),1);spawnBurst(p.x,p.y,"#e8d68c",14);
   addLog("Lift Sigil picked up. The elevator can now be powered \u2014 go to the lift and choose \u201cUse sigil\u201d.");
@@ -10386,8 +10454,13 @@ function pickUpItem(it){
  }
  if(storyPickup(it))storyCommit();else updateHUD();
 }
-function useLiftSigil(){
+function useLiftSigil(confirmed=false){
  if(!game||game.player.liftSigils<1||bossInteractionLocked("The Lift is locked during a boss fight.")||game.dungeon.enemies.some(e=>e.boss))return;
+ if(game.floor===1&&!confirmed){
+  const pending=["firstSigil","unfiled","counterfoil"].filter(id=>game.story.quests[id]?.status==="active");
+  if(pending.length)return storyModal("Unfinished quests","<p>Descending now will end these quests without their rewards.</p><ul>"+pending.map(id=>"<li>"+STORY_QUESTS[id].name+"</li>").join("")+"</ul>",[
+   {label:"Stay on this floor",next:closeModal},{label:"Descend anyway",next:()=>{closeModal();useLiftSigil(true)}}])
+ }
  storyBeforeDescent();depthsLeave(game.floor);runLeaveFloor(game.floor);game.player.liftSigils--;playSfx("portal",.82,1);addLog("The Lift Sigil activates the ancient elevator.");updateHUD();loadFloor(game.floor+1);
 }
 
@@ -13581,11 +13654,12 @@ function blitWorld(img,camX,camY,zoom=1,target=ctx){
 /* Mimic stats now scale with depth (config values are the floor-12 reference). */
 function v171MimicHp(){const f=Math.max(1,(game&&game.floor)|0);return Math.round(V17_TREASURE_CONFIG.mimicHP*(.55+.0375*f))}
 function v171MimicDmg(){const f=Math.max(1,(game&&game.floor)|0);return Math.round(V17_TREASURE_CONFIG.mimicDamage*(.45+.0458*f))}
-/* Lift Sigil safety net: exactly one sigil per floor, reachable, clear of NPCs, and never re-spawned after the player already took it. */
+/* Keep the original item-placement draws for seeded runs. Guardians carry their floor sigil. */
 const V171_BASE_GENERATE_FLOOR=generateFloor;
 generateFloor=function(floor){
   const d=V171_BASE_GENERATE_FLOOR(floor);
-  try{v171EnsureLiftSigil(d,floor)}catch(err){try{console.warn("v17.1 sigil check failed",err)}catch(_){}}
+  if(d.bossCourt)d.items=d.items.filter(it=>it.kind!=="liftSigil");
+  else try{v171EnsureLiftSigil(d,floor)}catch(err){try{console.warn("v17.1 sigil check failed",err)}catch(_){}}
   const kind=unquietRoll(floor,d.seed);
   if(kind){
    const prev=game.dungeon;game.dungeon=d;
@@ -14205,6 +14279,130 @@ const STORY_QUESTS={
  unfiled:{name:"The Unfiled List",kind:"Character",steps:{read:"Read the first archive fragment, then return to Mira.",report:"Tell Mira what the archive says about the names."},outcomes:{preserved:"Preserved the missing names. Mira trusts you to carry a copy.",redacted:"Kept the living out of the ledger. Mira keeps your confidence.",refused:"You released Mira from her request.",left:"You descended before returning to Mira."}},
  counterfoil:{name:"The Other Side of the Page",kind:"Hidden",steps:{ask:"Ask Eldrin who signed the original receipt."},outcomes:{witness:"Recovered the counterfoil bearing your own signature.",left:"You left the receipt with Eldrin."}}
 };
+// Each record becomes available on its scheduled floor and remains recoverable.
+// A guardian opens the Lift independently of the decision about the records.
+const CHAPTER_CASES={
+ borrowed:{chapter:3,records:[
+  ["Quarantine roll","record_dispatch","Six beds, seven breakfasts. A note from the night nurse explains the extra bowl. ‘The woman in Bed Four wakes hungry for her brother. He died last winter. She says he still takes his tea cold.’"],
+  ["The voice spool","record_testimony","A boy asks for the window to be opened. The spool catches the scrape of the latch, then a second voice repeats the request, down to the same small cough. The window has been open for years."],
+  ["Bedside testimony","patientReply","‘I want my brother’s voice for the length of one song,’ the patient wrote. ‘When I pull the cord, let the room go quiet.’ The cord runs into the roots beneath the Matriarch."]],
+  choices:[
+   ["release","Release the borrowed voices","The ward bells fall silent. Families take home the empty spools.",{free:12,veil:-5}],
+   ["copy","Keep one copy the patient can withdraw","A bedside witness keeps the spool. One pull of the cord will erase it.",{veil:12,ashen:-5}]]},
+ iron:{chapter:4,records:[
+  ["Ember Forge shift roll","record_dispatch","A smith signed in at dawn. The same name appears on the night shift forty years later. A child practicing her letters has traced it in soot."],
+  ["The blank chain link","record_stone","A brass link bears a thumbprint where a name should be. A catch under the rim lets the wearer open it from the inside."],
+  ["The chainwright’s account","casting","‘I made the catch for my daughter. The furnace took my promise to stand watch and counted her first breath as a second signature.’ The chainwright left a key in the casting sand."]],
+  choices:[
+   ["renew","Renew the oath with willing witnesses","The new watch keeps the key. Each smith signs for one shift at a time.",{wardens:12,free:5}],
+   ["break","Break the inherited binding","The chain falls loose. For the first time the children can leave the forge.",{free:12,wardens:-5}]]},
+ winter:{chapter:5,records:[
+  ["Isolde’s sealed testimony","record_testimony","Isolde names the officials who sold the vacant beds. Beside each name she left a space for the person who lived to contradict her."],
+  ["The frost ledger","record_dispatch","A lamp behind the ice reveals two columns. The left lists the accused. The right gives the safe houses of the people who testified."],
+  ["Isolde’s final letter","record_river","‘I froze the book when the first house burned. If anyone ever thaws it, remember that the living may still be hiding at those addresses.’ Her seal fits either half of the ledger."]],
+  choices:[
+   ["publish","Publish the testimony without the addresses","The charges are read at the landing. The safe houses stay off the public roll.",{free:12,ashen:5}],
+   ["seal","Seal the testimony for survivors to reclaim","Each household receives a key to its own page. The archive keeps no spare.",{veil:12,free:-4}]]},
+ witness:{chapter:6,records:[
+  ["The threshold register","record_stone","The first watch entered the Door in pairs. Every second name has been rubbed away. One line still reads ‘relieved at sunrise.’"],
+  ["The original counterfoil","record_river","The torn stub fits the register. On its back is a receipt for one night of service. A later clerk has pressed the word FOREVER through the paper."],
+  ["The first witness statement","record_testimony","‘I came back in the morning. They told my family the Door had kept me.’ The witness signed twice, once on each side of the threshold. You can amend the terms of service before deciding the fate of the Door."]],
+  choices:[
+   ["return","Restore the right of return","The register now records a way home for anyone who chooses to stand watch.",{hollow:12,wardens:6}],
+   ["sever","Sever the final binding","The last compulsory watch ends. No witness can be held to the threshold again.",{free:12,hollow:-6}]]}
+};
+const CHAPTER_CLUES={};
+for(const [id,arc] of Object.entries(CHAPTER_CASES)){
+ const ch=STORY_CHAPTERS[arc.chapter-1],steps={boss:"Defeat "+BOSS_REGISTRY[ch.boss].name+" on floor "+BOSS_REGISTRY[ch.boss].floor+"."};
+ arc.records.forEach(([name,art,text],i)=>{
+  const key=id+i;
+  const target=name.startsWith("The ")?name.replace(/^The /,"the "):name.startsWith("Isolde")?name:"the "+(id==="iron"?name:name.toLowerCase());
+  CHAPTER_CLUES[key]={id,i,name,target,art,text,floor:ch.floor+i};
+  steps[key]="Find "+target+" on floor "+(ch.floor+i)+"."
+ });
+ STORY_QUESTS[id]={name:ch.name,kind:"Main",steps,outcomes:Object.fromEntries(arc.choices.map(([key,,result])=>[key,result]))}
+}
+function questDetail(id,q){
+ const def=STORY_QUESTS[id];
+ if(q.status!=="active"){
+  if(id==="line"&&q.outcome==="silent"&&q.reason)return q.reason==="shelter"?"Pell withheld her signature because fire reached the shelter.":"Pell withheld her signature after two breaches.";
+  return def.outcomes[q.outcome]
+ }
+ const clue=CHAPTER_CLUES[q.step];
+ if(clue)return game.floor<clue.floor?def.steps[q.step]:"Find "+clue.target+" on this floor.";
+ if(q.choice)return def.outcomes[q.choice]+" "+def.steps[q.step];
+ return def.steps[q.step]
+}
+function caseFinish(id){
+ const arc=CHAPTER_CASES[id],q=game.story.quests[id];
+ if(!q?.choice||q.status!=="active"||!game.story.completed.includes(arc.chapter))return;
+ storyQuest(id,"completed",q.choice)
+}
+function placeCaseClues(d,n){
+ const place=narrativePlacement(d);
+ for(const id of Object.keys(CHAPTER_CASES)){
+  const key=game.story.quests[id]?.step,clue=CHAPTER_CLUES[key];
+  if(!clue||n<clue.floor||d.items.some(it=>it.storyId===key))continue;
+  const cell=place.cellAtDepth(.32+.13*clue.i);
+  if(cell){d.items.push({...cell,kind:"storyClue",storyId:key});place.occupied.push(cell)}
+ }
+}
+function caseArrival(d,n){
+ if(n<6)return;
+ for(const [id,arc] of Object.entries(CHAPTER_CASES)){
+  if(arc.chapter>game.story.chapter)continue;
+  if(!game.story.quests[id]){
+   if(arc.chapter===game.story.chapter)storyQuest(id,"active",id+0);
+   else game.story.quests[id]={status:"active",step:id+0};
+  }
+  caseFinish(id)
+ }
+ placeCaseClues(d,n)
+}
+function caseRead(item){
+ const d=game.dungeon,clue=CHAPTER_CLUES[item.storyId],{id,i,name,text}=clue,arc=CHAPTER_CASES[id];
+ const valid=()=>d.items.includes(item)&&game.story.quests[id]?.step===item.storyId;
+ if(!valid())return;
+ const remove=()=>d.items.splice(d.items.indexOf(item),1);
+ const page=artStoryItem(item,"<p>"+text+"</p>");
+ if(i<2){
+  remove();storyQuest(id,"active",id+(i+1));placeCaseClues(d,game.floor);storyCommit();
+  return storyModal(name,page+'<p class="story-label">'+questDetail(id,game.story.quests[id])+'</p>',[{label:"Continue",next:closeModal}])
+ }
+ const options=arc.choices.map(([key,label,result,rep])=>({label,important:true,when:valid,next:()=>{
+  remove();
+  factionEvent("chapter."+id,rep);
+  storyQuest(id,"active","boss");game.story.quests[id].choice=key;
+  caseFinish(id);storyCommit();
+  const q=game.story.quests[id];
+  storyModal(STORY_QUESTS[id].name,"<p>"+result+"</p><p>"+standingChanges(rep)+"</p><p>"+(q.status==="active"?STORY_QUESTS[id].steps.boss:"The guardian has fallen. Your account is complete.")+"</p>",[{label:"Continue",next:closeModal}])
+ }}));
+ storyModal(name,page,[...options,{label:"Decide later",next:closeModal}])
+}
+function witnessHint(){
+ const missing=[];
+ if(!storyHas("riverCopy"))missing.push("the ferry guild’s hidden receipt on floor 4");
+ if(!storyRemembers("mira","dispatchKept"))missing.push("the dispatch returned to Mira");
+ if(!storyRemembers("eldrin","marginTestified"))missing.push("Eldrin’s signed correction");
+ return missing.length?"Two witnesses still need "+missing.join(" · ")+".":"Mira and Eldrin can hold the roll together."
+}
+function campaignJournal(){
+ const s=game.story,f=s.factions;
+ const chapters=STORY_CHAPTERS.map((ch,i)=>{
+  const n=i+1,done=s.completed.includes(n),arc=Object.keys(CHAPTER_CASES).find(id=>CHAPTER_CASES[id].chapter===n);
+  const status=done?"Completed":n===s.chapter?"Current chapter":n>s.chapter?"Ahead":"Passed";
+  return (n===s.chapter?'<li aria-current="step">':'<li>')+n+' · '+ch.name+' <small>'+status+(done&&s.quests[arc]?.status==="active"?" · records unfinished":"")+'</small></li>'
+ }).join("");
+ const commissions=FACTION_IDS.filter(id=>f.affairs[id].known).map(id=>'<article><h3>'+artTag("crest_"+id,"art-mini")+FACTIONS[id].quest+'</h3><small>'+FACTIONS[id].name+' · '+f.affairs[id].status+'</small><p>'+factionStage(id)+'</p>'+qEvidence(id)+oathInfo(id)+'</article>').join("");
+ return '<details open><summary>Campaign chapters</summary><ul>'+chapters+'</ul></details>'+politicalNotes()+(commissions?'<details open><summary>Faction commissions</summary>'+commissions+'</details>':"")
+}
+function questNotes(id,q){
+ if(id==="whispers"&&q.status==="active")return "<small>"+witnessHint()+"</small>";
+ if(id==="dose"&&q.status==="active"&&q.step==="case")return "<small>The recorded yes was for a portrait. Follow Senn’s current instructions.</small>";
+ const arc=CHAPTER_CASES[id];if(!arc)return "";
+ const count=q.step==="boss"||q.status==="completed"?3:CHAPTER_CLUES[q.step]?.i||0;
+ return "<small>Evidence · "+count+"/3</small>"+arc.records.slice(0,count).map(([name,,text])=>"<details><summary>"+name+"</summary><p>"+text+"</p></details>").join("")
+}
 const STORY_RECORDS={
  dosePromise:{npc:"morgwen",kind:"promise",stats:{trust:5},text:"You promised to check the patient’s own instructions before a dose."},
  doseAudit:{npc:"morgwen",kind:"promise",stats:{respect:5},text:"You promised to return the last sealed batch for examination."},
@@ -14332,6 +14530,14 @@ function restoreStory(saved,floor,context){
   if(old?.status==="active"&&Object.hasOwn(quest.steps,old.step))s.quests[id]={status:"active",step:old.step};
   else if(["completed","failed","abandoned"].includes(old?.status)&&Object.hasOwn(quest.outcomes,old.outcome))s.quests[id]={status:old.status,outcome:old.outcome};
  }
+ for(const [id,arc] of Object.entries(CHAPTER_CASES)){
+  const q=s.quests[id],choice=raw.quests?.[id]?.choice;
+  if(q?.step==="boss"){
+   if(arc.choices.some(row=>row[0]===choice))q.choice=choice;
+   else q.step=id+2
+  }
+ }
+ if(s.quests.line?.outcome==="silent"&&["shelter","breaches"].includes(raw.quests.line.reason))s.quests.line.reason=raw.quests.line.reason;
  if(!s.quests.descent)s.quests.descent=s.completed.includes(1)?{status:"completed",outcome:"legacy"}:{status:"active",step:"seek"};
  if(context.questDone&&!s.quests.firstSigil)s.quests.firstSigil={status:"completed",outcome:"legacy"};
  if(floor===1&&context.player.liftSigils>0){
@@ -14376,12 +14582,13 @@ function storyQuest(id,status,progress){
  if(status==="active"){
   if(old?.step===progress)return false;
   s.quests[id]={status,step:progress};
-  if(!old&&(id!=="counterfoil"))addLog("Journal updated · "+STORY_QUESTS[id].name);
+  if(id!=="counterfoil"&&!(progress==="boss"&&s.completed.includes(CHAPTER_CASES[id]?.chapter)))
+   questNotice(old?"Quest updated":"New quest",STORY_QUESTS[id].name,questDetail(id,s.quests[id]));
  }else{
   s.quests[id]={status,outcome:progress};
   if(game.player.trackedQuest===id)game.player.trackedQuest=null;
-  if(status==="completed")milestone("Quest complete",STORY_QUESTS[id].name);
-  addLog(STORY_QUESTS[id].name+" · "+STORY_QUESTS[id].outcomes[progress]);
+  const label=progress==="deferred"?"Decision deferred":status==="completed"?"Quest complete":status==="failed"?"Quest failed":"Quest abandoned";
+  questNotice(label,STORY_QUESTS[id].name,questDetail(id,s.quests[id]));
  }
  return true;
 }
@@ -14542,10 +14749,15 @@ function storyShowEnding(){
 function storyJournal(){
  if(!game?.story||titleOpen||gameOver||modalOpen||bossInteractionLocked("The Story journal is locked during a boss fight."))return;
  const s=game.story,chapter=STORY_CHAPTERS[s.chapter-1];
- const quests=Object.entries(s.quests).map(([id,q])=>{
-  const def=STORY_QUESTS[id],description=q.status==="active"?def.steps[q.step]:def.outcomes[q.outcome];
-  return `<article><h3>${artTag(def.icon||"badge_"+artQuestKind(def.kind),"art-mini")}${def.name}</h3><small>${def.kind} · ${q.status}</small><p>${description}</p>${q.status==="active"?`<button data-track="${id}"></button>`:""}</article>`;
+ const entries=Object.entries(s.quests);
+ const current=([id])=>CHAPTER_CASES[id]?.chapter===s.chapter?0:STORY_QUESTS[id].kind==="Main"?1:2;
+ const cards=rows=>rows.map(([id,q])=>{
+  const def=STORY_QUESTS[id],description=questDetail(id,q);
+  return `<article><h3>${artTag(def.icon||"badge_"+artQuestKind(def.kind),"art-mini")}${def.name}</h3><small>${def.kind} · ${q.outcome==="deferred"?"Decision deferred":q.status}</small><p>${description}</p>${questNotes(id,q)}${q.status==="active"?`<button data-track="${id}"></button>`:""}</article>`;
  }).join("");
+ const quests=cards(entries.filter(([,q])=>q.status==="active").sort((a,b)=>current(a)-current(b)));
+ const past=entries.filter(([,q])=>q.status!=="active");
+ const archive=past.length?'<details><summary>Past quests ('+past.length+')</summary>'+cards(past)+'</details>':"";
  const people=Object.entries(STORY_PEOPLE).filter(([id])=>s.people[id].met).map(([id,person])=>{
   const r=s.people[id];
   const last=r.memories.slice(-5).reverse().map(event=>`<li><small>F${event.floor} · ${event.kind.replaceAll("-"," ")}</small> ${STORY_RECORDS[event.id].text}</li>`).join("");
@@ -14553,8 +14765,8 @@ function storyJournal(){
  }).join("");
  const evidence=["fragment","counterfoil","privateTestimony","witnessStone","dispatch","testimony","riverCopy"].filter(storyHas).map(id=>`<li>${STORY_RECORDS[id].text}</li>`).join("");
  const consequences=Object.entries(s.consequences).filter(([id,status])=>status==="pending"&&id!=="crewCache").map(([id])=>`<li>${STORY_CONSEQUENCES[id].revealed}</li>`).join("");
- const ending=storyEnding(),finished=s.completed.slice().sort((a,b)=>a-b).map(id=>STORY_CHAPTERS[id-1].name);
- storyModal("Story journal",`<div class="story-journal"><p class="story-label">Chapter ${s.chapter} · ${chapter.name}</p><p>${chapter.goal}</p>${finished.length?'<p><small>Completed · '+finished.join(' · ')+'</small></p>':""}${quests}
+ const ending=storyEnding();
+ storyModal("Story journal",`<div class="story-journal"><p class="story-label">Chapter ${s.chapter} · ${chapter.name}</p><p>${chapter.goal}</p>${quests}${campaignJournal()}${archive}
  ${people?"<h3>People</h3>"+people:""}${evidence?"<h3>Discoveries</h3><ul>"+evidence+"</ul>":""}${consequences?"<h3>Word sent ahead</h3><ul>"+consequences+"</ul>":""}${ending?"<h3>"+artTag("badge_"+ending,"art-mini")+STORY_ENDINGS[ending].name+"</h3><p>"+STORY_ENDINGS[ending].text+"</p>":""}</div>`,[{label:"Floor introductions",next:showFloorArchive},...(game.floor>=6?[{label:"Open the Endgame record",next:depthsPostGame}]:[]),STORY_LEAVE]);
  bindQuestPins();
 }
@@ -14562,7 +14774,7 @@ function storyObjective(){
  const s=game.story;
  if(whispersActive()){
   const objective=whispersObjective();
-  const lift=game.player.liftSigils>0?"Lift Sigil ready.":"Find the Lift Sigil to descend.";
+  const lift=game.player.liftSigils>0?"Lift Sigil ready.":game.dungeon.bossCourt?"Defeat the guardian for the Lift Sigil.":"Find the Lift Sigil to descend.";
   return objective?`<b>Chapter 2 · The Whispers Beneath</b><br>${objective} <small>${lift}</small>`:"";
  }
  if(game.floor!==1||s.completed.includes(1))return "";
@@ -14575,7 +14787,10 @@ function storyFloorArrival(n){
  const d=game.dungeon,s=game.story;
  // Apply collected items after generation so the seed and random draws stay the same.
  d.items=d.items.filter(item=>!(item.kind==="scroll"&&game.lore.includes(item.lore))&&!(item.kind==="liftSigil"&&n===1&&storyHas("sigil")));
+ const previous=s.chapter;
  s.chapter=storyChapter(n);
+ if(s.chapter>previous&&n<=25)questNotice("New story chapter",STORY_CHAPTERS[s.chapter-1].name,"Chapter "+s.chapter+" · Floor "+n,"chapter");
+ if(n===1&&!restoring)questNotice("New quest",STORY_QUESTS.descent.name,STORY_QUESTS.descent.steps.seek);
  storySyncConsequences(s,n);whispersLayout(d,n);whispersAdvance(n);factionWorld(d,n);depthsWorld(d,n);
  preloadFloorArt(d,n);
  if(n===1&&!storyHas("opening")&&!restoring)storyRecord("opening",false);
@@ -14605,7 +14820,8 @@ function storyBossCleared(id){
  if(index>0&&!game.story.completed.includes(index+1)){
   game.story.completed.push(index+1);
   if(id==="bone-regent")whispersAdvance(game.floor);
-  addLog(`Chapter ${index+1} complete · ${STORY_CHAPTERS[index].name}`);
+  questNotice("Chapter complete",STORY_CHAPTERS[index].name,"Lift Sigil acquired.","chapter");
+  for(const [key,arc] of Object.entries(CHAPTER_CASES))if(arc.chapter===index+1)caseFinish(key);
   if(DEPTHS_LEAD[index+1])addLog(DEPTHS_LEAD[index+1].after);
  }
 }
@@ -14615,6 +14831,7 @@ function storyBeforeDescent(){
  const s=game.story;
  if(game.floor!==1||s.completed.includes(1))return;
  storyQuest("descent","completed","lift");s.completed.push(1);
+ questNotice("Chapter complete",STORY_CHAPTERS[0].name,"The Lift descends.","chapter");
  for(const id of ["firstSigil","unfiled","counterfoil"])if(s.quests[id]?.status==="active")storyQuest(id,"failed","left");
 }
 
@@ -14696,7 +14913,7 @@ function doseRead(item){
   factionReward(full?{forgeShards:1}:{potion:"resist"});
  },next:()=>storyModal("The Unwritten Dose",artStoryItem(item,"<p>"+doseAccount()+"</p>")+'<p class="story-label">Morgwen left you '+(full?'a Forge Shard for your full pack':'a Resistance Potion')+'. Speak to her on floor 12.</p>',[{label:"Continue",next:closeModal}])});
  storyModal(def.name,artStoryItem(item,"<p>The colony falls silent. A slate slides down the hospice tube. ‘I want to sing at the naming. Try one verse if you can sit with me. Stop at two strokes. If you need the bottle for the hearing, I’ll write instead. — Senn’</p>")+
-  "<p>Morgwen is at Senn’s bedside. Send the batch up for a trial and the only sample will be spent. The voice may carry someone else’s memories. The old recording is already asking for more.</p>",[
+  "<p>Morgwen is at Senn’s bedside. Send the batch up for a trial and the only sample will be spent. The voice may carry someone else’s memories. Senn’s recorded yes was permission for a portrait. Only the slate gives permission for treatment today.</p>",[
    decide("Follow the slate · try one verse and stop","doseUsed","doseWritten"),
    decide("Keep the sample sealed for the hearing","doseSaved","doseWritten"),
    decide("Trust the recorded yes · continue past the stop mark","doseUsed","doseVoice"),STORY_LEAVE]);
@@ -14844,6 +15061,7 @@ function lineFinish(d,m,failed){
  if(!m.open&&storyHas("linePromise"))storyRecord("lineKept");
  const outcome=failed?"lost":heard?"heard":"silent";
  if(storyQuest("line",failed?"failed":"completed",outcome)){
+  if(outcome==="silent")game.story.quests.line.reason=storyHas("lineRisk")?"shelter":"breaches";
   storyRecord(failed?"lineLost":heard?"lineHeard":"lineSilent");
   if(!failed){factionReward({forgeShards:2});addLog("Rikket’s salvage · +2 Forge Shards")}
  }
@@ -15154,7 +15372,7 @@ function whispersVerdict(){
   choices.push(choice("Put the disputed roll in two witnesses’ care","rollWitnessed","witnessed"));
  }
  choices.push({label:"Leave the decision for later",next:closeModal});
- storyModal("The King’s final order",'<div class="story-scene"><p>Beneath the Regent’s crown is an order in Aldric’s own hand. He did not give the Door his life. He gave it the right to speak in his place.</p><p>The ferry order was issued <strong>after his burial</strong>. His people obeyed a voice they had been taught never to question. Someone must decide whether to publish the names on the same roll that doomed them.</p></div>',choices);
+ storyModal("The King’s final order",'<div class="story-scene"><p>Beneath the Regent’s crown is an order in Aldric’s own hand. He did not give the Door his life. He gave it the right to speak in his place.</p><p>The ferry order was issued <strong>after his burial</strong>. His people obeyed a voice they had been taught never to question. Someone must decide whether to publish the names on the same roll that doomed them.</p><p>'+witnessHint()+'</p></div>',choices);
  cinematicAttach("verdict");
 }
 function whispersAfterRegent(e,rewards){
@@ -15288,6 +15506,10 @@ function restoreFactions(saved,history){
    verdict:old?.verdict===0||old?.verdict===1?old.verdict:null
   };
  }
+ for(const q of Object.values(f.affairs)){
+  if(q.status==="missed")q.status=q.evidence.length?"active":"unmet";
+  if(q.status==="active"||q.status==="resolved")q.known=true
+ }
  for(const [id,tie] of Object.entries(FACTION_TIES)){
   const value=raw.ties?.[id];
   f.ties[id]=!tie.fixed&&Number.isFinite(value)?factionTotal(value):tie.base;
@@ -15295,11 +15517,16 @@ function restoreFactions(saved,history){
  if(Array.isArray(raw.knownLinks))f.knownLinks=Object.keys(FACTION_TIES).filter(id=>raw.knownLinks.includes(id));
  if(Array.isArray(raw.secrets)&&raw.secrets.includes("witnessPact"))f.secrets.push("witnessPact");
  for(const [id,floor] of Object.entries(raw.events||{})){
-  if(/^(story\.[A-Za-z]+|depths\.(?:rescue|public|sealed)|[a-z]+\.(?:accept|proof[01]|verdict|pledge|truce|covert|trial|clerk)|release\.[a-z]+|ward\.(?:found|spent)|recess\.(?:official|independent))$/.test(id)&&Number.isInteger(floor)&&floor>=1)f.events[id]=floor;
+  if(/^(story\.[A-Za-z]+|chapter\.(?:borrowed|iron|winter|witness)|depths\.(?:rescue|public|sealed)|[a-z]+\.(?:accept|proof[01]|verdict|pledge|defect|truce|covert|trial|clerk)|release\.[a-z]+|ward\.(?:found|spent)|recess\.(?:official|independent))$/.test(id)&&Number.isInteger(floor)&&floor>=1)f.events[id]=floor;
  }
  if(FACTION_IDS.includes(raw.allegiance))f.allegiance=raw.allegiance;
  if(FACTION_IDS.includes(raw.covert)&&raw.covert!==f.allegiance)f.covert=raw.covert;
  if(FACTION_IDS.includes(raw.truce?.id)&&Number.isInteger(raw.truce.until))f.truce={id:raw.truce.id,until:raw.truce.until};
+ const d=raw.defection;
+ if(d&&FACTION_IDS.includes(d.from)&&FACTION_IDS.includes(d.to)&&d.from!==d.to&&Number.isInteger(d.floor)&&d.floor>0&&f.affairs[d.to].status==="resolved"&&!f.events[d.to+".pledge"]){
+  f.defection={from:d.from,to:d.to,floor:d.floor};
+  f.allegiance=f.covert=f.truce=null
+ }
  for(const event of history){
   const change=FACTION_STORY_IMPACT[event.id],id="story."+event.id;
   if(change&&!Object.hasOwn(f.events,id)){f.events[id]=event.floor;factionApply(f,change)}
@@ -15352,37 +15579,75 @@ function factionStage(id){
  const def=FACTIONS[id],q=game.story.factions.affairs[id];
  if(q.status==="resolved")return def.choices[q.verdict]?.result||"The delegation’s business is settled.";
  if(q.status==="rejected")return "You declined the delegation’s demands.";
- if(q.status==="missed")return "The delegation moved on without an agreement.";
+
  if(q.status==="unmet")return "Speak to the delegation to hear its terms.";
  const next=[0,1].find(i=>!q.evidence.includes(i));
  if(next==null)return "Return to the delegation and decide who takes custody of the evidence.";
- return `Floor ${def.floors[next+1]} · ${def.evidence[next].trial?"Defeat the marked quarantine guard":"Examine "+def.evidence[next].name.toLowerCase()}.`;
+ return `Floor ${Math.max(game.floor,def.floors[next+1])} · ${def.evidence[next].trial&&!game.story.factions.events[id+".trial"]?"Defeat the marked quarantine guard":"Examine the "+def.evidence[next].name.toLowerCase()}.`;
 }
 function factionChoice(label,action,next,important=true){
  return {label,important,next:()=>{
   if(action()===false)return;
-  if(game.floor>=24&&game.floor<=25)factionWorld(game.dungeon,game.floor);
+  if(game.floor>=6&&game.floor<=25)factionWorld(game.dungeon,game.floor);
   storyCommit();
   if(next)next();
  }};
 }
+function standingChanges(changes,edge){
+ const signed=v=>v>0?"+"+v:String(v);
+ const rows=Object.entries(changes).map(([id,v])=>FACTIONS[id].name+" "+signed(v));
+ if(edge&&!FACTION_TIES[edge[0]].fixed)rows.push(edge[0].split("/").map(id=>FACTIONS[id].name).join(" ↔ ")+" "+signed(edge[1]));
+ return rows.join(" · ")
+}
+function politicalNotes(){
+ const f=game.story.factions,d=f.defection;
+ return (d?"<p>Defection · Left "+FACTIONS[d.from].name+" on floor "+d.floor+". "+(game.floor>d.floor?"Complete the oath":"Descend one floor, then complete the oath")+" with "+FACTIONS[d.to].name+" under Terms in the faction journal.</p>":"")+
+ (f.secrets.includes("witnessPact")?"<p><strong>The Witness Pact</strong> · The Hollow Covenant and Veilborn secretly shared records of living witnesses.</p>":"")
+}
+function oathInfo(id){
+ const f=game.story.factions,q=f.affairs[id],r=f.reputation[id];
+ if(q.status==="rejected")return "<small>Commission declined. No oath is available.</small>";
+ if(f.allegiance===id)return "<small>Your public patron.</small>";
+ const covered=f.covert===id||f.truce?.id===id&&game.floor<=f.truce.until||id==="free"&&game.story.people.mira.trust>=55;
+ const help=covered?"":r< -20?"Hostile. Raise standing to −20 through story choices to request safe-conduct. ":
+  f.allegiance&&factionRival(id,f.allegiance)?"Rival oath. Request safe-conduct with a Brass Key or open a private channel. ":"";
+ const rule=f.defection?"Complete the pending defection first.":f.events[id+".pledge"]?"This oath has already been sworn.":f.allegiance?"Defection requires a resolved commission, 45 reputation, 120 gold and one Brass Key. Lose 25 standing with your patron and 10 with the new faction. Private contact and safe-conduct end. Swear the oath on a later floor.":"Allegiance requires a resolved commission and 35 reputation.";
+ return "<p><small>"+help+rule+" Standing "+r+".</small></p>"
+}
+function canSwear(id){
+ const f=game.story.factions;
+ if(f.affairs[id].status!=="resolved"||f.allegiance===id||f.events[id+".pledge"])return false;
+ if(f.defection)return f.defection.to===id&&game.floor>f.defection.floor;
+ return f.reputation[id]>=(f.allegiance?45:35)
+}
 function factionPledge(id){
- const f=game.story.factions,old=f.allegiance;
- if(old===id||f.reputation[id]<21)return false;
- const changes={[id]:12};
+ if(!canSwear(id))return false;
+ const f=game.story.factions,p=game.player,old=f.allegiance;
+ if(old){
+  if(p.gold<120||p.brassKeys<1)return false;
+  const cost={[old]:-25,[id]:-10};
+  if(!factionEvent(id+".defect",cost))return false;
+  p.gold-=120;p.brassKeys--;
+  f.defection={from:old,to:id,floor:game.floor};
+  f.allegiance=f.covert=f.truce=null;
+  questNotice("Defection",FACTIONS[id].name,"Descend one floor, then return to Terms.","rep",id);
+  addLog(standingChanges(cost),true);
+  return true
+ }
+ const changes={[id]:12},former=f.defection?.from;
  for(const rival of FACTION_IDS.filter(other=>other!==id&&factionRival(id,other)))changes[rival]=-12;
- if(old)changes[old]=(changes[old]||0)-18;
+ if(former)changes[former]=(changes[former]||0)-18;
  if(!factionEvent(id+".pledge",changes))return false;
- f.allegiance=id;f.truce=null;
+ f.allegiance=id;f.defection=null;f.truce=null;
  if(f.covert===id||f.covert&&!factionRival(f.covert,id))f.covert=null;
- addLog("Public allegiance · "+FACTIONS[id].name);
- if(old)addLog(FACTIONS[old].name+" withdrew its patronage.");
- return true;
+ questNotice("Public allegiance",FACTIONS[id].name,standingChanges(changes),"rep",id);
+ return true
 }
 function factionTerms(id,back){
  const f=game.story.factions,def=FACTIONS[id],choices=[];
- if(f.allegiance!==id&&f.reputation[id]>=21&&!Object.hasOwn(f.events,id+".pledge")){
-  choices.push(factionChoice(f.allegiance?"Leave your patron and swear to "+def.name:"Pledge allegiance to "+def.name,()=>factionPledge(id),back));
+ if(canSwear(id)&&(!f.allegiance||game.player.gold>=120&&game.player.brassKeys>=1)){
+  const label=f.allegiance?"Leave your patron · 120 gold and one Brass Key":f.defection?"Complete your oath to "+def.name:"Pledge allegiance to "+def.name;
+  choices.push(factionChoice(label,()=>factionPledge(id),back))
  }
  if(f.allegiance===id)choices.push(factionChoice("Renounce your public oath and travel independently",()=>{
   if(!factionEvent("release."+id,{[id]:-12}))return false;
@@ -15403,12 +15668,12 @@ function factionTerms(id,back){
  }
  choices.push({label:"Back",next:back});
  const standing=factionRank(f.reputation[id]);
- storyModal(def.name,`<p>${standing} standing. A public oath changes how your former patron and its rivals treat you. Short passage agreements last this floor and the next.</p>`,choices);
+ storyModal(def.name,`<p>${standing} standing. A public oath changes how your former patron and its rivals treat you. Short passage agreements last this floor and the next.</p>${oathInfo(id)}${politicalNotes()}`,choices);
 }
 function factionTalk(id,atSite=true){
  const f=game.story.factions,def=FACTIONS[id],q=f.affairs[id];
  if(!q.known){factionLearn(id);storyCommit()}
- const activeSite=(atSite||id==="free")&&game.floor>=def.floors[0]&&game.floor<=def.floors[2];
+ const activeSite=(atSite||id==="free")&&game.floor>=def.floors[0]&&game.floor<=25;
  const standing=factionRank(f.reputation[id]),hostile=f.reputation[id]<=-21,back=()=>factionTalk(id,atSite),choices=[];
  const rivalOath=f.allegiance&&f.allegiance!==id&&factionRival(id,f.allegiance);
  const personal=id==="free"&&game.story.people.mira.trust>=55;
@@ -15425,7 +15690,7 @@ function factionTalk(id,atSite=true){
  if(activeSite&&q.status==="unmet"){
   if(!blocked)choices.push(factionChoice(personal&&(hostile||rivalOath)?"Accept Mira’s private commission":"Accept · "+def.quest,()=>{
    if(!factionEvent(id+".accept",{[id]:8}))return false;
-   q.status="active";addLog("Faction quest accepted · "+def.quest);
+   q.status="active";questNotice("New reputation quest",def.quest,factionStage(id),"rep",id);
   },back));
   choices.push(factionChoice("Decline this commission",()=>{q.status="rejected";addLog("Commission declined · "+def.quest)},back));
  }
@@ -15442,7 +15707,8 @@ function factionVerdict(id,back){
    if(!factionEvent(id+".verdict",choice.rep,choice.edge))return false;
    q.status="resolved";q.verdict=index;
    factionReward(choice.reward);
-   addLog(def.quest+" · "+choice.result);
+   questNotice("Reputation quest complete",def.quest,standingChanges(choice.rep,choice.edge),"rep",id);
+   addLog(def.quest+" · "+choice.result,true);
   },()=>{back();cinematicAttach("faction."+id,{compact:true})})),
   {label:"Decide later",next:back}
  ]);
@@ -15452,11 +15718,11 @@ function factionEvidence(id,index){
  if(q.status!=="active"||q.evidence.includes(index))return false;
  if(!factionEvent(id+".proof"+index,{[id]:index===0?9:12}))return false;
  q.evidence.push(index);
- addLog(def.quest+" · "+def.evidence[index].name);
+ questNotice("Reputation quest updated",def.quest,def.evidence[index].name+" recovered. "+factionStage(id),"rep",id);
  if(id==="hollow"&&index===1){
   const f=game.story.factions;
   factionLearn("veil");
-  if(!f.secrets.includes("witnessPact"))f.secrets.push("witnessPact");
+  if(!f.secrets.includes("witnessPact")){f.secrets.push("witnessPact");questNotice("Discovery","The Witness Pact","Hollow and Veilborn keepers shared the register.","rep")}
   if(!f.knownLinks.includes("hollow/veil"))f.knownLinks.push("hollow/veil");
  }
  return true;
@@ -15525,28 +15791,24 @@ function factionCombatCredit(enemy){
 function factionWorld(d,floor){
  const f=game.story.factions;
  if(f.truce&&floor>f.truce.until){f.truce=null;addLog("Your safe-conduct has expired.")}
- for(const id of FACTION_IDS){
-  const q=f.affairs[id];
-  if(q.status==="active"&&floor>FACTIONS[id].floors[2]){q.status="missed";addLog(FACTIONS[id].quest+" · The delegation moved on.")}
- }
- const sites=FACTION_IDS.filter(id=>{
-  const days=FACTIONS[id].floors;
-  return floor>=days[0]&&floor<=days[2];
- });
+ const sites=FACTION_IDS.filter(id=>floor>=FACTIONS[id].floors[0]&&floor<=25&&f.affairs[id].status!=="rejected");
  if(!sites.length&&floor!==24&&floor!==25)return;
  const {occupied,cellAtDepth,canPlace}=narrativePlacement(d);
  function place(list,depth,properties,cell=cellAtDepth(depth)){
+  cell??=cellAtDepth(.25)||cellAtDepth(.8);
   if(!cell)return;
   const site={...cell,...properties};
   list.push(site);occupied.push(site);
  }
  for(const id of sites){
   const q=f.affairs[id],def=FACTIONS[id];
-  place(d.npcs,.07+sites.indexOf(id)*.13,{kind:"factionEnvoy",id:"envoy_"+id,role:"factionEnvoy",faction:id});
+  if(!d.npcs.some(n=>n.faction===id))place(d.npcs,.07+sites.indexOf(id)*.13,{kind:"factionEnvoy",id:"envoy_"+id,role:"factionEnvoy",faction:id});
   for(const index of [0,1]){
-   if(def.floors[index+1]!==floor||q.evidence.includes(index)||q.status==="rejected")continue;
+   if(def.floors[index+1]>floor||q.evidence.includes(index)||q.status==="resolved"||d.items.some(it=>it.kind==="factionEvidence"&&it.faction===id&&it.index===index))continue;
+   if(floor>def.floors[index+1]&&q.status!=="active")continue;
    if(def.evidence[index].trial&&!Object.hasOwn(f.events,id+".trial")){
-    const guard=d.enemies.find(e=>!e.boss&&!e.mini&&!e.noSpecialDrops);
+    if(d.enemies.some(e=>e.factionTrial===id))continue;
+    const guard=d.enemies.find(e=>!e.boss&&!e.mini&&!e.noSpecialDrops&&!e.factionTrial);
     if(guard){guard.factionTrial=id;continue}
    }
    place(d.items,index===0?.60:.77,{kind:"factionEvidence",faction:id,index});
@@ -15564,8 +15826,9 @@ function factionWorld(d,floor){
  if(sponsor&&!Object.hasOwn(f.events,"ward.found")&&!d.items.some(item=>item.key==="ward"))place(d.items,.11,{kind:"factionSupply",faction:sponsor,key:"ward"});
 }
 function qEvidence(id){
- const evidence=game.story.factions.affairs[id].evidence;
- return evidence.length?`<p><small>Recovered · ${evidence.map(index=>FACTIONS[id].evidence[index].name).join(" · ")}</small></p>`:"";
+ const {evidence,verdict}=game.story.factions.affairs[id],choice=FACTIONS[id].choices[verdict];
+ const effects=choice?"<p><small>"+standingChanges(choice.rep,choice.edge)+"</small></p>":"";
+ return evidence.length?`<p><small>Recovered · ${evidence.map(index=>FACTIONS[id].evidence[index].name).join(" · ")}</small></p>`+effects:effects;
 }
 function factionJournal(){
  if(!game?.player||titleOpen||gameOver||modalOpen||bossInteractionLocked("The Faction journal is locked during a boss fight."))return;
@@ -15574,7 +15837,7 @@ function factionJournal(){
   const def=FACTIONS[id],rep=f.reputation[id],standing=factionRank(rep);
   return `<article class="faction-card"><h3>${artTag("crest_"+id)}${def.name}</h3>
    <label>${standing} · ${rep>0?"+":""}${rep}<meter min="-100" max="100" low="-20" high="51" optimum="100" value="${rep}" aria-label="${def.name} reputation"></meter></label>
-   <p>${def.description}</p><p><strong>${def.quest}</strong> · ${factionStage(id)}</p>${qEvidence(id)}</article>`;
+   <p>${def.description}</p><p><strong>${def.quest}</strong> · ${factionStage(id)}</p>${qEvidence(id)}${oathInfo(id)}</article>`;
  }).join("");
  const ties=f.knownLinks.map(key=>{
   const pair=key.split("/").map(id=>FACTIONS[id].name).join(" and ");
@@ -15586,7 +15849,7 @@ function factionJournal(){
  const covert=f.covert?`<p>Private contact · ${FACTIONS[f.covert].name}.</p>`:"";
  const choices=known.map(id=>({label:"Terms · "+FACTIONS[id].name,art:"crest_"+id,next:()=>factionTerms(id,factionJournalFromModal)}));
  choices.push(STORY_LEAVE);
- storyModal("Faction journal",`<div class="story-journal"><p class="story-label">Allegiance · ${allegiance}</p>${truce}${covert}
+ storyModal("Faction journal",`<div class="story-journal"><p class="story-label">Allegiance · ${allegiance}</p>${truce}${covert}${politicalNotes()}
  ${cards||"<p>Speak to delegations in the lower halls to learn which powers still operate beneath Vael.</p>"}
  ${ties?"<h3>Known relations</h3><ul>"+ties+"</ul>":""}</div>`,choices);
 }
@@ -16530,8 +16793,14 @@ function depthsGrantRelic(id){
 }
 function depthsObjective(){
  if(game.floor<6)return "";
+ const main=Object.keys(CHAPTER_CASES).find(id=>CHAPTER_CASES[id].chapter===game.story.chapter&&game.story.quests[id]?.status==="active");
+
  const stage=DEPTHS_LEAD[game.story.chapter];
  if(game.campaignComplete&&!storyEnding())return "<b>The Last Door</b> · Speak to Eldrin or open the Endgame record to settle the final page.";
+ if(main&&game.floor<=25){
+  const q=game.story.quests[main],lead=q.step===main+0&&!game.story.completed.includes(game.story.chapter)?stage.goal+" ":"";
+  return "<small>"+lead+questDetail(main,q)+"</small>"
+ }
  if(game.floor>25||!stage||game.story.completed.includes(game.story.chapter))return "";
  return "<small>"+stage.goal+"</small>";
 }
@@ -17060,7 +17329,7 @@ function gearArt(item){
  return SPR[key]||null;
 }
 function worldStoryArt(item){
- if(item.kind==="storyClue")return DOSE_CLUES[item.storyId]?.art||STORY_OBJECT_ART[item.storyId];
+ if(item.kind==="storyClue")return CHAPTER_CLUES[item.storyId]?.art||DOSE_CLUES[item.storyId]?.art||STORY_OBJECT_ART[item.storyId];
  if(item.kind==="factionEvidence")return "faction_evidence";
  if(item.kind==="factionSupply")return item.key==="ward"?"faction_ward":"faction_supply";
  if(item.kind!=="depthsClue")return null;
@@ -17259,7 +17528,7 @@ function floorArrivalSpec(floor,context=null,replay=false){
   objective=DEPTHS_LEAD[chapter]?.goal||milestone.goal;
  }else if(boss&&(!context||replay||!depthsBossCleared(context,boss.id))){
   heading="The sealed Lift";
-  objective=boss.name+" still guards the Lift. Defeat the guardian to open the descent.";
+  objective=boss.name+" holds the Lift Sigil. Defeat the guardian to open the descent.";
  }else if(aftermath){
   heading=aftermath.heading;
   passage=DEPTHS_AFTER[aftermath.world].text;

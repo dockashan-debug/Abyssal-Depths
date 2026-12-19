@@ -8,7 +8,7 @@ The [joint sampler](art/poses.cjs) generates intermediate poses from the existin
 
 Movement advances by distance and settles at a foot plant over 115 ms. Idle breathing uses elapsed simulation time. An attack retains its aim during follow-through. Hit reactions play between actions, with a brief brightness change during committed attacks if flashes are enabled. The scene and dungeon use the same death clock.
 
-The camera stays at normal scale during introductions, combat, phase changes and defeat. The arena walls use a visibility mask made of adjacent runs of discovered tiles. The Warden's animated chains draw alternating groups of links together, including the anchor highlights.
+The camera stays at normal scale during introductions, combat, phase changes and defeat. The terrain cache paints the five arena floors beneath the normal exploration fog. Their inlays feature skulls and memorial tablets, mushroom clusters and vines, furnace grates and riveted metal, frost crystals and fractures, or chain links and violet stone. The decoration leaves collision and hazard paths unchanged. The Warden's animated chains draw alternating groups of links together, including the anchor highlights.
 
 ## The four guardians
 
@@ -29,7 +29,7 @@ The standalone HTML includes the compiled images and JSON. Playing needs no asse
 
 ### Combat integration
 
-The existing AI still selects targets, applies hits and handles rewards. Windup progress selects frames 0–15. The release event starts frames 16–25. The Colossus and Isolde now finish the entrance on the cinematic stage and breathe during the remaining awakening time. Where several attacks can overlap, live attack cues take priority over cosmetic poses. In particular, Aldric can still swing while his skeletons answer. The warning outlines include the contact allowance used in the original damage tests. The fog mask clips the wall paintings around discovered tiles. Only the background distorts in the hot forge. Near the lift on these four floors, framing eases toward the player so that corner rooms stay clear of the controls.
+The existing AI still selects targets, applies hits and handles rewards. Windup progress selects frames 0–15. The release event starts frames 16–25. The Colossus and Isolde now finish the entrance on the cinematic stage and breathe during the remaining awakening time. Where several attacks can overlap, live attack cues take priority over cosmetic poses. In particular, Aldric can still swing while his skeletons answer. The warning outlines include the contact allowance used in the original damage tests. The wall paintings appear only in cinematics. Near the lift on these four floors, framing eases toward the player so that corner rooms stay clear of the controls.
 
 The sound layer uses the game's Web Audio mixer. The Matriarch's voices are synthesized from detuned harmonics. The Colossus has a paired entrance beat. Aldric combines metallic partials with a low impact, and Isolde pairs sustained chimes with a short cracking sound. The cinematic clock controls the entrance and defeat accents.
 
@@ -85,7 +85,7 @@ Directional clips use down, up and right views. Left mirrors the right view. The
 
 `BOSS_SPRITE_SHEETS["void-warden"]` loads through the existing animation cache. `drawEnemy()` selects `drawVoidWarden()` through `BOSS_RENDERERS`. The renderer reads `wardenPose()` and calls `drawAnim()` with smoothing off. The cast, charge, recovery, hit and phase clocks come from the encounter. Only the entrance and release use the scene clock. The last kneeling pose also serves as the resting sprite.
 
-The [Last Door painting](art/bosses/last-watch.webp) is a 600 × 600 WebP. In the arena, a cached mask keeps the masonry and distant chains outside explored cells. The three existing anchor models each have a link to the knight. Quieting one breaks its link and removes part of the seal at his feet. Ground outlines follow the actual cast geometry. The HUD also names the attack and the counter. Reduced motion keeps the warnings, progress and facing, uses still transition poses and suppresses afterimages and refraction.
+The [Last Door painting](art/bosses/last-watch.webp) is a 600 × 600 WebP. The painting appears in the Warden cinematics. The arena uses violet stone and chain inlays. The three existing anchor models each have a link to the knight. Quieting one breaks its link and removes part of the seal at his feet. Ground outlines follow the actual cast geometry. The HUD also names the attack and the counter. Reduced motion keeps the warnings, progress and facing, uses still transition poses and suppresses afterimages and refraction.
 
 `cinematicAttach()` gives the entrance and defeat a shared stage. `drawWardenFilm()` paints the carved leaves, loosening chains and sprite on that stage. Scene Archive uses the same clock and art. The original defeat prose and reward logic stay in the game. The atlas and Door are embedded once each in the HTML, separate from the small UI icons in `ABYSSAL_ART`.
 
