@@ -14,9 +14,20 @@ For visual review, use the following encounters. On each floor, approach the gua
 | 20 | Watch the second volley and wave. Leave the first prison marker, move between the pillars, then check that the ice clears. Watch the crown fall and snow turn to rain. |
 | 25 | Watch the Warden turn, charge past the player and recover. Check the chain highlights, the gaps in the ring, both transformations and the final kneel. |
 
+### Attack effect checks
+
+With the player in range, wait for a contact attack from the Matriarch, Colossus or Sovereign. The contact circle should disappear during cooldown and return as the attack becomes available. Check these cases with reduced motion on and off.
+
+- Dodge behind the Regent during a cleave. The fading arc should stay where he swung, even as he moves.
+- Move across the Matriarch’s volley. Look for the delayed spore lanes above the boss and follow each projectile as it leaves the crown.
+- Cross behind the Colossus late in the fissure windup. The indicated direction should follow the target until release. Look for clear spaces between eruption patches.
+- Dodge the first stomp or permafrost wave. A dashed circle marks the source of the delayed wave. A wave that already hit should lose its danger outline.
+- Watch each queued ice shard appear on its own launch line. The prison pillars should remain visible until they shatter.
+- Move perpendicular to the Warden’s charge. The marked path should shorten from the moving end and disappear on hit. Check for one launch sound per fan.
+
 ### Animation verification
 
-All 152 checks passed in Chromium. The tests compare idle cadence at 30, 60 and 120 simulation steps per second, repeat draws without advancing time, check movement settling and exercise hits during attacks. They also check that impact shake cannot displace the fight camera and that introductions and defeats keep normal scale.
+All 154 checks passed in Chromium. The tests compare idle cadence at 30, 60 and 120 simulation steps per second, repeat draws without advancing time, check movement settling and exercise hits during attacks. They also check that impact shake cannot displace the fight camera and that introductions and defeats keep normal scale.
 
 A scripted pass on seed 2823 captured each boss at 320 × 640, 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080. Each size shows the arrival, a windup, a later attack and defeat. Additional 1366 × 768 captures show hit response, recovery, phase change, impact and the end of the defeat animation. The harness selected attacks, raised player health and advanced each fight in fixed steps. It checked camera scale and position against the unshaken player view at each capture. These are browser viewport checks. Actual display frame rates and physical devices were not measured.
 

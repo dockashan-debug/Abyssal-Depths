@@ -107,6 +107,7 @@ window.combatTest = {
     try{updateFov();draw();drawHUD(true);return out}finally{ctx.drawImage=original}
   },
   BOSS_SPRITE_SHEETS,viewCamera,wardMotion,guardianPose,GUARDIANS,guardianView,guardianTick,BOSS_AI_HANDLERS,ANIM,
+  contactProgress,wardenWarning,guardianWarnings,drawWardenWarnings,
   beginBoneCleave,beginGraveBurst,mmBegin,cinderBegin,sovBegin,depthsPlusDifficulty,getBossProgress,
   guardianRendered(e){
     const original=ctx.drawImage;let seen=false;
@@ -722,6 +723,52 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
       const e=boss(5);c.beginBoneCleave(e,p);release(e,"cleave1",39)
     `)
   }finally{await page("Emulation.setEmulatedMedia",{features:[]})}
+
+  await scenario("boss cues stay anchored through releases, cooldowns and delayed waves",guardianFight+`
+    let e=boss(5);
+    const x=e.x,y=e.y;
+    c.beginBoneCleave(e,p);release(e,"cleave1",39);advance(e,4);
+    const hit=c.guardianView(e).cleave;
+    check(hit.x===x&&hit.y===y&&e.x!==x,"cleave stays at the impact point");
+    c.guardianWarnings(d,0,0);
+    for(const floor of [10,15,20]){
+      e=boss(floor,true);
+      const duration=floor===10?.4:.45;
+      e.contactT=1;e.contactCd=.7;
+      check(!c.contactProgress(e,duration),"cooldown hides contact");
+      e.contactCd=duration/2;
+      check(near(c.contactProgress(e,duration),.5),"countdown reflects cooldown");
+      e.mode="transform";check(!c.contactProgress(e,duration),"no stale contact ring");
+      e.mode="";e.contactT=0;
+      if(floor===10)c.mmBegin(e,p,d,"volley");
+      else if(floor===15)c.cinderBegin(e,p,d,"stomp");
+      else c.sovBegin(e,p,d,"wave");
+      advance(e,floor===10?43:floor===15?49:56);
+      const pending=floor===10?e.pending[0]:e.waves[1];
+      check(pending.delay>0,"second attack queued");
+      const delay=pending.delay;
+      c.guardianWarnings(d,0,0);c.guardianWarnings(d,0,0);
+      check(pending.delay===delay,"drawing does not advance a queued effect");
+      advance(e,38);c.guardianWarnings(d,0,0);
+      check(floor===10?!e.pending.length:pending.delay<=0,"delay expires");
+    }
+    e=boss(25);p.y+=120;
+    c.wardenAttack(e,p,d,1,125);
+    const cast=e.wardCast;
+    e.wardCast=null;c.resolveWardenCast(e,p,d,cast);
+    c.updateVoidWarden(e,p,d,.08,true,125);
+    const path=c.wardenWarning(e);
+    check(path.length<cast.length&&near(path.x+Math.cos(path.aim)*path.length,cast.x+Math.cos(cast.aim)*cast.length),"remaining charge lane");
+    c.drawWardenWarnings(d,0,0);
+    e.wardCharge.hit=true;
+    check(!c.wardenWarning(e),"spent charge cannot hit twice");
+  `);
+  await scenario("Colossus fissure warning turns with the release target",guardianFight+`
+    const e=boss(15);check(c.cinderBegin(e,p,d,"fissure"),"fissure setup");
+    advance(e,19);p.x=e.x+90;advance(e,5);
+    check(near(e.aim,0)&&!c.guardianPose(e).flip,"late turn matches the cracks");
+    advance(e,2);check(e.cracks[0].paths[0][0].x>e.x,"eruption on the indicated side");
+  `);
 
   await scenario("all bosses settle after movement and hold framing across simulation rates",guardianFight+`
     for(const n of [5,10,15,20,25]){
