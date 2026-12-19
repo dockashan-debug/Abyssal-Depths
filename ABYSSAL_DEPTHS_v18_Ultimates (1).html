@@ -499,7 +499,7 @@ canvas#game{position:absolute;left:0;top:0;width:100%!important;height:100%!impo
 #logObjective small{display:block;color:#9fb0c3;letter-spacing:.1em;text-transform:uppercase;font-size:9px;margin-bottom:2px}
 #logPanel .log{height:auto;max-height:min(42vh,320px);padding:10px 12px;font-size:12px;line-height:1.5;color:#c3cedb;margin:0}
 #logPanel .log p{margin:0 0 7px;padding-bottom:7px;border-bottom:1px solid #ffffff0a}
-#logToasts{position:fixed;right:12px;bottom:62px;z-index:12;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;max-width:min(380px,calc(100vw - 24px))}
+#questFeed{position:fixed;right:12px;bottom:62px;z-index:12;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;max-width:min(380px,calc(100vw - 24px))}
 .log-toast{background:linear-gradient(145deg,rgba(28,21,14,.95),rgba(12,16,26,.95));border:1px solid #6e5430;border-left:3px solid #c9a15c;color:#f1e3c3;font:11px/1.35 system-ui,sans-serif;padding:6px 9px;border-radius:9px;box-shadow:0 6px 20px #000a;animation:toastIn .28s ease-out;transition:opacity .4s,transform .4s}
 .log-toast.hi{border-left-color:#ffd98a;color:#fff3d0}
 .log-toast.out{opacity:0;transform:translateX(16px)}
@@ -533,9 +533,9 @@ canvas#game{position:absolute;left:0;top:0;width:100%!important;height:100%!impo
 .inv-detail h4{margin:0 0 2px;font-size:14px}.inv-detail small{display:block;color:#8fa0b5;letter-spacing:.08em;text-transform:uppercase;font-size:9.5px;margin-bottom:5px}
 .inv-detail .inv-act{margin-top:9px}.inv-detail .inv-act button{min-height:32px;padding:5px 13px}
 .inv-detail .gl{display:block;color:#bcd0e6}
-@media(max-width:560px){#logToasts{bottom:178px;max-width:72vw}.log-toast{font-size:11px;padding:6px 9px}#hudMenu{bottom:62px}}
+@media(max-width:560px){#questFeed{bottom:178px;max-width:72vw}.log-toast{font-size:11px;padding:6px 9px}#hudMenu{bottom:62px}}
 
-body.ts-open .hud-fab,body.ts-open #objChip,body.ts-open #logToasts,body.ts-open #hudMenu,body.ts-open #logPanel{display:none!important}
+body.ts-open .hud-fab,body.ts-open #objChip,body.ts-open #questFeed,body.ts-open #hudMenu,body.ts-open #logPanel{display:none!important}
 .canvas-wrap .hint{top:112px;left:12px;right:auto;transform:none;max-width:min(340px,46vw);text-align:left}
 #purchasePop.info{background:linear-gradient(155deg,#3a2f14,#1b160c);border-color:#e0b062;box-shadow:0 14px 44px #000c,0 0 0 4px #e0b06222;color:#fff3d0}#purchasePop.info .pp-ic{background:#e0b062;color:#2a1c06}
 .modal-card.inv-modal{width:min(800px,100%);max-height:min(92vh,800px)}
@@ -619,7 +619,7 @@ body.ts-open .hud-fab,body.ts-open #objChip,body.ts-open #logToasts,body.ts-open
 
 
 /* Compact pixel art overlays in the existing menus. */
-body:has(#modal.show) #logToasts{visibility:hidden}
+body:has(#modal.show) #questFeed{visibility:hidden}
 .art-icon,.art-ability,.art-mini,.art-portrait,.art-object-icon,.art-object-crest,.art-cine-panel,.art-feature-panel{image-rendering:pixelated;object-fit:contain;flex:none}
 .art-icon{display:inline-block;width:24px;height:24px;vertical-align:middle;max-width:none}
 .art-mini{width:18px;height:18px;vertical-align:middle;margin-inline-end:4px}
@@ -667,7 +667,7 @@ body:has(#modal.show) #logToasts{visibility:hidden}
 
 /* In-game letterbox, scene controls and readable dialogue */
 .cine-playing #modal{align-items:flex-end;backdrop-filter:none;background:linear-gradient(0deg,#03050be8,transparent 65%);padding:clamp(8px,2vw,24px)}
-.cine-playing .hint,.cine-playing .game-hud-canvas,.cine-playing .hud-fab,.cine-playing #objChip,.cine-playing #logToasts,.cine-playing .mobile-controls{visibility:hidden}
+.cine-playing .hint,.cine-playing .game-hud-canvas,.cine-playing .hud-fab,.cine-playing #objChip,.cine-playing #questFeed,.cine-playing .mobile-controls{visibility:hidden}
 #modal .cine-card{width:min(660px,100%);max-height:min(53vh,420px);max-height:min(53dvh,420px);border-color:#9c7854;background:linear-gradient(145deg,#22202aec,#100e17f5);padding:clamp(10px,2vw,20px)}
 .cine-playing #modal .cine-compact{max-height:min(76vh,560px);max-height:min(76dvh,560px)}
 .cine-playing .cine-card:not(.cine-compact) .cine-transcript{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1201,8 +1201,8 @@ button:enabled:active:not([aria-disabled=true]){box-shadow:inset 0 2px 7px #0904
  button,.settings i:after{transition:none!important}
  button:enabled:active{scale:none!important}
 }
-#runHud.boss-active,body:has(#modal.show) #logToasts,body:has(.cs.show) #logToasts{display:none}
-#logToasts{max-height:26vh;overflow:hidden;justify-content:flex-end}
+#runHud.boss-active,body:has(#modal.show) #questFeed,body:has(.cs.show) #questFeed{display:none}
+#questFeed{max-height:26vh;overflow:hidden;justify-content:flex-end}
 #potBelt{bottom:185px;max-height:calc(100vh - 330px);flex-wrap:wrap}
 .stock-art{width:38px;height:38px;object-fit:contain;image-rendering:pixelated}
 .shop-item>div{flex:1}
@@ -1218,13 +1218,13 @@ button:enabled:active:not([aria-disabled=true]){box-shadow:inset 0 2px 7px #0904
 @media(max-width:760px){
  #potBelt{bottom:218px;max-height:calc(100vh - 400px)}
  #objChip.tracking{display:block;bottom:174px;max-width:calc(100vw - 75px);left:63px;max-height:58px;overflow:auto;pointer-events:none}
- body:has(#objChip.tracking) #logToasts{bottom:241px;max-height:15vh}
- #logToasts{bottom:180px;max-width:68vw}
+ body:has(#objChip.tracking) #questFeed{bottom:241px;max-height:15vh}
+ #questFeed{bottom:180px;max-width:68vw}
 }
 @media(max-height:520px){
  #potBelt{bottom:70px;max-height:calc(100vh - 200px)}
  #objChip,#objChip.tracking,.canvas-wrap .hint{display:none}
- #logToasts{max-height:21vh}
+ #questFeed{max-height:21vh}
 }
 @media(max-width:370px){.fg-hero:not(.wt-hero) .fg-res img{display:none}}
 body:has(#runHud.boss-active) #milestone{top:13%}
@@ -1769,12 +1769,12 @@ body:has(.last-watch) #milestone{visibility:hidden;animation-play-state:paused}
 @media(prefers-reduced-motion:no-preference){.guardian-treasure img{animation:guardian-unlock .65s both}.guardian-treasure~.reveal{animation:guardian-unlock .48s .14s both}}
 @keyframes guardian-unlock{0%{opacity:0;translate:0 9px}60%{filter:brightness(1.45);translate:0 -3px}100%{opacity:1;translate:0}}
 body:has(.guardian-film,.guardian-treasure) #milestone{visibility:hidden}
-body:has(#runHud.guardian-active) #logToasts{visibility:hidden}
+body:has(#runHud.guardian-active) #questFeed{visibility:hidden}
 #modal.cine-boss .modal-card:has(.guardian-film) :is(.modal-head,.reveal-page){animation:none}
 body:has(#runHud.guardian-active) #milestone{visibility:hidden}
 body:has(.warden-active) :is(#objChip,.hint){visibility:hidden}
 @media(max-width:880px),(max-height:490px){
- body:has(.warden-active) #logToasts{visibility:hidden}
+ body:has(.warden-active) #questFeed{visibility:hidden}
 }
 /* The Last Door. Keep the transcript and its actions mounted for the return. */
 body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:stretch}
@@ -1861,16 +1861,25 @@ body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:st
  body:has(#lineBar:not([hidden])) #runHud{display:none}
 }
 @media(max-width:540px){
- body:has(#lineBar:not([hidden])) #logToasts{top:154px;bottom:auto;max-height:10vh}
+ body:has(#lineBar:not([hidden])) #questFeed{top:154px;bottom:auto;max-height:10vh}
  body:has(#lineBar:not([hidden])) #objChip.tracking{display:none}
  .tw-foot p{display:none}
  .tw-foot button{width:100%}
 }
 </style>
 <style>
-body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hidden])) #logToasts{
+body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hidden])) #questFeed{
  left:14px;right:auto;top:clamp(152px,16vh,168px);bottom:auto;width:min(310px,33vw);max-width:none;max-height:none;gap:3px;align-items:stretch;overflow:visible
 }
+#logToasts{display:flex;flex-direction:column;gap:3px}
+#questBook{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;gap:7px;padding:6px 10px;
+ color:#ffe5ad;background:linear-gradient(#302331f5,#14121bf5);border:1px solid #a78048;border-radius:5px;
+ font:700 15px/1.2 Georgia,serif;box-shadow:0 2px 5px #0006;cursor:pointer}
+#questBook svg{width:19px;height:19px}
+#questBook::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(225deg);margin:4px 1px 0 3px}
+#questBook[aria-expanded=false]::after{transform:rotate(45deg);margin-top:-3px}
+#questBook:hover,#questBook:focus-visible{border-color:#ffe4a1;color:white;background:#473143}
+#questBook.unread svg{color:#ffcd68;filter:drop-shadow(0 0 4px #ffa527)}
 #logToasts .notice{--accent:#e7d8b7;display:flex;align-items:center;gap:10px;padding:6px 20px 6px 8px;
  background:linear-gradient(90deg,#101722eb,#1d2935cf 76%,transparent);
  color:#fff5df;font:600 15px/1.13 Georgia,serif;text-shadow:0 1px 3px #000;
@@ -1887,7 +1896,7 @@ body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hi
 @media(max-height:490px){#logToasts .notice:not(:last-child){display:none}}
 @media(prefers-reduced-motion:no-preference){.notice{animation:notice-in .25s ease-out}@keyframes notice-in{from{opacity:0;transform:translateX(-10px)}}}
 @media(max-width:650px),(max-height:520px){
- body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hidden])) #logToasts{width:min(255px,70vw);left:5px;top:min(150px,21vh)}
+ body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hidden])) #questFeed{width:min(255px,70vw);left:5px;top:min(150px,21vh)}
  #logToasts .notice{font-size:13px;gap:6px;padding:4px 12px 4px 4px}.notice span{font-size:11px}
 }
 </style>
@@ -1972,7 +1981,10 @@ body #logToasts,body:has(#objChip.tracking) #logToasts,body:has(#lineBar:not([hi
 <div id="hudMenu" class="hud-pop" role="menu"></div>
 <button id="runHud" type="button" hidden></button>
 <div id="objChip" aria-live="polite"></div>
-<div id="logToasts" aria-live="polite"></div>
+<div id="questFeed">
+ <button id="questBook" type="button" aria-controls="logToasts" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13c3.6-.3 6.2.2 8 1.7 1.8-1.5 4.4-2 8-1.7v-13c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5v13"/><path d="M6.4 8.6c1.2 0 2.3.2 3.2.6M6.4 11.6c1.2 0 2.3.2 3.2.6M14.4 9.2c.9-.4 2-.6 3.2-.6M14.4 12.2c.9-.4 2-.6 3.2-.6" stroke-width="1.2"/></svg>Book</button>
+ <div id="logToasts" aria-live="polite"></div>
+</div>
 <button id="logBookBtn" class="hud-fab" type="button" aria-label="Adventure log (B)" title="Adventure log (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13c3.6-.3 6.2.2 8 1.7 1.8-1.5 4.4-2 8-1.7v-13c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5v13"/><path d="M6.4 8.6c1.2 0 2.3.2 3.2.6M6.4 11.6c1.2 0 2.3.2 3.2.6M14.4 9.2c.9-.4 2-.6 3.2-.6M14.4 12.2c.9-.4 2-.6 3.2-.6" stroke-width="1.2"/></svg><span id="logBadge"></span></button>
 <div id="logPanel" class="hud-pop" role="dialog" aria-label="Adventure log"><div class="lp-head"><span>Adventure Log</span><button id="logPanelClose" type="button" aria-label="Close log">&times;</button></div><div id="logObjective"></div><div id="logPanelBody"></div></div>
 <div id="purchasePop" role="status" aria-live="polite"><div class="pp-ic" id="ppIcon">&#10003;</div><div><b id="ppTitle"></b><span id="ppSub"></span></div></div>
@@ -3288,7 +3300,7 @@ function migrateSaveData(g){
 }
 function saveRun(pityBefore){try{if(!game||gameOver||!game.player)return;runSaveExpeditionProgress();mmSyncBossProgress();ensureEquipmentUpgradeState(game.player);ensureRelicSlots(game.player);localStorage.setItem(SAVE_KEY,JSON.stringify({v:SAVE_SCHEMA_VERSION,schemaVersion:SAVE_SCHEMA_VERSION,classTreeVersion:1,runSeed:game.runSeed,runConfig:game.runConfig,runProgress:game.runProgress,floor:game.floor,lore:game.lore,questDone:game.questDone,questRewarded:game.questRewarded,pity:(game.floorPityBefore||pityBefore),bossProgress:game.bossProgress||{},campaignComplete:!!game.campaignComplete,plusRun:!!game.plusRun,story:game.story,player:game.player,classId:game.player.classId,t:Date.now()}))}catch(e){}}
 function loadRun(){
- $("logToasts").replaceChildren();
+ resetQuestFeed();
  armClearReveal();
  let g=null;try{g=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e){}
  if(!g||!g.player||!g.runSeed)return false;g=migrateSaveData(g);resumePaused=false;
@@ -6775,7 +6787,7 @@ function resolveEliteAttack(e,p,d){
  }
 }
 function newRun(config,cosmetic=""){
- $("logToasts").replaceChildren();
+ resetQuestFeed();
  armClearReveal();
  resumePaused=false;
  const requested=buildRunConfig(config,config?.seed);
@@ -10165,6 +10177,41 @@ uiMenu.addEventListener("click",e=>{if(e.target.closest("button"))setTimeout(()=
 let uiLogUnread=0,uiLogOpen=false;
 $("logPanelBody").appendChild($("log"));
 function uiLogBadge(){const b=$("logBadge");if(uiLogUnread>0&&!uiLogOpen){b.style.display="block";b.textContent=uiLogUnread>9?"9+":String(uiLogUnread)}else b.style.display="none"}
+const questBook=$("questBook"),recentQuests=[];
+let questsHidden=false;
+try{questsHidden=localStorage.getItem("abyssalHideQuests")==="1"}catch{}
+function updateQuestBook(){
+ questBook.setAttribute("aria-expanded",String(!questsHidden));
+ questBook.title=(questsHidden?"Show":"Hide")+" quest notifications";
+ questBook.setAttribute("aria-label","Book · "+questBook.title)
+}
+function resetQuestFeed(){
+ $("logToasts").replaceChildren();
+ recentQuests.length=0;
+ questBook.classList.remove("unread")
+}
+updateQuestBook();
+questBook.addEventListener("keydown",e=>{
+ if(e.code==="Space"||e.code==="Enter")e.stopPropagation()
+});
+questBook.addEventListener("click",()=>{
+ questsHidden=!questsHidden;
+ try{localStorage.setItem("abyssalHideQuests",questsHidden?"1":"0")}catch{}
+ updateQuestBook();
+ if(questsHidden){
+  $("logToasts").querySelectorAll(".notice:not(.notice-log)").forEach(row=>row.remove());
+  return
+ }
+ questBook.classList.remove("unread");
+ if(recentQuests.length){
+  for(const args of recentQuests)showNotice(...args)
+ }else{
+  const active=Object.entries(game.story.quests).filter(([,q])=>q.status==="active");
+  const next=active.find(([id])=>id===game.player.trackedQuest)||active.find(([id])=>CHAPTER_CASES[id]?.chapter===game.story.chapter)||active[0];
+  if(next)showNotice("Current quest",STORY_QUESTS[next[0]].name,questDetail(...next),"quest");
+  else showNotice("Book","No active quests","","quest")
+ }
+});
 function showNotice(category,title,detail="",type="log",crest){
  if(restoring||uiLogOpen)return;
  const box=$("logToasts"),t=document.createElement("div");
@@ -10186,7 +10233,10 @@ function showNotice(category,title,detail="",type="log",crest){
 function questNotice(category,title,detail,type="quest",crest){
  if(restoring)return;
  addLog(category+" · "+title+(detail?" · "+detail:""),true);
- showNotice(category,title,detail,type,crest)
+ recentQuests.push([category,title,detail,type,crest]);
+ if(recentQuests.length>3)recentQuests.shift();
+ if(questsHidden)questBook.classList.add("unread");
+ else showNotice(category,title,detail,type,crest)
 }
 // Count visible time only. Dialogue and cinematics can stay open indefinitely.
 setInterval(()=>{

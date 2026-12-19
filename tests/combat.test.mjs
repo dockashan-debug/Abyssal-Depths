@@ -1686,6 +1686,14 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     check(box.children.length===3&&box.querySelectorAll(".notice-icon").length===3,"three illustrated rows");
     check(box.querySelector(".notice-rep").textContent.includes("The Last Berth"),"commission title");
     check(box.getBoundingClientRect().left<32,"upper left stack");
+    const book=document.querySelector("#questBook");
+    check(book.offsetWidth&&book.getBoundingClientRect().bottom<=box.getBoundingClientRect().top,"Book sits above notices");
+    book.click();
+    check(!box.querySelector(".notice-quest,.notice-rep,.notice-chapter")&&book.ariaExpanded==="false","Book hides quest rows");
+    read("borrowed0");
+    check(book.classList.contains("unread")&&!box.querySelector(".notice-quest"),"hidden update queued");
+    book.click();
+    check(book.ariaExpanded==="true"&&box.textContent.includes("voice spool")&&!book.classList.contains("unread"),"Book restores latest objective");
     c.saveRun(c.game.pity);check(c.loadRun()&&!box.children.length,"no replay on load");
     c.storyJournal();
     check(text().includes("The Last Berth")&&text().includes("Campaign chapters"),"combined journal");
