@@ -1869,34 +1869,45 @@ body.cine-playing #modal.cine-ending{padding:0;background:#08070c;align-items:st
 </style>
 <style>
 body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hidden])) #questFeed{
- left:14px;right:auto;top:clamp(152px,16vh,168px);bottom:auto;width:min(310px,33vw);max-width:none;max-height:none;gap:3px;align-items:stretch;overflow:visible
+ left:14px;right:auto;top:clamp(152px,16vh,168px);bottom:auto;width:min(248px,29vw);max-width:none;max-height:none;gap:3px;align-items:stretch;overflow:visible
 }
 #logToasts{display:flex;flex-direction:column;gap:3px}
-#questBook{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;gap:7px;padding:6px 10px;
- color:#ffe5ad;background:linear-gradient(#302331f5,#14121bf5);border:1px solid #a78048;border-radius:5px;
- font:700 15px/1.2 Georgia,serif;box-shadow:0 2px 5px #0006;cursor:pointer}
-#questBook svg{width:19px;height:19px}
-#questBook::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(225deg);margin:4px 1px 0 3px}
-#questBook[aria-expanded=false]::after{transform:rotate(45deg);margin-top:-3px}
+#journeyControls{position:fixed;z-index:8;left:66px;bottom:14px;display:flex;gap:6px;max-width:calc(50vw - 305px)}
+#journeyControls #runHud{position:static;transform:none;min-width:0;max-width:275px;white-space:nowrap}
+#journeyControls:has(#runHud:is([hidden],.boss-active)),.ts-open #journeyControls,.cine-playing #journeyControls,body:has(#lineBar:not([hidden])) #journeyControls{display:none}
+#questBook{position:relative;padding:5px 11px;min-height:34px;color:#ffe0aa;border:1px solid #997246;background:linear-gradient(#362534,#201821);font:700 13px system-ui;border-radius:7px}
 #questBook:hover,#questBook:focus-visible{border-color:#ffe4a1;color:white;background:#473143}
-#questBook.unread svg{color:#ffcd68;filter:drop-shadow(0 0 4px #ffa527)}
-#logToasts .notice{--accent:#e7d8b7;display:flex;align-items:center;gap:10px;padding:6px 20px 6px 8px;
+#questBook.unread:after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#ffce6a;box-shadow:0 0 6px #ffc852}
+@media(max-width:990px){#journeyControls{top:8px;bottom:auto;left:50%;transform:translateX(-50%);max-width:37vw}}
+@media(max-width:700px){#journeyControls{top:94px;right:8px;left:auto;transform:none;max-width:49vw;gap:4px}
+ #journeyControls #runHud,#questBook{padding:4px 6px;min-height:30px;font-size:11px}}
+.active-quests{display:grid;gap:8px}
+.active-quests details{background:#100d1675;border:1px solid #57404a;border-radius:7px}
+.active-quests summary{padding:12px;cursor:pointer;color:#ffebc9;font:700 17px/1.35 var(--vellum)}
+.active-quests small{display:block;color:#dfb97b;font:600 12px/1.5 system-ui;margin:3px 0 0 18px}
+.active-quests section{padding:0 14px 14px}
+.active-quests p{margin:0 0 8px}
+.active-quests section small{margin:6px 0}
+.active-quests label{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px}
+.active-quests input{width:16px;height:16px;accent-color:#daa35c}
+#logToasts .notice{--accent:#e7d8b7;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 5px;
  background:linear-gradient(90deg,#101722eb,#1d2935cf 76%,transparent);
- color:#fff5df;font:600 15px/1.13 Georgia,serif;text-shadow:0 1px 3px #000;
+ color:#fff5df;font:600 13px/1.16 Georgia,serif;text-shadow:0 1px 3px #000;
  border-image:linear-gradient(90deg,#d5c49f8c,transparent) 1;border-block:1px solid;transition:opacity .33s}
+#logToasts .notice-log strong{font:500 12px/1.26 system-ui}
 #logToasts .notice-rep{--accent:#a4e3d6}
 #logToasts .notice-chapter{--accent:#ffcd79}
-#logToasts .notice-icon{width:29px;height:29px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
+#logToasts .notice-icon{width:21px;height:21px;flex:none;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
 .notice small,.notice strong,.notice span{display:block}
-.notice small{color:var(--accent);font:700 10px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase}
-.notice span{font:500 12px/1.3 system-ui;color:#efe8d9;margin-top:2px}
+.notice small{color:var(--accent);font:700 9px/1.3 system-ui;letter-spacing:1px;text-transform:uppercase}
+.notice span{font:500 11px/1.25 system-ui;color:#efe8d9;margin-top:2px}
 .notice div :empty{display:none}
 .notice.out{opacity:0}
 @media(max-width:650px){#logToasts .notice:nth-last-child(n+3){display:none}}
 @media(max-height:490px){#logToasts .notice:not(:last-child){display:none}}
 @media(prefers-reduced-motion:no-preference){.notice{animation:notice-in .25s ease-out}@keyframes notice-in{from{opacity:0;transform:translateX(-10px)}}}
 @media(max-width:650px),(max-height:520px){
- body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hidden])) #questFeed{width:min(255px,70vw);left:5px;top:min(150px,21vh)}
+ body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hidden])) #questFeed{width:min(208px,55vw);left:5px;top:min(150px,21vh)}
  #logToasts .notice{font-size:13px;gap:6px;padding:4px 12px 4px 4px}.notice span{font-size:11px}
 }
 </style>
@@ -1979,10 +1990,13 @@ body #questFeed,body:has(#objChip.tracking) #questFeed,body:has(#lineBar:not([hi
 
 <button id="hudMenuBtn" class="hud-fab" type="button" aria-label="Menu" title="Menu">&#9776;</button>
 <div id="hudMenu" class="hud-pop" role="menu"></div>
-<button id="runHud" type="button" hidden></button>
+<div id="journeyControls">
+ <button id="runHud" type="button" hidden></button>
+ <button id="questBook" type="button" aria-haspopup="dialog">Quests</button>
+</div>
 <div id="objChip" aria-live="polite"></div>
 <div id="questFeed">
- <button id="questBook" type="button" aria-controls="logToasts" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13c3.6-.3 6.2.2 8 1.7 1.8-1.5 4.4-2 8-1.7v-13c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5v13"/><path d="M6.4 8.6c1.2 0 2.3.2 3.2.6M6.4 11.6c1.2 0 2.3.2 3.2.6M14.4 9.2c.9-.4 2-.6 3.2-.6M14.4 12.2c.9-.4 2-.6 3.2-.6" stroke-width="1.2"/></svg>Book</button>
+
  <div id="logToasts" aria-live="polite"></div>
 </div>
 <button id="logBookBtn" class="hud-fab" type="button" aria-label="Adventure log (B)" title="Adventure log (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13c3.6-.3 6.2.2 8 1.7 1.8-1.5 4.4-2 8-1.7v-13c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5v13"/><path d="M6.4 8.6c1.2 0 2.3.2 3.2.6M6.4 11.6c1.2 0 2.3.2 3.2.6M14.4 9.2c.9-.4 2-.6 3.2-.6M14.4 12.2c.9-.4 2-.6 3.2-.6" stroke-width="1.2"/></svg><span id="logBadge"></span></button>
@@ -10177,41 +10191,44 @@ uiMenu.addEventListener("click",e=>{if(e.target.closest("button"))setTimeout(()=
 let uiLogUnread=0,uiLogOpen=false;
 $("logPanelBody").appendChild($("log"));
 function uiLogBadge(){const b=$("logBadge");if(uiLogUnread>0&&!uiLogOpen){b.style.display="block";b.textContent=uiLogUnread>9?"9+":String(uiLogUnread)}else b.style.display="none"}
-const questBook=$("questBook"),recentQuests=[];
+const questBook=$("questBook");
 let questsHidden=false;
 try{questsHidden=localStorage.getItem("abyssalHideQuests")==="1"}catch{}
-function updateQuestBook(){
- questBook.setAttribute("aria-expanded",String(!questsHidden));
- questBook.title=(questsHidden?"Show":"Hide")+" quest notifications";
- questBook.setAttribute("aria-label","Book · "+questBook.title)
-}
 function resetQuestFeed(){
  $("logToasts").replaceChildren();
- recentQuests.length=0;
  questBook.classList.remove("unread")
 }
-updateQuestBook();
-questBook.addEventListener("keydown",e=>{
- if(e.code==="Space"||e.code==="Enter")e.stopPropagation()
-});
-questBook.addEventListener("click",()=>{
- questsHidden=!questsHidden;
- try{localStorage.setItem("abyssalHideQuests",questsHidden?"1":"0")}catch{}
- updateQuestBook();
- if(questsHidden){
-  $("logToasts").querySelectorAll(".notice:not(.notice-log)").forEach(row=>row.remove());
-  return
+function currentQuests(){
+ if(!game?.story||titleOpen||gameOver||modalOpen||bossInteractionLocked("Quests are locked during a boss fight."))return;
+ const s=game.story,tracked=game.player.trackedQuest;
+ const rank=([id])=>id===tracked?0:CHAPTER_CASES[id]?.chapter===s.chapter?1:STORY_QUESTS[id].kind==="Main"?2:3;
+ const active=Object.entries(s.quests).filter(([,q])=>q.status==="active").sort((a,b)=>rank(a)-rank(b));
+ const rows=active.map(([id,q])=>{
+  const def=STORY_QUESTS[id],arc=CHAPTER_CASES[id];
+  const context=arc?STORY_CHAPTERS[arc.chapter-1].goal:
+   id==="descent"?"You woke on a burial slab bearing your name. Someone carved RETURNED beneath it.":
+   id==="whispers"?"Mira and Eldrin remember the evacuation differently. Follow the ferry records to learn whose orders the crew obeyed.":"";
+  return `<details><summary>${def.name}<small>${def.kind}${arc?" · Chapter "+arc.chapter:""}</small></summary>
+   <section>${context?"<p>"+context+"</p>":""}<p><strong>Next step</strong> ${questDetail(id,q)}</p>${questNotes(id,q)}<button data-track="${id}"></button></section></details>`
+ });
+ for(const id of FACTION_IDS){
+  if(s.factions.affairs[id].status!=="active")continue;
+  const def=FACTIONS[id];
+  rows.push(`<details><summary>${def.quest}<small>${def.name} · Commission</small></summary><section><p>${factionStage(id)}</p>${qEvidence(id)}</section></details>`)
  }
+ storyModal("Current quests",`<div class="active-quests">
+  ${rows.join("")||"<p>No active quests. The Story journal keeps your past decisions.</p>"}
+  <label><input type="checkbox" id="questAlerts" ${questsHidden?"":"checked"}> Show quest notifications</label></div>`,
+  [{label:"Story journal",next:()=>{closeModal();storyJournal()}},STORY_LEAVE]);
+ bindQuestPins();
  questBook.classList.remove("unread");
- if(recentQuests.length){
-  for(const args of recentQuests)showNotice(...args)
- }else{
-  const active=Object.entries(game.story.quests).filter(([,q])=>q.status==="active");
-  const next=active.find(([id])=>id===game.player.trackedQuest)||active.find(([id])=>CHAPTER_CASES[id]?.chapter===game.story.chapter)||active[0];
-  if(next)showNotice("Current quest",STORY_QUESTS[next[0]].name,questDetail(...next),"quest");
-  else showNotice("Book","No active quests","","quest")
+ $("questAlerts").onchange=e=>{
+  questsHidden=!e.target.checked;
+  try{localStorage.setItem("abyssalHideQuests",questsHidden?"1":"0")}catch{}
+  if(questsHidden)$("logToasts").querySelectorAll(".notice:not(.notice-log)").forEach(row=>row.remove())
  }
-});
+}
+questBook.addEventListener("click",currentQuests);
 function showNotice(category,title,detail="",type="log",crest){
  if(restoring||uiLogOpen)return;
  const box=$("logToasts"),t=document.createElement("div");
@@ -10233,8 +10250,6 @@ function showNotice(category,title,detail="",type="log",crest){
 function questNotice(category,title,detail,type="quest",crest){
  if(restoring)return;
  addLog(category+" · "+title+(detail?" · "+detail:""),true);
- recentQuests.push([category,title,detail,type,crest]);
- if(recentQuests.length>3)recentQuests.shift();
  if(questsHidden)questBook.classList.add("unread");
  else showNotice(category,title,detail,type,crest)
 }
