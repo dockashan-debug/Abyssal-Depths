@@ -242,3 +242,36 @@ Equip a magic weapon and press **U** or click the new icon beside the skill-poin
 - Aim Time Rift with the mouse. Without an aim point it casts in the facing direction. Try a wall and a distant room. The center must be on valid ground within 350 px. Walk enemies in and out and check that the initial pulse never repeats. A pre-existing frost slow must survive the field.
 - Schema 12 shares the Vanguard save structure. Arcanist choices use `astralSeeker` or `chronomancer` in `player.ascension.specialization`. The remaining fields are `unlocked`, `tree`, `cd`, `time` and `state`. Older runs without a choice retain their class progress. A choice belonging to another class is discarded.
 - Reload during a volley. The cooldown persists and pending or flying stars are discarded. Reload during a rift. The field resumes on valid ground with its remaining time and no new pulse. A blocked center clears the field. Death, a new run and floor changes clear temporary effects.
+
+## Nightblade Ascension — Rogue and Ranger update, Phase 1
+
+Only Nightblade gains new paths in this phase. Defeat the Mycelium Matriarch on Floor 10, reach Mastery 3/3 and spend at least 12 ranks in Assassin, Shadow and Venom combined. Open **K → Ascension**. Confirming either path commits the run to that path. The six new skills have three ranks apiece. Each costs one skill point per rank and one rank opens the next skill in that branch.
+
+Equip a melee weapon. Use **U** or the icon beside the skill-point medal. **Q** remains Shadowstep and **R** remains the weapon ultimate.
+
+### Reaper
+
+Aim Death Sentence with the mouse, or face your intended target without a pointer. The nearest foe to your aim point within range and clear sight gets a red eye. The line beneath it shrinks as time runs out. Casting without a target costs no cooldown. Try a boss and check that the mark itself deals no damage.
+
+- The Sentence increases reach from 450 to 630 px, duration from 7 to 10 seconds and the damage bonus from 15% to 24%.
+- The Harvest increases the kill refund from 6 to 10.5 seconds, adds up to 18 percentage points at or below 30% health and lowers cooldown from 30 to 24 seconds. Only killing the marked foe yourself earns the refund. A kill from your lingering bleed counts.
+
+### Phantom
+
+Mirror Image draws a translucent copy of the current hero frame. Two lit diamonds represent the two charges. Test a melee hit followed by an enemy projectile. The next hit should hurt normally. Trap darts, pools and bleeding bypass the mirror.
+
+- Mirrorcraft extends the window from 3 to 4.5 seconds. At full ranks each block has a 15% chance to retain a charge and empowers one basic melee hit by 30% for two seconds. A second block refreshes the window. Shadowstep cannot spend it.
+- Shadow Footwork adds up to 15% movement speed and 9 percentage points of dodge until the mirror breaks or expires. Its final skill lowers cooldown from 30 to 24 seconds.
+
+Schema 12 keeps the existing `player.ascension` structure. Loading restores the choice, six ranks and remaining cooldown. It clears the target, active mark, mirror protection and counter window. Changing floors also clears these effects. Pre-update Nightblade saves retain original progression without a preselected path.
+
+## Ranger Ascension — Phase 2
+
+Defeat the Mycelium Matriarch on Floor 10, reach Ranger Class Mastery 3/3 and invest 12 ranks in the original Ranger tree. Open K → Ascension. Cancel a choice to inspect the other path, then confirm one for the run. Each path starts at 0/18 with two branches of three skills. Each rank costs one point.
+
+Equip a bow and press U or click the ability beside the skill points icon. With another weapon equipped the cast should fail without starting cooldown. Q still fires Fan of Arrows and R still uses the weapon ultimate.
+
+- **Windstalker** grants three Lethal Focus charges for six seconds. Fire a Fan, then four basic attacks. The Fan should leave all three pips lit. Only the first three basic releases gain blue trails, 35% extra damage, one additional pierce and 15 percentage points of critical damage. Spectral arrows share their release's charge. Full investment raises the damage bonus to 59% and reduces cooldown from 32 to 26 seconds.
+- **Wildwarden** places Briarfall on valid ground up to 350 px away. Walk an enemy across the vines. The 140 px zone slows ordinary enemies by 35% and bosses by 15%, dealing 25% bow damage each second for six seconds. At full ranks, expect 185 px, nine ticks of 40%, slows of 50% and 21%, and 12% extra bow damage against targets inside. Cooldown drops from 34 to 28 seconds.
+
+Reload during either skill. The choice, ranks and remaining cooldown should persist. Active charges and vines should clear on reload or descent.

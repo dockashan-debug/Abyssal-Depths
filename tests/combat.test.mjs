@@ -346,6 +346,14 @@ window.combatTest = {
       return [locked,muted,played];
     }finally{playTone=oldTone;sfxMuted=oldMute;audioUnlocked=oldUnlock}
   },
+  nightFrames(){
+    const original=ctx.drawImage,opacity=[];
+    ctx.drawImage=function(img,...args){
+      if(img===ANIM.class_rogue.img)opacity.push(this.globalAlpha);
+      return original.call(this,img,...args);
+    };
+    try{drawPlayer(game.player,0,0);return opacity}finally{delete ctx.drawImage}
+  },
   target(dx,dy=0,kind="skeleton"){
     const p=game.player,d=game.dungeon,e=makeEnemy(kind,0,0,1,d.rng);
     e.x=p.x+dx;e.y=p.y+dy;e.hp=e.maxHp=100;e.speed=0;e.attackCd=20;
@@ -1262,7 +1270,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     const open=()=>{c.openSkillTree();one("[data-view=asc]").click()};
     function choose(key){
       defeat();open();
-      const options=p.classId==="arcanist"?"astralSeeker,chronomancer":"berserker,warden";
+      const options=p.classId==="ranger"?"windstalker,wildwarden":p.classId==="rogue"?"reaper,phantom":p.classId==="arcanist"?"astralSeeker,chronomancer":"berserker,warden";
       check(all("[data-choose]").map(b=>b.dataset.choose).join()===options,"class-specific options");
       one("[data-choose="+key+"]").click();one("[data-cancel]").click();
       check(!a.specialization,"cancel");
@@ -1371,6 +1379,158 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     a.cd=0;c.ascCast();p.invuln=0;c.hurtPlayer(10000,"test");check(!a.time&&!c.game.ascWave,"clear on death")
   `);
 
+  await scenario("Nightblade requires the Matriarch, Mastery 3 and 12 original ranks",ascSetup+`
+    open();check(one("[data-choose]").disabled,"missing boss");c.closeModal();
+    defeat();p.classMastery=2;c.updateHUD();check(!a.unlocked,"missing mastery");
+    p.classMastery=3;ranks[ids[3]]=2;c.updateHUD();check(!a.unlocked,"missing rank");
+    ranks[ids[3]]=3;choose("reaper");
+    p.skillPoints=0;one(".sk-node").click();
+    check(Object.values(a.tree).every(n=>n===0),"no points");
+    c.closeModal();c.saveRun(c.game.pity);
+    check(c.loadRun()&&c.game.player.ascension.specialization==="reaper","oath persisted");
+    const save=JSON.parse(localStorage.abyssalSave);
+    delete save.player.ascension;localStorage.abyssalSave=JSON.stringify(save);
+    check(c.loadRun()&&c.game.player.ascension.unlocked&&!c.game.player.ascension.specialization,"legacy save");
+  `,"rogue");
+  await scenario("Death Sentence needs a valid target and expires on time or removal",ascSetup+`
+    choose("reaper");check(!c.ascCast(),"modal");c.closeModal();
+    const far=c.target(451),e=c.target(160);d.grid[10][12]=0;
+    check(!c.ascCast()&&!a.cd,"blocked");d.grid[10][12]=1;e.hp=0;
+    check(!c.ascCast()&&!a.cd,"range");e.hp=100;
+    p.weapon="bow";check(!c.ascCast()&&!a.cd,"requires melee");p.weapon="dagger";
+    check(c.ascCast()&&a.time===7&&a.cd===30&&c.game.reaperTarget===e,"base values");
+    check(!c.ascCast()&&near(c.damageEnemy(e,20),23)&&c.damageEnemy(far,20)===20,"one target");
+    c.ascTick(p,7);check(!c.game.reaperTarget&&c.damageEnemy(e,20)===20,"expiry");
+    c.ascTick(p,23);c.ascCast();d.enemies.splice(d.enemies.indexOf(e),1);c.ascTick(p,.1);
+    check(!a.time&&!c.game.reaperTarget&&near(a.cd,29.9),"removed without refund");
+  `,"rogue");
+  await scenario("Reaper applies additive damage at the health threshold and refunds one player kill",ascSetup+`
+    choose("reaper");maxTree();const e=c.target(630);e.hp=e.maxHp=1000;
+    check(c.ascCast()&&a.time===10&&a.cd===24,"upgraded range and timers");
+    check(near(c.damageEnemy(e,100),124),"fatal insight");
+    e.hp=300;check(near(c.damageEnemy(e,100),142),"wounded prey inclusive");
+    check(c.damageEnemy(e,10,{blast:true})===10&&c.damageEnemy(e,10,{turret:true})===10,"external");
+    c.ascTick(p,2);c.damageEnemy(e,500,{dot:true});c.damageEnemy(e,500);
+    check(!c.game.reaperTarget&&!a.time&&near(a.cd,11.5),"only one refund");
+    const other=c.target(80);c.ascTick(p,12);c.ascCast();c.damageEnemy(other,500,{blast:true});
+    check(!a.time&&a.cd===24,"no enemy kill credit");
+    c.ascTick(p,24);const prey=c.target(90);c.ascCast();
+    a.cd=2;c.damageEnemy(prey,500);check(a.cd===0,"refund clamp");
+  `,"rogue");
+  await scenario("Reaper marks bosses without executing and never saves a live target",ascSetup+`
+    choose("reaper");c.closeModal();
+    const boss=c.makeBoss(15,10,5);boss.x=p.x+100;boss.y=p.y;d.enemies=[boss];
+    const hp=boss.hp;check(c.ascCast()&&boss.hp===hp&&c.game.reaperTarget===boss,"guardian marked");
+    check(near(c.damageEnemy(boss,20),23),"guardian bonus");
+    c.saveRun(c.game.pity);check(c.loadRun(),"restore");
+    const saved=c.game.player.ascension;
+    check(!c.game.reaperTarget&&!saved.time&&saved.cd===30,"no stale target");
+  `,"rogue");
+  await scenario("Mirror Image consumes one charge per melee or projectile event and leaves hazards alone",ascSetup+`
+    choose("phantom");c.closeModal();const e=c.target(17);p.invuln=0;
+    check(c.ascCast()&&a.cd===30&&a.time===3&&a.state.charges===2,"base mirror");
+    check(c.hurtPlayer(5,"Bleeding")>0&&a.state.charges===2,"bleed");p.invuln=0;
+    const fire=kind=>c.advanceProjectile(shot(p.x-20,p.y,{owner:"enemy",kind}),d,p,.03);
+    const start=p.hp;fire("dart");check(p.hp<start&&a.state.charges===2,"trap projectile");p.invuln=0;
+    const hp=p.hp;e.meleeWindup=.001;c.step(4);
+    check(p.hp===hp&&a.state.charges===1,"one distinct melee contact");
+    check(fire("boneArrow")&&!a.time&&hp===p.hp,"second attack blocked");
+    fire("boneArrow");check(p.hp<hp,"third attack gets through");
+  `,"rogue");
+  await scenario("Mirror redraws the same sprite once and drops unused charges on expiry",ascSetup+`
+    choose("phantom");c.closeModal();p.invuln=0;
+    check(c.nightFrames().length===1,"hero only");
+    c.ascCast();const frames=c.nightFrames();
+    check(frames.length===2&&near(frames[0],.4)&&frames[1]===1,"shared sprite and opacity");
+    c.ascTick(p,3);check(!a.time&&!a.state.charges&&c.nightFrames().length===1,"expired");
+  `,"rogue");
+  await scenario("Phantom retains a charge, refreshes one counter and removes movement on depletion",ascSetup+`
+    choose("phantom");maxTree();const speed=c.strideSpeed(p);
+    const e=c.target(17),other=c.target(20);e.alert=other.alert=true;
+    const block=()=>c.hurtPlayer(30,e.name,e,true);p.invuln=0;
+    check(c.ascCast()&&a.cd===24&&a.time===4.5&&near(c.strideSpeed(p),speed*1.15),"fully upgraded");
+    Math.random=()=>.12;check(!block()&&a.state.charges===2,"retain");
+    Math.random=()=>.99;block();c.ascTick(p,1);block();
+    check(!a.time&&near(c.strideSpeed(p),speed)&&c.game.phantomEcho===2,"refresh and remove speed");
+    check(c.damageEnemy(e,10,{dot:true})===10&&c.game.phantomEcho===2,"DoT cannot consume");
+    const base=c.weaponDamageFor("dagger");c.attack();
+    check(near(90-e.hp,base*1.3)&&near(100-other.hp,base)&&!c.game.phantomEcho,"one basic hit");
+    c.ascTick(p,24);c.ascCast();block();c.ascTick(p,2);
+    check(!c.game.phantomEcho&&a.time===2.5,"echo expires independently");
+    c.saveRun(c.game.pity);check(c.loadRun(),"restore");
+    const saved=c.game.player.ascension;
+    check(!saved.time&&saved.cd===22&&saved.tree.phantom_veilstep===3,"no saved protection");
+  `,"rogue");
+  for(const key of ["reaper","phantom"])await scenario(key+" clears on descent, death and restart",ascSetup+`
+    choose("${key}");c.closeModal();c.target(60);check(c.ascCast(),"cast");
+    c.loadFloor(2);c.closeModal();
+    check(!a.time&&!c.game.reaperTarget&&a.cd===30,"floor teardown");
+    c.ascTick(p,30);c.target(0);check(c.ascCast(),"recast");
+    p.invuln=0;c.hurtPlayer(10000,"Spike trap");
+    check(!a.time&&!c.game.reaperTarget&&!c.game.phantomEcho,"death");
+    c.fight("rogue");check(!c.game.player.ascension.specialization&&!c.game.reaperTarget,"fresh run");
+  `,"rogue");
+
+  await scenario("Lethal Focus empowers three basic releases, never the Fan",ascSetup+`
+    choose("windstalker");check(!c.ascCast(),"menu");c.closeModal();
+    p.weapon="staff";check(!c.ascCast()&&!a.cd,"requires bow");p.weapon="bow";
+    const fire=()=>{p.attackCd=0;check(c.attack(),"release");return d.projectiles.at(-1)};
+    c.recalcMods(p);const base=fire();d.projectiles=[];
+    check(c.ascCast()&&a.time===6&&a.cd===32,"base cast");
+    check(c.activateClassAbility(),"signature");c.step(25);
+    check(d.projectiles.length===7&&d.projectiles.every(v=>!v.focused&&v.abilityId==="fanOfArrows")&&a.state.charges===3,"fan separate");
+    for(let i=0;i<3;i++){
+      const v=fire();
+      check(v.focused&&v.damage===Math.round(base.damage*1.35)&&v.maxHits===base.maxHits+1&&near(v.mods.bowCritDamage-base.mods.bowCritDamage,.15),"focused arrow");
+    }
+    check(!a.time&&!fire().focused,"fourth normal");
+  `,"ranger");
+  await scenario("Windcraft snapshots upgraded shots and shared phantom arrow charges",ascSetup+`
+    choose("windstalker");maxTree();
+    c.attack();const base=d.projectiles.pop();p.attackCd=0;
+    check(c.ascCast()&&a.cd===26,"quickdraw");
+    p.weaponEnchants={bow:["phantomArrows"]};Math.random=()=>.01;c.attack();Math.random=()=>.99;
+    const v=d.projectiles[0],w=c.WEAPONS.bow;
+    check(d.projectiles.length===3&&a.state.charges===2&&d.projectiles.every(x=>x.focused&&x.damageDecay===1),"one charge per event");
+    check(v.damage===Math.round(base.damage*1.59)&&near(v.mods.bowCrit-p.mods.bowCrit,.09),"force and crit");
+    check(near(v.vx,w.projectile*(1.30+p.mods.projectileSpeed))&&near(v.maxRange,w.reach*(1.24+p.mods.projectileRange)),"speed and range");
+    p.weapon="staff";p.attackCd=0;c.attack();c.ascTick(p,2);
+    check(a.time===4&&a.state.charges===2&&!d.projectiles.at(-1).focused,"weapon switch");
+    c.ascTick(p,4);check(!a.time&&!a.state.charges,"expires");
+  `,"ranger");
+  await scenario("Briarfall ticks once per second, respects entry and exit and preserves frost",ascSetup+`
+    choose("wildwarden");c.closeModal();
+    p.weapon="sword";check(!c.ascCast()&&!a.cd,"bow gate");p.weapon="bow";
+    const e=c.target(150);e.hp=e.maxHp=2000;
+    const tick=c.weaponDamageFor("bow")*.25;
+    check(c.ascCast()&&a.cd===34&&a.time===6&&a.state.r===140&&a.state.x===p.x+150&&!c.ascCast(),"one zone");
+    let x=e.x;c.moveEntity(e,10,0);check(near(e.x-x,6.5)&&near(c.riftStride(a,{boss:true}),.85),"movement");
+    c.ascTick(p,.999);check(e.hp===2000,"no early damage");
+    p.weapon="staff";c.ascTick(p,.001);check(near(e.hp,2000-tick),"snapshot");
+    const late=c.target(150);c.ascTick(p,1);late.x=p.x;
+    late.slowT=10;late._bs=100;late.speed=45;
+    c.ascTick(p,4);check(near(e.hp,2000-6*tick)&&near(late.hp,100-tick),"membership");
+    check(!a.time&&late.speed===45&&late.slowT===10,"independent frost");
+  `,"ranger");
+  await scenario("Wildwarden boosts only bow hits inside and caps at nine ticks",ascSetup+`
+    choose("wildwarden");maxTree();
+    const e=c.target(150);e.hp=e.maxHp=3000;
+    check(c.ascCast()&&a.time===9&&a.cd===28&&a.state.r===185,"max field");
+    check(near(c.riftStride(a,e),.5)&&near(c.riftStride(a,{boss:true}),.79),"slow caps");
+    check(near(c.strike(e,100,"bow"),112)&&c.strike(e,100,"staff")===100,"bow only");
+    e.x=p.x+340;check(c.strike(e,100,"bow")===100,"exit");
+    e.x=p.x+150;const hp=e.hp;
+    for(let i=0;i<540;i++)c.ascTick(p,1/60);
+    check(near(hp-e.hp,9*.4*c.weaponDamageFor("bow"))&&!a.time&&c.strike(e,100,"bow")===100,"unamplified ticks and expiry");
+  `,"ranger");
+  for(const key of ["windstalker","wildwarden"])await scenario(key+" clears on reload and descent",ascSetup+`
+    choose("${key}");maxTree();c.ascCast();c.ascTick(p,1);
+    c.saveRun(c.game.pity);check(c.loadRun(),"load");
+    const hero=c.game.player,s=hero.ascension;
+    check(s.specialization==="${key}"&&!s.time&&s.cd===a.cd&&Object.values(s.tree).every(n=>n===3),"persistent choice and cooldown");
+    c.ascTick(hero,s.cd);check(c.ascCast(),"recast");c.loadFloor(2);
+    check(!s.time&&!s.state.charges&&!s.state.r&&s.cd>0,"descent");
+  `,"ranger");
   const mageSetup=ascSetup+`
     const mage=key=>{
       choose(key);
