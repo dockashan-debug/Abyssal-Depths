@@ -352,6 +352,7 @@ window.combatTest = {
     d.enemies.push(e);return e;
   },
   step(n=1){for(let i=0;i<n;i++)update(FRAME_STEP)},
+  riftPoint,riftStride,moveEntity,ascRestore,respecClassTree,ascCast,ascTick,strideSpeed,attackRecovery,classTreeSpent,
   attack, dash, activateClassAbility, v18ActivateUltimate, addDot, hurtPlayer, damageEnemy,
   advanceProjectile, weaponDamageFor, strike, recalcMods, saveRun, loadRun, closeModal, loadFloor, collectItems, pickUpItem, useLiftSigil,
 };
@@ -1251,6 +1252,231 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     check(!p.witchPotions.strength&&p.potBuffs.strength.t>0&&!c.paused,"witch tonic consumed");
   `);
 
+  const ascSetup=`
+    const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+    const ranks=p.classTrees[p.classId],ids=Object.keys(ranks),a=p.ascension;
+    p.classMastery=3;p.skillPoints=18;
+    for(const id of ids.slice(0,4))ranks[id]=3;
+    const record=c.getBossProgress("mycelium-matriarch",10);
+    const defeat=()=>{record.defeated=record.rewardClaimed=true;c.updateHUD()};
+    const open=()=>{c.openSkillTree();one("[data-view=asc]").click()};
+    function choose(key){
+      defeat();open();
+      const options=p.classId==="arcanist"?"astralSeeker,chronomancer":"berserker,warden";
+      check(all("[data-choose]").map(b=>b.dataset.choose).join()===options,"class-specific options");
+      one("[data-choose="+key+"]").click();one("[data-cancel]").click();
+      check(!a.specialization,"cancel");
+      one("[data-choose="+key+"]").click();one("[data-confirm]").click();
+      check(a.specialization===key&&p.skillPoints===18,"free selection");
+      check(all(".sk-node").length===6&&all(".sk-node.locked").length===4,"separate paths");
+    }
+    function maxTree(){
+      one(".sk-node.locked").click();check(p.skillPoints===18,"locked");
+      for(const b of all(".sk-node")){
+        const sel='[data-node="'+b.dataset.node+'"]';
+        const first=one(sel);first.focus();const before=p.skillPoints;
+        first.click();first.click();check(p.skillPoints===before-1,"stale button");
+        one(sel).click();one(sel).click();one(sel).click()
+      }
+      check(p.skillPoints===0&&c.classTreeSpent(p)===12&&Object.values(a.tree).every(n=>n===3),"independent ranks");
+      c.closeModal()
+    }
+  `;
+  await scenario("Vanguard requires the actual guardian, mastery and original tree investment",ascSetup+`
+    c.game.floor=15;open();check(one("[data-choose]").disabled,"floor skip");c.closeModal();
+    ranks[ids[3]]=2;defeat();check(!a.unlocked,"11 ranks");
+    ranks[ids[3]]=3;p.classMastery=2;c.updateHUD();check(!a.unlocked,"mastery");
+    p.classMastery=3;c.updateHUD();check(a.unlocked,"eligible");
+    c.saveRun(c.game.pity);check(c.loadRun()&&c.game.player.ascension.unlocked,"unselected restore")
+  `);
+  await scenario("Floor 10 defeat, schema 11 migration, invalid data and permanent oath after refund",ascSetup+`
+    c.loadFloor(10);c.closeModal();
+    check(!a.unlocked,"entering is insufficient");
+    c.damageEnemy(c.game.dungeon.enemies.find(e=>e.boss),1e6);c.closeModal();
+    check(a.unlocked&&c.loadRun()&&c.game.player.ascension.unlocked,"record survives load");
+    const save=JSON.parse(localStorage.abyssalSave);
+    save.v=save.schemaVersion=11;delete save.player.ascension;
+    localStorage.abyssalSave=JSON.stringify(save);
+    check(c.loadRun()&&!c.game.player.ascension.specialization&&c.classTreeSpent()===12,"old run migrates");
+    c.closeModal();open();one("[data-choose=warden]").click();one("[data-confirm]").click();
+    one(".sk-node").click();c.closeModal();c.game.player.gold=1000;
+    c.respecClassTree();c.closeModal();check(c.loadRun(),"restore after respec");
+    const player=c.game.player;
+    check(c.classTreeSpent()===0&&player.ascension.specialization==="warden"&&player.ascension.tree.warden_reinforced_aegis===1,"oath retained");
+    player.ascension.tree={warden_reinforced_aegis:42,warden_guarded_recovery:3,invented:5};
+    player.ascension.cd=500;player.ascension.time=99;player.ascension.state={hp:-3,max:200};
+    c.ascRestore(player);
+    check(player.ascension.cd===34&&!player.ascension.time&&!player.ascension.tree.invented&&player.ascension.tree.warden_reinforced_aegis===3&&!player.ascension.tree.warden_guarded_recovery,"sanitize");
+    player.ascension.specialization="invalid";c.ascRestore(player);
+    check(!player.ascension.specialization,"invalid path");
+    c.newRun();check(!c.game.player.ascension.specialization&&!c.game.player.ascension.cd,"fresh run");
+  `);
+  await scenario("Base Rage affects only melee and preserves the original skill and ultimate timers",ascSetup+`
+    choose("berserker");
+    check(!c.ascCast(),"modal blocks activation");
+    c.closeModal();
+    const w=c.WEAPONS.sword,base=c.weaponDamageFor("sword"),recovery=c.attackRecovery(p,w);
+    p.abilityCd=6;p.ultCd=12;
+    check(c.ascCast()&&a.time===8&&a.cd===36&&p.abilityCd===6&&p.ultCd===12,"independent cooldowns");
+    const target=c.target(21);c.attack();
+    check(target.hp===100-Math.round(1.2*base)&&near(p.attackCd,.82*recovery),"base hit and recovery");
+    check(c.hurtPlayer(50,"test")===55,"risk");
+    c.openSkillTree();c.step(20);check(a.time===8&&a.cd===36,"tree freezes time");c.closeModal();
+    c.ascTick(p,8);check(!a.time&&near(c.attackRecovery(p,w),recovery),"recovery restored");
+  `);
+  await scenario("Rage spends 18 independent ranks, saves timers and cannot stack",ascSetup+`
+    choose("berserker");maxTree();
+    const speed=c.strideSpeed(p),recovery=c.attackRecovery(p,c.WEAPONS.sword);
+    const key=repeat=>window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyU",repeat}));
+    key(true);check(!a.cd,"repeat blocked");key(false);
+    check(a.time===11&&a.cd===36&&!c.ascCast(),"single activation");
+    check(near(c.strideSpeed(p),1.1*speed)&&near(c.attackRecovery(p,c.WEAPONS.sword),recovery*.73),"tempo");
+    const enemy=c.target(24);enemy.hp=enemy.maxHp=10000;
+    const splash=c.target(-35);splash.hp=splash.maxHp=10000;
+    for(let j=0;j<4;j++){p.attackCd=0;c.attack()}
+    check(splash.hp<10000&&a.state.hits===0&&a.state.lock===1.5,"shock once");
+    const post=splash.hp;
+    for(let j=0;j<4;j++){p.attackCd=0;c.attack()}
+    check(post===splash.hp,"proc interval");
+    for(let i=0;i<4;i++)c.damageEnemy(c.target(26),5000);
+    check(a.time===14&&a.state.extra===3,"kill cap");
+    c.togglePause();c.step(20);check(a.time===14&&a.cd===36,"frozen");c.togglePause();
+    p.weapon="bow";check(near(c.attackRecovery(p,c.WEAPONS.bow),c.WEAPONS.bow.cooldown),"bow unaffected");
+    c.saveRun(c.game.pity);check(c.loadRun(),"reload");
+    const saved=c.game.player.ascension;
+    check(saved.time===14&&saved.cd===36&&saved.state.extra===3&&Object.values(saved.tree).every(n=>n===3),"rage restored");
+    c.loadFloor(2);check(!saved.time&&saved.cd===36,"no carryover effect");
+    window.dispatchEvent(new KeyboardEvent("keyup",{code:"KeyU"}));
+  `);
+  await scenario("Aegis mitigates, restores a partial barrier, and breaks only once",ascSetup+`
+    choose("warden");c.closeModal();
+    p.weapon="bow";check(!c.ascCast()&&!a.cd,"melee only");p.weapon="sword";
+    check(c.ascCast()&&a.time===7&&a.cd===34&&a.state.hp===120,"base");
+    const hp=p.hp;c.hurtPlayer(40,"test");check(p.hp===hp&&a.state.hp===80,"shield");
+    const foe=c.target(36);foe.hp=foe.maxHp=1000;
+    p.invuln=0;c.hurtPlayer(90,"test");
+    check(p.hp===hp-10&&!a.time&&foe.hp===1000-Math.round(c.weaponDamageFor("sword")*1.4)&&foe.stunT===.8,"break and overflow");
+    const after=foe.hp;c.ascTick(p,8);check(foe.hp===after,"no second pulse");
+    a.cd=0;c.ascCast();p.invuln=0;c.hurtPlayer(20,"test");
+    c.saveRun(c.game.pity);c.loadRun();check(c.game.player.ascension.state.hp===100,"partial restore")
+  `);
+  await scenario("Fortress heals only on qualifying expiry and slows bosses without stunning",ascSetup+`
+    choose("warden");maxTree();c.ascCast();
+    check(a.time===10&&a.state.hp===180,"fortress");
+    const boss=c.makeBoss(14,10,5);boss.x=p.x+95;boss.y=p.y;d.enemies.push(boss);
+    const e=c.target(130);e.hp=e.maxHp=5000;
+    p.hp=50;a.state.hp=45;c.ascTick(p,10);
+    check(p.hp===65&&e.stunT===1.25&&!boss.stunT&&near(boss.ascSlow,.15),"heal and control");
+    a.cd=0;c.ascCast();a.state.hp=44;c.ascTick(p,10);check(p.hp===65,"threshold");
+    a.cd=0;c.ascCast();p.invuln=0;c.hurtPlayer(10000,"test");check(!a.time&&!c.game.ascWave,"clear on death")
+  `);
+
+  const mageSetup=ascSetup+`
+    const mage=key=>{
+      choose(key);
+      check(!one("[data-choose=berserker]")&&p.weapon==="staff","magic weapon");
+    };
+    const shot=(pr,dt)=>c.advanceProjectile(pr,d,p,dt);
+  `;
+  await scenario("Astral Missile requires targets, splits the volley, and limits steering and lifetime",mageSetup+`
+    mage("astralSeeker");c.closeModal();
+    const hidden=c.target(110);
+    d.grid[10][12]=0;check(!c.ascCast()&&!a.cd,"blocked line of sight");d.grid[10][12]=1;
+    hidden.hp=0;
+    const distant=c.target(451);
+    check(!c.ascCast()&&!a.cd&&!d.projectiles.length,"out of range");
+    const far=c.target(300),mid=c.target(240),close=c.target(180);
+    p.weapon="sword";check(!c.ascCast()&&!a.cd,"incompatible");
+    p.weapon="staff";check(c.ascCast()&&a.cd===32,"base cooldown");
+    c.ascTick(p,.249);check(d.projectiles.length===1,"launch spacing");
+    c.ascTick(p,.001);c.ascTick(p,.25);
+    const [x,y,z]=d.projectiles;
+    check(x.target===close&&y.target===mid&&z.target===far&&!c.game.astralVolley,"nearest untargeted");
+    close.y=p.y+200;shot(x,.1);
+    check(near(x.angle,Math.PI*24/180)&&near(Math.hypot(x.x-p.x,x.y-p.y),28),"steering and velocity");
+    d.enemies.splice(d.enemies.indexOf(mid),1);close.hp=0;
+    shot(y,.1);check(!y.target,"cannot reach beyond retarget radius");
+    const late=c.target(50);
+    check(shot(y,3.9)&&!y.target&&late.hp===100,"expires without reacquiring");
+    far.hp=0;shot(z,.01);check(z.target===late,"nearest replacement");
+    check(shot(z,.25)&&late.hp===100-Math.round(.75*c.weaponDamageFor("staff")),"one direct hit");
+    const hp=late.hp;shot(z,.1);check(late.hp===hp,"spent projectile");
+  `,"arcanist");
+  await scenario("Astral upgrades persist with one direct hit and one nova per missile",mageSetup+`
+    mage("astralSeeker");maxTree();
+    const lead=c.target(565),other=c.target(565,43);lead.hp=other.hp=1000;
+    check(c.ascCast()&&a.cd===26,"extended acquisition and cooldown");
+    for(let i=0;i<3;i++)c.ascTick(p,.25);
+    check(d.projectiles.length===4&&d.projectiles.every(v=>v.speed===406),"four swift stars");
+    const direct=Math.round(c.weaponDamageFor("staff")*1.08);
+    shot(d.projectiles[0],2);
+    check(lead.hp===1000-direct&&other.hp===1000-Math.round(direct*.6),"additive damage and nova");
+    c.saveRun(c.game.pity);check(c.loadRun(),"restore");
+    const saved=c.game.player.ascension;
+    check(saved.specialization==="astralSeeker"&&saved.tree.astral_echo_array===3&&near(saved.cd,25.25),"stored ranks");
+    check(!c.game.astralVolley&&!c.game.dungeon.projectiles.some(v=>v.kind==="astral"),"no ghost shots");
+    saved.specialization="warden";c.ascRestore(c.game.player);
+    check(!c.game.player.ascension.specialization,"reject cross-class save");
+  `,"arcanist");
+  await scenario("Three stars focus a lone guardian, then clear on descent",mageSetup+`
+    mage("astralSeeker");c.closeModal();
+    const boss=c.makeBoss(15,10,5);boss.x=p.x+100;boss.y=p.y;d.enemies=[boss];
+    const hp=boss.hp;
+    c.ascCast();c.ascTick(p,.25);c.ascTick(p,.25);
+    for(const pr of d.projectiles)check(pr.target===boss&&shot(pr,.5),"single boss impact");
+    check(near(hp-boss.hp,3*Math.round(c.weaponDamageFor("staff")*.75)),"guardian volley");
+    a.cd=0;c.ascCast();c.loadFloor(2);
+    check(!c.game.astralVolley&&!c.game.dungeon.projectiles.some(v=>v.kind==="astral"),"teardown");
+  `,"arcanist");
+  await scenario("Death clears pending stars and a fresh Arcanist has no oath",mageSetup+`
+    mage("astralSeeker");c.closeModal();c.target(150);c.ascCast();
+    check(c.game.astralVolley&&d.projectiles.length===1,"volley underway");
+    p.invuln=0;c.hurtPlayer(10000,"test");
+    check(!c.game.astralVolley&&!d.projectiles.length,"death clears missiles");
+    c.fight("arcanist");
+    const fresh=c.game.player.ascension;
+    check(!fresh.specialization&&!fresh.time&&!fresh.cd&&!c.game.astralVolley,"clean new run");
+  `,"arcanist");
+  await scenario("Time Rift clamps aim, pulses once and preserves independent slows",mageSetup+`
+    mage("chronomancer");c.closeModal();
+    const pt=c.riftPoint(p,{x:p.x+710,y:p.y});check(near(pt.x,p.x+350),"range");
+    d.grid[10][20]=0;const valid=c.riftPoint(p,{x:492,y:252});check(c.canOccupy(valid.x,valid.y,3),"wall");
+    const e=c.target(150);e.hp=500;
+    check(c.ascCast()&&a.time===6&&a.cd===36&&a.state.r===110&&a.state.x===p.x+150,"base rift");
+    const hp=e.hp;check(hp===500-Math.round(.5*c.weaponDamageFor("staff"))&&!c.ascCast(),"one pulse");
+    const late=c.target(180);
+    check(near(c.riftStride(a,late),.55)&&near(c.riftStride(a,{boss:true}),.8),"base slows");
+    late._bs=100;late.speed=48;late.slowT=12;
+    check(c.riftStride(a,late)===1,"stronger slow");
+    c.ascTick(p,2);check(late.hp===100&&e.hp===hp,"no repeated pulse");
+    const x=e.x;c.moveEntity(e,10,0);check(near(e.x,x+5.5),"movement only");
+    e.x=p.x;c.moveEntity(e,10,0);check(e.x===p.x+10,"left field");
+    c.ascTick(p,4);check(!a.time&&late.slowT===12&&late.speed===48,"own slow removed");
+    a.cd=0;c.ascCast();p.invuln=0;c.hurtPlayer(10000,"test");
+    check(!a.time&&!a.state.r,"death removes field");
+  `,"arcanist");
+  await scenario("Fractured Time amplifies player hits only and restores without a pulse",mageSetup+`
+    mage("chronomancer");maxTree();
+    const e=c.target(150);e.hp=e.maxHp=999;
+    check(c.ascCast()&&a.time===9&&a.state.r===155&&a.cd===30,"upgraded rift");
+    check(near(c.riftStride(a,e),.4)&&near(c.riftStride(a,{boss:true}),.74),"rank three slows");
+    check(e.hp===999-Math.round(c.weaponDamageFor("staff")*1.1),"opening damage");
+    check(near(c.damageEnemy(e,100),112)&&c.damageEnemy(e,100,{blast:true})===100,"source gating");
+    e.x=p.x-40;check(c.damageEnemy(e,100)===100,"outside");
+    e.x=p.x+150;check(near(c.damageEnemy(e,100),112),"reentry");
+    c.ascTick(p,2);
+    // The test arena replaces the floor grid. Save on known open ground in the original seed.
+    a.state.x=(d.start.x+.5)*24;a.state.y=(d.start.y+.5)*24;
+    c.saveRun(c.game.pity);check(c.loadRun(),"load");
+    const saved=c.game.player.ascension;
+    check(saved.time===7&&saved.cd===28&&saved.state.r===155,"duration and cooldown");
+    const backup=localStorage.abyssalSave;
+    c.loadFloor(2);check(!saved.time&&saved.cd===28,"field removed");
+    const blocked=JSON.parse(backup);blocked.player.ascension.state.x=1;
+    localStorage.abyssalSave=JSON.stringify(blocked);
+    check(c.loadRun()&&!c.game.player.ascension.time&&c.game.player.ascension.cd===28,"no field in wall");
+  `,"arcanist");
+
   await scenario("offline effects use the positional mixer and respect mute and unlock", `
     check(c.probeOfflineAudio().join()==="0,0,2,2","only the unlocked, unmuted impact produced two sources and rapid repeats were suppressed");
   `);
@@ -1796,7 +2022,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     check(c.loadRun(),"version five save loads");
     check(c.game.player.gold===231&&c.game.player.potions===4&&c.game.player.liftSigils===1,"equipment resources remain usable");
     check(c.game.story.quests.firstSigil.outcome==="legacy"&&c.game.story.history.some(e=>e.id==="fragment"),"known progress migrates without invented choices");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"new schema persisted");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===12,"new schema persisted");
   `);
 
   await storyScenario("an earlier descent can still claim Eldrin’s original reward", `
@@ -1958,7 +2184,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     const s=c.game.story;
     check(s.people.mira.trust===trust&&remember("mira","listReturn").kind==="kept-promise","migrated records are indexed without reapplying trust");
     check(s.consequences.crewCache==="pending"&&s.quests.whispers.step==="stone","Chapter 2 and scheduled aid initialize from historical decisions");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"upgraded save written");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===12,"upgraded save written");
   `);
 
   await storyScenario("Chapter 2 locations are stable over save and reload", `
@@ -2227,7 +2453,7 @@ it("boots the game and verifies combat and narrative in Chromium", { timeout: 15
     localStorage.setItem("abyssalSave",JSON.stringify(old));
     check(c.loadRun()&&!c.scene&&c.game.floor===6,"legacy run resumes at its floor");
     check(c.game.story.cinematics.join()==="floor.6"&&c.game.story.factions.affairs.free.status==="active","migration unlocks only the visited floor introduction");
-    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===11,"version-11 save written");
+    check(JSON.parse(localStorage.getItem("abyssalSave")).schemaVersion===12,"version-12 save written");
   `);
 
   await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});

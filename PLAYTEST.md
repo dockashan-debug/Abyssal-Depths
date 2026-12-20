@@ -203,3 +203,42 @@ In headless Chromium at 1280×800 on floor 11, with enemies removed and three co
 - On floor 6 accept The Last Berth. Check the three icon rows under the HUD, then open the journal. Pin the quarantine roll and check that it updates after reading.
 - For each later chapter, try the decision before the guardian and again in a separate run after victory. Reload between steps and verify standing changes only once.
 - Revisit an unfinished commission late. Begin a defection, save and load, descend, then complete the oath. Check that the fee is paid once.
+
+## Vanguard Ascension — Phase 1
+
+Open **K → Ascension**. The three requirements are a recorded victory over the Mycelium Matriarch on Floor 10, Class Mastery 3/3 and 12 ranks in original Vanguard paths. Previewing or canceling an oath costs nothing. Once confirmed, the path lasts for this run, including after a class-path refund.
+
+Equip a melee weapon and press **U** or click the icon beside the skill-point medal. **C** still uses the Potion of Awareness. **Q** casts Earthshatter and **R** triggers an awakened weapon’s ultimate.
+
+| Path | Base skill | Branches |
+| --- | --- | --- |
+| Berserker | Rage lasts 8 seconds with a 36-second cooldown. Gain 20% melee damage and 10% movement speed. Melee recovery takes 18% less time. Take 10% extra damage. | Ragecraft and Bloodsteel |
+| Warden | Aegis absorbs 120 damage after mitigation and faction wards. At 7 seconds it pulses for 100% weapon damage. Breaking it early instead pulses for 140%. Cooldown is 34 seconds. | Fortress and Counterforce |
+
+Every branch has three skills with three ranks each. Each rank costs one skill point. One rank in a skill opens the next tier. The Ascension cap is 18 ranks, separate from the 27 original class ranks.
+
+### Save and combat checks
+
+- Schema 12 stores the oath, unlock status, six ranks, cooldown, duration and combat counters under `player.ascension`. Older saves derive eligibility from the original run. Missing choices stay unselected. Corrupt ranks and timers are bounded on load.
+- Load mid-Rage after two kills. Check remaining duration and the three-second extension limit. Swap to a bow and verify arrow damage and recovery are unchanged.
+- Test Aegis with a faction ward, then a hit larger than the remaining shield. Verify overflow and one retaliation. Let a separate barrier expire with exactly a quarter remaining for Guarded Recovery.
+- Pause, inspect the skill tree and resume. Verify both timers freeze and resume. Descending clears active effects without granting free retaliation or resetting cooldown.
+- The six Vanguard scenarios in `tests/combat.test.mjs` exercise progression, migration, skill purchases, active abilities, timers, healing and damage. Run the entire suite with `node --test tests/combat.test.mjs` in an environment with Chromium.
+
+## Arcanist Ascension — Phase 2
+
+Defeat the Mycelium Matriarch on Floor 10, reach Class Mastery 3/3 and invest 12 ranks in Arcanist class paths. Open **K → Ascension** and confirm one permanent path for the run. The new tree starts at 0/18. Each of its two branches contains three skills, each costing one skill point per rank up to rank 3. One rank opens the next tier.
+
+Equip a magic weapon and press **U** or click the new icon beside the skill-point medal. **Q** keeps Arcane Lance, **R** keeps the weapon ultimate and **C** keeps the Potion of Awareness.
+
+| Path | At selection | At 18 ranks |
+| --- | --- | --- |
+| Astral Seeker | Astral Missile fires three stars 0.25 seconds apart. Each deals 75% weapon damage. Range is 450 px and cooldown is 32 seconds. | Four stars deal 108% each. Nova hits other enemies within 48 px for 60% of the direct hit. Range is 630 px and cooldown is 26 seconds. |
+| Chronomancer | Time Rift lasts 6 seconds in a 110 px radius. One pulse deals 50% weapon damage. Movement slows by 45% for ordinary foes and 20% for bosses. Cooldown is 36 seconds. | The field lasts 9 seconds in a 155 px radius. The pulse deals 110% and subsequent player hits gain 12% inside. Slows reach 60% and 26%. Cooldown is 30 seconds. |
+
+### Combat and persistence checks
+
+- Fire at a group and then at a lone guardian. Check distinct targets where possible, one direct hit per star, and no cooldown when no target is available. Kill a target in flight. A missile can acquire a replacement within 220 px or coast until a wall or its four-second lifetime.
+- Aim Time Rift with the mouse. Without an aim point it casts in the facing direction. Try a wall and a distant room. The center must be on valid ground within 350 px. Walk enemies in and out and check that the initial pulse never repeats. A pre-existing frost slow must survive the field.
+- Schema 12 shares the Vanguard save structure. Arcanist choices use `astralSeeker` or `chronomancer` in `player.ascension.specialization`. The remaining fields are `unlocked`, `tree`, `cd`, `time` and `state`. Older runs without a choice retain their class progress. A choice belonging to another class is discarded.
+- Reload during a volley. The cooldown persists and pending or flying stars are discarded. Reload during a rift. The field resumes on valid ground with its remaining time and no new pulse. A blocked center clears the field. Death, a new run and floor changes clear temporary effects.
